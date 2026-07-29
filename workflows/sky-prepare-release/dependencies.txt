@@ -1,0 +1,12 @@
+sky-write-release-notes
+sky-update-release-metadata
+sky-manage-release-tag
+sky-create-release-branch
+sky-reconstruct-ticket-branch
+sky-verify-release
+sky-write-deploy-doc
+sky-publish-confluence-document
+sky-link-release-doc-in-jira
+sky-run-local-validation
+sky-commit-changes
+sky-create-mr

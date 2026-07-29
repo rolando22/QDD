@@ -1,0 +1,71 @@
+# Requirements
+
+QDD Sky installs only the selected packages. Each workflow or capability
+declares its concrete dependencies. A local operation does not require every
+integration in the catalog.
+
+## Shared configuration
+
+`.env.defaults` contains non-secret operational configuration:
+
+- Atlassian, GitLab, and Dynatrace base URLs;
+- GitLab group and host;
+- QA, TSTS, and Stage Kubernetes contexts;
+- Dynatrace and RabbitMQ fields and metrics;
+- allowlisted hosts for synthetic PNR creation.
+
+Resolution order:
+
+1. variables provided by the runtime;
+2. `<workspace>/.sky-ai/qdd.env`;
+3. the distribution `.env.defaults`;
+4. `BLOCKED_CONFIG` with the missing variable names.
+
+Credential-like variables remain empty in files. The MCP, secret manager, or
+runtime provides credentials only during execution.
+
+## Integrations
+
+| Surface | Requirement when used |
+|---|---|
+| Local repository | Git and a checkout of the target repository |
+| Jira and Confluence | Configured Atlassian MCP |
+| GitLab | GitLab MCP; Git, `glab`, or API for unsupported operations |
+| Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |
+| Dynatrace | Read-only Dynatrace MCP; API or authenticated session when the MCP cannot execute DQL |
+| Browser and UI | Controllable browser for functional testing or visual evidence |
+| TypeScript and frontend | Node.js and the package manager declared by the repository |
+| RabbitMQ | Code and configuration, plus read-only broker access when applicable |
+| SABRE and SWS | Authorized operational evidence and access |
+| Test PNR | Python 3, allowlisted QA or Stage target, and runtime-injected secrets |
+| Optional HTML | Node.js and Playwright |
+
+Every integration uses its available native MCP or connector first. CLI or API
+covers deterministic operations the connector does not expose. A browser is
+used when the primary connector cannot produce required visual evidence.
+
+## Authority
+
+- Required Jira, GitLab, Kubernetes, and Dynatrace reads are part of the request
+  when access exists.
+- Jira, Confluence, and Google Docs writes require an exact preview and approval.
+- Commit, source-branch push, and MR creation are included in `sky-take-ticket`.
+- Merge, deploy, PROD, restart, rollback, replay, payment, and tag rewrite
+  require separate explicit authority.
+- Tokens, cookies, API keys, `BinarySecurityToken`, and PII are always redacted.
+
+## Environment access
+
+- Dynatrace can be queried without VPN when its session or integration is available.
+- Kubernetes and MongoDB require authenticated GCloud access and VPN in the current Sky environment.
+- A query that was not executed returns `NOT_EXECUTED`. It is never treated as negative evidence.
+
+## Result requirements
+
+- `MR_READY`: source branches, commits, final validation, verified push, and real MRs.
+- QA `PASS`: deployed candidate, executed case, and proven observable effect.
+- `RELEASE_READY`: verified functional content, metadata, topology, and requested artifacts.
+- `TAG_PUBLISHED`: unambiguous publication request and freshly read remote refs.
+
+Capabilities with scripts include their own focused instructions and tests.
+Consumers do not need to run a central library test suite.

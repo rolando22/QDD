@@ -1,0 +1,72 @@
+---
+name: sky-investigate-issue
+description: 'Investigate an unexpected local or runtime issue from symptom to evidence-backed cause. Use for bugs, failing flows, production alerts, unexplained errors, or cross-service runtime incidents. Do not use to implement a fix, run planned QA acceptance, or mutate an environment.'
+---
+
+# Investigate Issue
+
+Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+
+## Goal
+
+Find the last confirmed hop, first failed hop when one is proven, first unverified hop, business
+impact, and next decisive cut.
+This workflow is read-only. It may compose the runtime capabilities in `dependencies.txt`, but those
+capabilities remain independently invocable and never expand into this workflow.
+
+## Entry Gate
+
+Determine or obtain:
+
+- environment: local, QA, TSTS, Stage, Prod, or unknown;
+- symptom, expected behavior, and observed behavior;
+- service/repository candidates;
+- time window and stable correlators such as trace ID, registry ID, PNR, or request ID;
+- whether the input came from a failed `sky-verify-change`.
+
+If the environment is absent and cannot be inferred, ask once before querying runtime evidence.
+Otherwise continue automatically through read-only cuts without readiness questions. Keep the
+investigation in active context unless multi-repo/contract risk, a real handoff, or an explicit
+request requires a durable artifact.
+
+## Execution Mode
+
+At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
+exist, use automatic mode for this run and offer the portable first-use setup without blocking the
+investigation. Because this workflow is read-only, both automatic and manual modes continue through
+routine evidence collection without pauses between capabilities. Pause only for indispensable
+access, a material non-inferable decision, or an action outside this workflow. Do not create routine
+Markdown checkpoints.
+
+## Workflow
+
+1. Map the visible symptom to the smallest plausible service path.
+2. Select only the necessary read capability:
+   - Kubernetes for scoped QA/TSTS/Stage pod and log evidence;
+   - Dynatrace for observability queries and cross-service time correlation;
+   - RabbitMQ for publisher, routing, consumer, ACK/NACK, and DLQ;
+   - SABRE for provider/session/functional-response classification;
+   - contract tracing when the value crosses repository boundaries.
+3. Trace producer → transport → consumer → persistence → observable side effect when the issue
+   crosses a boundary.
+4. Separate direct evidence, inference, contradicted hypotheses, and missing evidence.
+5. Stop widening when one specific artifact can decide the remaining uncertainty.
+
+## Prohibited Actions
+
+Do not edit code, create test data, create a PNR, restart pods, replay messages, change configuration,
+rollback, deploy, or publish externally. A proposed operational command is not an executed action.
+
+## Terminal States
+
+- `INVESTIGATED`: return classification `ROOT_CAUSE_CONFIRMED`, `CAUSE_LIKELY`, or
+  `NOT_REPRODUCED` with its evidence.
+- `BLOCKED`: access, correlation, or artifact identity prevents a defensible conclusion.
+
+## Handoff
+
+- A real verification `FAIL` may return to `sky-take-ticket` only when the user authorized a fix and
+  a ticket or explicit emergency scope exists.
+- A verification `BLOCKED` returns to its missing deployment/access/fixture prerequisite; do not
+  relabel it as a code bug.
+- Preserve the envelope in `references/investigation-handoff.md`.

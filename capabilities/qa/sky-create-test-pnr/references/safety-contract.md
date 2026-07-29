@@ -1,0 +1,46 @@
+# Safety contract
+
+Required before execution:
+
+- explicit QA or Stage;
+- environment host allowlist match;
+- future travel dates;
+- exactly one adult with synthetic passenger/contact data;
+- secrets present outside chat;
+- one-reservation scope;
+- no payment.
+
+Hard reject:
+
+- Prod or production-looking host;
+- environment/host mismatch;
+- real customer data;
+- request to expose credentials;
+- repeated creation after a partial success.
+
+## Deterministic implementation
+
+`scripts/create_pnr.py` resolves its package from `__file__`, requires HTTPS and an exact
+environment-specific hostname allowlist, and reads configuration only from
+`SKY_TEST_PNR_<ENV>_*` variables. There is no default host, dummy token, CLI host override, payload
+printing mode, or payment mutation.
+
+Credentialed HTTP requests reject redirects instead of forwarding subscription
+keys or tokens to a second origin. Every constructed request must also remain on
+the validated base origin. A redirect or cross-origin URL is `BLOCKED`, even
+when the destination looks non-production.
+
+Polling is bounded to at most 30 attempts, at least 0.5 seconds between
+attempts, and a maximum configured window of 120 seconds.
+
+The fixed call sequence is:
+
+1. search flights;
+2. choose the cheapest numeric fare per itinerary;
+3. create the registry;
+4. update empty seats;
+5. update one synthetic adult;
+6. poll payment status with `GET` until a PNR or terminal status appears.
+
+HTTP response bodies are not included in errors. Dry-run output exposes only set/missing secret
+state and a redacted passenger marker.

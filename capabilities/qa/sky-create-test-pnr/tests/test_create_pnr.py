@@ -1,0 +1,376 @@
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+import unittest
+import urllib.error
+import urllib.request
+from datetime import date, timedelta
+from pathlib import Path
+from unittest import mock
+
+
+SCRIPT_PATH = Path(__file__).resolve().parents[1] / 'scripts' / 'create_pnr.py'
+SPEC = importlib.util.spec_from_file_location('qdd_create_pnr', SCRIPT_PATH)
+assert SPEC and SPEC.loader
+create_pnr = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = create_pnr
+SPEC.loader.exec_module(create_pnr)
+
+
+def environment_config(
+    *,
+    env: str = 'QA',
+    base_url: str = 'https://qa-api.example.test',
+    allowed_hosts: frozenset[str] = frozenset({'qa-api.example.test'}),
+):
+    return create_pnr.EnvironmentConfig(
+        env=env,
+        base_url=base_url,
+        allowed_hosts=allowed_hosts,
+        api_keys={name: 'secret-value' for name in create_pnr.API_KEY_ENV_NAMES},
+        homemarket='CL',
+        channel='retail',
+        point_of_sale='CL',
+        turnstile_token='placeholder',
+    )
+
+
+def valid_inputs(*, departure_days: int = 30, return_days: int | None = None):
+    today = date(2030, 1, 1)
+    departure = today + timedelta(days=departure_days)
+    return_date = today + timedelta(days=return_days) if return_days is not None else None
+    search = create_pnr.SearchParams(
+        origin='SCL',
+        destination='ANF',
+        departure_date=departure.isoformat(),
+        return_date=return_date.isoformat() if return_date else None,
+        passengers={'ADT': 1, 'CHD': 0, 'INF': 0},
+        cabin_class='Economy',
+        flight_type='RT' if return_date else 'OW',
+    )
+    passenger = create_pnr.PassengerData(
+        first_name='QATEST',
+        last_name='SYNTHETIC',
+        document_number='TEST000001',
+        document_type='P',
+        raw_document_type='PASSPORT',
+        nationality='CL',
+        date_of_birth='1990-03-15',
+        gender='MALE',
+        email='qa.pnr@example.invalid',
+        phone_area_code='56',
+        phone_number='900000000',
+        country='CL',
+    )
+    return today, search, passenger
+
+
+class FakeClient:
+    def __init__(self):
+        self.calls = []
+
+    def request(self, method, path, body=None, headers=None, credential_slot='farequoting'):
+        self.calls.append(
+            {
+                'method': method,
+                'path': path,
+                'body': body,
+                'headers': headers,
+                'credential_slot': credential_slot,
+            }
+        )
+        if path.startswith('/farequoting/'):
+            return {
+                'itineraryParts': [
+                    {
+                        '0': {
+                            'segments': [{'flightNumber': '100'}],
+                            'fares': [
+                                {'brandId': 'PLUS', 'total': {'amount': 80}},
+                                {'brandId': 'ZERO', 'total': {'amount': 40}},
+                            ],
+                        }
+                    }
+                ]
+            }
+        if path == '/handling-registry/v1/registry-create':
+            return {'registryId': 'registry-test-id'}
+        if path.endswith('/payment'):
+            return {'registryStatus': {'lastStatusValue': 'PAYMENT_PENDING'}, 'pnr': 'ABC123'}
+        return {}
+
+
+class FailingPassengerClient(FakeClient):
+    def request(self, method, path, body=None, headers=None, credential_slot='farequoting'):
+        if path.endswith('/update-passengers'):
+            raise RuntimeError('HTTP 400 PATCH update-passengers; response body redacted')
+        return super().request(method, path, body, headers, credential_slot)
+
+
+class EnvironmentSafetyTests(unittest.TestCase):
+    def test_package_root_is_derived_from_script_file(self):
+        self.assertEqual(create_pnr.PACKAGE_ROOT, SCRIPT_PATH.resolve().parent.parent)
+
+    def test_environment_requires_exact_host_allowlist_match(self):
+        config = environment_config(allowed_hosts=frozenset({'stage-api.example.test'}))
+
+        with self.assertRaisesRegex(ValueError, 'not allowlisted for QA'):
+            create_pnr.validate_environment(config)
+
+    def test_production_host_is_rejected_even_when_allowlisted(self):
+        config = environment_config(
+            base_url='https://api.skyairline.com',
+            allowed_hosts=frozenset({'api.skyairline.com'}),
+        )
+
+        with self.assertRaisesRegex(ValueError, 'Production-looking'):
+            create_pnr.validate_environment(config)
+
+    def test_numbered_production_label_is_rejected(self):
+        for host in ('api-prod1.example.test', 'production1.example.test', 'prd01.example.test'):
+            with self.subTest(host=host), self.assertRaisesRegex(
+                ValueError, 'Production-looking'
+            ):
+                create_pnr.validate_environment(
+                    environment_config(
+                        base_url=f'https://{host}',
+                        allowed_hosts=frozenset({host}),
+                    )
+                )
+
+    def test_base_url_must_be_https_without_embedded_path(self):
+        with self.assertRaisesRegex(ValueError, 'HTTPS'):
+            create_pnr.validate_environment(
+                environment_config(base_url='http://qa-api.example.test')
+            )
+        with self.assertRaisesRegex(ValueError, 'API path'):
+            create_pnr.validate_environment(
+                environment_config(base_url='https://qa-api.example.test/v1')
+            )
+
+    def test_allowlist_entries_are_hostnames_not_urls(self):
+        with self.assertRaisesRegex(ValueError, 'hostnames'):
+            create_pnr.parse_allowed_hosts('https://qa-api.example.test')
+
+
+class InputSafetyTests(unittest.TestCase):
+    def test_cli_does_not_accept_passenger_identity_overrides(self):
+        parser = create_pnr.build_arg_parser()
+
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            parser.parse_args(
+                [
+                    '--env',
+                    'QA',
+                    '--departure-date',
+                    '2030-02-01',
+                    '--first-name',
+                    'REALNAME',
+                ]
+            )
+
+    def test_dates_must_be_future_and_ordered(self):
+        today, search, passenger = valid_inputs(departure_days=-1)
+        with self.assertRaisesRegex(ValueError, 'in the future'):
+            create_pnr.validate_inputs(search, passenger, today=today)
+
+        today, search, passenger = valid_inputs(departure_days=30, return_days=20)
+        with self.assertRaisesRegex(ValueError, 'on or after'):
+            create_pnr.validate_inputs(search, passenger, today=today)
+
+    def test_only_supported_passenger_mix_is_accepted(self):
+        today, search, passenger = valid_inputs()
+        unsupported = create_pnr.SearchParams(
+            **{**search.__dict__, 'passengers': {'ADT': 2, 'CHD': 0, 'INF': 0}}
+        )
+
+        with self.assertRaisesRegex(ValueError, 'exactly 1 ADT'):
+            create_pnr.validate_inputs(unsupported, passenger, today=today)
+
+    def test_contact_email_must_be_synthetic(self):
+        today, search, passenger = valid_inputs()
+        real_email = create_pnr.PassengerData(
+            **{**passenger.__dict__, 'email': 'customer@example.com'}
+        )
+
+        with self.assertRaisesRegex(ValueError, r'\.invalid'):
+            create_pnr.validate_inputs(search, real_email, today=today)
+
+    def test_cli_rejects_unbounded_or_aggressive_polling(self):
+        future = (date.today() + timedelta(days=30)).isoformat()
+        cases = (
+            ('--max-attempts', '31', 'max_attempts'),
+            ('--poll-interval', '0', 'poll_interval'),
+            (
+                '--poll-interval',
+                '5',
+                'polling window',
+            ),
+        )
+        for flag, value, expected in cases:
+            with self.subTest(flag=flag, value=value):
+                stderr = io.StringIO()
+                arguments = [
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    future,
+                    '--max-attempts',
+                    '30',
+                    flag,
+                    value,
+                ]
+                with contextlib.redirect_stderr(stderr):
+                    status = create_pnr.main(arguments)
+                self.assertEqual(status, 2)
+                self.assertIn(expected, stderr.getvalue())
+
+
+class DeterministicFlowTests(unittest.TestCase):
+    def test_credentialed_client_rejects_redirects(self):
+        handler = create_pnr.RejectRedirectHandler()
+
+        with self.assertRaisesRegex(RuntimeError, 'redirects are forbidden'):
+            handler.redirect_request(
+                urllib.request.Request(
+                    'https://qa-api.example.test/source',
+                    headers={'ocp-apim-subscription-key': 'placeholder'},
+                ),
+                None,
+                302,
+                'Found',
+                {},
+                'https://other.example.test/target',
+            )
+
+    def test_credentialed_client_rejects_absolute_cross_origin_path(self):
+        opener = mock.Mock(side_effect=AssertionError('network must not open'))
+        client = create_pnr.SkyApiClient(environment_config(), opener=opener)
+
+        with self.assertRaisesRegex(ValueError, 'escaped'):
+            client.request('GET', 'https://other.example.test/path')
+
+        opener.assert_not_called()
+
+    def test_cheapest_numeric_fare_is_selected(self):
+        flight, fare = create_pnr._find_cheapest_fare(
+            {
+                '0': {'fares': [{'brandId': 'HIGH', 'total': {'amount': 90}}]},
+                '1': {'fares': [{'brandId': 'LOW', 'total': {'amount': 20}}]},
+            },
+            0,
+        )
+
+        self.assertEqual(fare['brandId'], 'LOW')
+        self.assertEqual(flight['fares'][0]['brandId'], 'LOW')
+
+    def test_flow_uses_expected_calls_and_never_mutates_payment(self):
+        _, search, passenger = valid_inputs()
+        client = FakeClient()
+
+        result = create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            client=client,
+            sleeper=lambda _: None,
+        )
+
+        self.assertEqual(result['pnr'], 'ABC123')
+        self.assertFalse(result['paymentPerformed'])
+        self.assertEqual(
+            [call['method'] for call in client.calls],
+            ['POST', 'POST', 'PUT', 'PATCH', 'GET'],
+        )
+        payment_calls = [call for call in client.calls if call['path'].endswith('/payment')]
+        self.assertEqual([call['method'] for call in payment_calls], ['GET'])
+
+    def test_failure_after_registry_creation_preserves_redacted_partial_state(self):
+        _, search, passenger = valid_inputs()
+
+        with self.assertRaises(create_pnr.FlowExecutionError) as caught:
+            create_pnr.run_flow(
+                environment_config(),
+                search,
+                passenger,
+                max_attempts=1,
+                poll_interval=0,
+                client=FailingPassengerClient(),
+                sleeper=lambda _: None,
+            )
+
+        partial = caught.exception.payload()['partialState']
+        self.assertEqual(partial['registryId'], 'registry-test-id')
+        self.assertEqual(partial['lastStatus'], 'NOT_POLLED')
+        self.assertFalse(partial['paymentPerformed'])
+        self.assertNotIn('secret', json.dumps(partial))
+
+    def test_dry_run_is_redacted_and_does_not_open_network(self):
+        future = (date.today() + timedelta(days=30)).isoformat()
+        env = {
+            'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
+            'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+            'SKY_TEST_PNR_QA_FAREQUOTING_API_KEY': 'fare-secret',
+            'SKY_TEST_PNR_QA_TURNSTILE_TOKEN': 'turnstile-secret',
+        }
+        stdout = io.StringIO()
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
+            create_pnr.urllib.request,
+            'urlopen',
+            side_effect=AssertionError('network should not be called'),
+        ), contextlib.redirect_stdout(stdout):
+            status = create_pnr.main(
+                [
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    future,
+                    '--flight-type',
+                    'OW',
+                ]
+            )
+
+        output = stdout.getvalue()
+        self.assertEqual(status, 0)
+        self.assertNotIn('fare-secret', output)
+        self.assertNotIn('turnstile-secret', output)
+        self.assertEqual(json.loads(output)['passenger'], '<synthetic-redacted>')
+
+    def test_http_error_never_includes_response_body(self):
+        leaked = b'customer@example.com token=' + b'example-sensitive-value'
+
+        def failing_opener(*_args, **_kwargs):
+            raise urllib.error.HTTPError(
+                'https://qa-api.example.test/path',
+                400,
+                'Bad Request',
+                {},
+                io.BytesIO(leaked),
+            )
+
+        client = create_pnr.SkyApiClient(environment_config(), opener=failing_opener)
+        with self.assertRaises(RuntimeError) as caught:
+            client.request('GET', '/path')
+
+        self.assertNotIn('customer@example.com', str(caught.exception))
+        self.assertNotIn('example-sensitive-value', str(caught.exception))
+        self.assertIn('body redacted', str(caught.exception))
+
+
+if __name__ == '__main__':
+    unittest.main()

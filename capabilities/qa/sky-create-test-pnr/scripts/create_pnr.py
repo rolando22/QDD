@@ -1,0 +1,791 @@
+#!/usr/bin/env python3
+"""Create one synthetic QA/Stage PNR without crossing the payment boundary."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import urljoin, urlparse
+
+
+SCRIPT_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = SCRIPT_ROOT.parent
+MAX_POLL_ATTEMPTS = 30
+MIN_POLL_INTERVAL_SECONDS = 0.5
+MAX_POLL_WINDOW_SECONDS = 120.0
+
+CL_AIRPORTS = {
+    'SCL',
+    'ANF',
+    'ARI',
+    'BBA',
+    'CCP',
+    'CJC',
+    'CMQ',
+    'CPO',
+    'ESR',
+    'GXQ',
+    'IPC',
+    'IQQ',
+    'KNA',
+    'LSC',
+    'LSQ',
+    'MHC',
+    'PMC',
+    'PNT',
+    'PUQ',
+    'TLX',
+    'TNM',
+    'WPU',
+    'YAI',
+    'ZAL',
+    'ZCO',
+    'ZOS',
+}
+
+API_KEY_ENV_NAMES = {
+    'farequoting': 'FAREQUOTING_API_KEY',
+    'registryCreate': 'REGISTRY_CREATE_API_KEY',
+    'registrySeats': 'REGISTRY_SEATS_API_KEY',
+    'registryPassengers': 'REGISTRY_PASSENGERS_API_KEY',
+    'registryPayment': 'REGISTRY_PAYMENT_API_KEY',
+}
+
+PRODUCTION_HOSTS = {
+    'api.skyairline.com',
+    'skyairline.com',
+    'www.skyairline.com',
+}
+PRODUCTION_LABELS = {'prod', 'production', 'prd'}
+PRODUCTION_LABEL_RE = re.compile(r'^(?:prod(?:uction)?|prd)(?:\d+)?$')
+
+
+@dataclass(frozen=True)
+class SearchParams:
+    origin: str
+    destination: str
+    departure_date: str
+    return_date: str | None
+    passengers: dict[str, int]
+    cabin_class: str
+    flight_type: str
+
+
+@dataclass(frozen=True)
+class PassengerData:
+    first_name: str
+    last_name: str
+    document_number: str
+    document_type: str
+    raw_document_type: str
+    nationality: str
+    date_of_birth: str
+    gender: str
+    email: str
+    phone_area_code: str
+    phone_number: str
+    country: str
+
+
+@dataclass(frozen=True)
+class EnvironmentConfig:
+    env: str
+    base_url: str
+    allowed_hosts: frozenset[str]
+    api_keys: dict[str, str | None]
+    homemarket: str
+    channel: str
+    point_of_sale: str
+    turnstile_token: str | None
+
+    def missing_secrets(self) -> list[str]:
+        missing = [name for name, value in self.api_keys.items() if not value]
+        if not self.turnstile_token:
+            missing.append('turnstileToken')
+        return missing
+
+    def redacted(self) -> dict[str, Any]:
+        return {
+            'env': self.env,
+            'baseUrl': self.base_url,
+            'allowedHostCount': len(self.allowed_hosts),
+            'homemarket': self.homemarket,
+            'channel': self.channel,
+            'pointOfSale': self.point_of_sale,
+            'apiKeys': {
+                name: '<set>' if value else '<missing>' for name, value in self.api_keys.items()
+            },
+            'turnstileToken': '<set>' if self.turnstile_token else '<missing>',
+        }
+
+
+def env_value(env: str, name: str) -> str | None:
+    value = os.getenv(f'SKY_TEST_PNR_{env}_{name}')
+    return value.strip() if value and value.strip() else None
+
+
+def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
+    if not raw:
+        return frozenset()
+
+    hosts: set[str] = set()
+    for item in raw.split(','):
+        candidate = item.strip().lower().rstrip('.')
+        if not candidate:
+            continue
+        if '://' in candidate or '/' in candidate or ':' in candidate:
+            raise ValueError('Allowed hosts must be comma-separated hostnames without scheme or port')
+        hosts.add(candidate)
+    return frozenset(hosts)
+
+
+def is_production_host(host: str) -> bool:
+    normalized = host.lower().rstrip('.')
+    if normalized in PRODUCTION_HOSTS:
+        return True
+    labels = set(normalized.split('.'))
+    labels.update(normalized.replace('.', '-').split('-'))
+    return bool(labels & PRODUCTION_LABELS) or any(
+        PRODUCTION_LABEL_RE.fullmatch(label) for label in labels
+    )
+
+
+def validate_environment(config: EnvironmentConfig) -> None:
+    if config.env not in {'QA', 'STAGE'}:
+        raise ValueError('Only QA and STAGE are allowed')
+
+    parsed = urlparse(config.base_url)
+    if parsed.scheme != 'https':
+        raise ValueError('Base URL must use HTTPS')
+    if not parsed.hostname:
+        raise ValueError('Base URL must include a hostname')
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError('Base URL must not contain credentials, query, or fragment')
+    if parsed.path not in {'', '/'}:
+        raise ValueError('Base URL must not contain an API path')
+
+    host = parsed.hostname.lower().rstrip('.')
+    if is_production_host(host):
+        raise ValueError('Production-looking hosts are forbidden')
+    if not config.allowed_hosts:
+        raise ValueError(f'{config.env} host allowlist is required')
+    if host not in config.allowed_hosts:
+        raise ValueError(f'Base URL host is not allowlisted for {config.env}')
+
+
+def parse_iso_date(value: str, field: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f'{field} must use YYYY-MM-DD') from exc
+
+
+def validate_inputs(
+    search: SearchParams,
+    passenger: PassengerData,
+    *,
+    today: date | None = None,
+) -> None:
+    current_date = today or date.today()
+    departure = parse_iso_date(search.departure_date, 'departure_date')
+    if departure <= current_date:
+        raise ValueError('departure_date must be in the future')
+
+    if search.flight_type == 'RT':
+        if not search.return_date:
+            raise ValueError('return_date is required for RT')
+        return_date = parse_iso_date(search.return_date, 'return_date')
+        if return_date < departure:
+            raise ValueError('return_date must be on or after departure_date')
+    elif search.return_date:
+        raise ValueError('return_date is not allowed for OW')
+
+    if len(search.origin) != 3 or len(search.destination) != 3:
+        raise ValueError('origin and destination must be three-letter IATA codes')
+    if search.origin == search.destination:
+        raise ValueError('origin and destination must differ')
+
+    # The ported payload creates one ADT record. Reject unsupported mixes instead of creating
+    # an internally inconsistent registry.
+    if search.passengers != {'ADT': 1, 'CHD': 0, 'INF': 0}:
+        raise ValueError('This deterministic flow supports exactly 1 ADT, 0 CHD, and 0 INF')
+
+    birth_date = parse_iso_date(passenger.date_of_birth, 'date_of_birth')
+    if birth_date >= current_date:
+        raise ValueError('date_of_birth must be in the past')
+    if not passenger.email.lower().endswith('.invalid'):
+        raise ValueError('Synthetic contact email must use the reserved .invalid domain')
+
+
+def is_domestic_route(origin: str, destination: str) -> bool:
+    return origin.upper() in CL_AIRPORTS and destination.upper() in CL_AIRPORTS
+
+
+def build_search_payload(search: SearchParams, point_of_sale: str) -> dict[str, Any]:
+    itinerary_parts: list[dict[str, Any]] = [
+        {
+            'origin': {'code': search.origin, 'useNearbyLocations': False},
+            'destination': {'code': search.destination, 'useNearbyLocations': False},
+            'departureDate': {'date': search.departure_date},
+            'selectedOfferRef': None,
+            'plusMinusDays': None,
+        }
+    ]
+    if search.flight_type == 'RT':
+        itinerary_parts.append(
+            {
+                'origin': {'code': search.destination, 'useNearbyLocations': False},
+                'destination': {'code': search.origin, 'useNearbyLocations': False},
+                'departureDate': {'date': search.return_date},
+                'selectedOfferRef': None,
+                'plusMinusDays': None,
+            }
+        )
+
+    return {
+        'cabinClass': search.cabin_class,
+        'currency': None,
+        'awardBooking': False,
+        'pointOfSale': point_of_sale,
+        'searchType': 'BRANDED',
+        'itineraryParts': itinerary_parts,
+        'passengers': {**search.passengers, 'PET': 0},
+        'trendIndicator': None,
+        'preferredOperatingCarrier': None,
+    }
+
+
+def _find_cheapest_fare(
+    part_data: dict[str, Any],
+    index: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    cheapest_flight: dict[str, Any] | None = None
+    cheapest_fare: dict[str, Any] | None = None
+    cheapest_price = float('inf')
+    flight_keys = sorted(
+        (key for key in part_data if str(key).isdigit()),
+        key=lambda key: int(key),
+    )
+    if not flight_keys:
+        raise ValueError(f'No flights for itinerary part {index}')
+
+    for key in flight_keys:
+        flight = part_data[key]
+        for fare in flight.get('fares') or []:
+            price = ((fare.get('total') or {}).get('amount')) if isinstance(fare, dict) else None
+            if isinstance(price, (int, float)) and price < cheapest_price:
+                cheapest_price = price
+                cheapest_flight = flight
+                cheapest_fare = fare
+
+    if not cheapest_flight or not cheapest_fare:
+        raise ValueError(f'No valid fare for itinerary part {index}')
+    return cheapest_flight, cheapest_fare
+
+
+def extract_cheapest_bundle(data: dict[str, Any], search: SearchParams) -> dict[str, Any]:
+    itinerary_parts = data.get('itineraryParts')
+    if not isinstance(itinerary_parts, list) or not itinerary_parts:
+        raise ValueError('No itineraryParts in search response')
+
+    part_configs: list[dict[str, Any]] = [
+        {
+            'origin': search.origin,
+            'destination': search.destination,
+            'isReturn': False,
+        }
+    ]
+    if search.flight_type == 'RT':
+        part_configs.append(
+            {
+                'origin': search.destination,
+                'destination': search.origin,
+                'isReturn': True,
+            }
+        )
+
+    bundle_selected: list[dict[str, Any]] = []
+    for index, part_config in enumerate(part_configs):
+        if index >= len(itinerary_parts):
+            raise ValueError(f'No data for itinerary part {index}')
+        cheapest_flight, cheapest_fare = _find_cheapest_fare(itinerary_parts[index], index)
+        bundle_selected.append(
+            {
+                'queryParams': {
+                    'origin': search.origin,
+                    'destination': search.destination,
+                    'departureDate': search.departure_date,
+                    'arrivalDate': search.return_date,
+                    'flightType': search.flight_type,
+                    'ADT': str(search.passengers['ADT']),
+                },
+                'segmentInfo': {
+                    'segments': cheapest_flight.get('segments', []),
+                    'fare': {
+                        'fareBasis': cheapest_fare.get('fareBasis'),
+                        'shoppingBasketHashCode': cheapest_fare.get('shoppingBasketHashCode'),
+                        'brandId': cheapest_fare.get('brandId'),
+                        'priceByPassengerTypes': cheapest_fare.get('priceByPassengerTypes'),
+                        'total': cheapest_fare.get('total'),
+                        'totalWithoutDiscount': cheapest_fare.get('totalWithoutDiscount') or {},
+                        'status': cheapest_fare.get('status', True),
+                    },
+                    'info': {
+                        'type': search.flight_type,
+                        'isReturn': part_config['isReturn'],
+                        'iatas': f"{part_config['origin']}-{part_config['destination']}",
+                        'refs': '',
+                        'connection': {
+                            'stops': cheapest_flight.get('stops', 0),
+                            'connectionInformations': (
+                                cheapest_flight.get('connectionInformations') or []
+                            ),
+                            'totalDuration': cheapest_flight.get('totalDuration', 0),
+                        },
+                    },
+                },
+                'seatsRemaining': cheapest_flight.get('seatsRemaining'),
+            }
+        )
+
+    return {
+        'corpoDetail': {},
+        'domesticFlight': is_domestic_route(search.origin, search.destination),
+        'bundleSelected': bundle_selected,
+    }
+
+
+def build_passengers_payload(passenger: PassengerData) -> dict[str, Any]:
+    phone = {'areaCode': passenger.phone_area_code, 'number': passenger.phone_number}
+    document = {
+        'documentNumber': passenger.document_number,
+        'documentType': passenger.document_type,
+        'nationality': passenger.nationality,
+        'issuingCountry': passenger.nationality,
+        'rawDocumentType': passenger.raw_document_type,
+    }
+    return {
+        'passengers': [
+            {
+                'passengerIndex': 1,
+                'orderManager': True,
+                'passengerDetails': {
+                    'firstName': passenger.first_name,
+                    'lastName': passenger.last_name,
+                },
+                'documentInfo': document,
+                'passengerInfo': {
+                    'dateOfBirth': passenger.date_of_birth,
+                    'gender': passenger.gender,
+                    'type': 'ADT',
+                    'emails': [passenger.email],
+                    'phones': [phone],
+                    'country': passenger.country,
+                },
+                'visaInfo': {'documentNumber': passenger.document_number},
+                'preferences': None,
+            }
+        ],
+        'contact': {
+            'firstName': passenger.first_name,
+            'lastName': passenger.last_name,
+            'emails': [passenger.email],
+            'phones': [phone],
+            'documentNumber': passenger.document_number,
+            'documentType': passenger.document_type,
+            'rawDocumentType': passenger.raw_document_type,
+        },
+    }
+
+
+def extract_pnr(payment_json: dict[str, Any]) -> tuple[str, str | None]:
+    status = (
+        ((payment_json.get('registryStatus') or {}).get('lastStatusValue'))
+        or payment_json.get('status')
+        or 'UNKNOWN'
+    )
+    if status != 'PAYMENT_PENDING':
+        return status, None
+    return (
+        status,
+        payment_json.get('pnr')
+        or ((payment_json.get('paymentDetails') or {}).get('pnr'))
+        or payment_json.get('bookingReference'),
+    )
+
+
+class RejectRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent credentials from following redirects to another origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError('HTTP redirects are forbidden for credentialed PNR requests')
+
+
+def secure_urlopen(request: urllib.request.Request, *, timeout: int):
+    return urllib.request.build_opener(RejectRedirectHandler()).open(request, timeout=timeout)
+
+
+class SkyApiClient:
+    def __init__(
+        self,
+        config: EnvironmentConfig,
+        timeout: int = 60,
+        opener: Callable[..., Any] | None = None,
+    ):
+        self.config = config
+        self.timeout = timeout
+        self.opener = opener or secure_urlopen
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+        credential_slot: str = 'farequoting',
+    ) -> dict[str, Any]:
+        subscription_value = self.config.api_keys.get(credential_slot)
+        if not subscription_value:
+            raise ValueError(f'Missing API key: {credential_slot}')
+
+        url = urljoin(self.config.base_url.rstrip('/') + '/', path.lstrip('/'))
+        parsed_url = urlparse(url)
+        base_host = urlparse(self.config.base_url).hostname
+        request_host = parsed_url.hostname.lower().rstrip('.') if parsed_url.hostname else None
+        if (
+            parsed_url.scheme != 'https'
+            or not request_host
+            or request_host != base_host
+            or request_host not in self.config.allowed_hosts
+            or is_production_host(request_host)
+        ):
+            raise ValueError('Request URL escaped the validated non-production origin')
+        payload = json.dumps(body).encode('utf-8') if body is not None else None
+        request_headers = {
+            'content-type': 'application/json',
+            'ocp-apim-subscription-key': subscription_value,
+            **(headers or {}),
+        }
+        request = urllib.request.Request(url, data=payload, method=method, headers=request_headers)
+        try:
+            with self.opener(request, timeout=self.timeout) as response:
+                response_body = response.read().decode('utf-8')
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(
+                f'HTTP {exc.code} {method} {path}; response body redacted'
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f'Network error during {method} {path}') from exc
+
+        if not response_body:
+            return {}
+        try:
+            decoded = json.loads(response_body)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f'Non-JSON response from {method} {path}; body redacted') from exc
+        if not isinstance(decoded, dict):
+            raise RuntimeError(f'Unexpected response shape from {method} {path}')
+        return decoded
+
+
+class FlowExecutionError(RuntimeError):
+    """Redacted flow failure that preserves safe partial state."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        registry_id: str,
+        completed_calls: list[str],
+        last_status: str,
+    ):
+        super().__init__(message)
+        self.registry_id = registry_id
+        self.completed_calls = completed_calls
+        self.last_status = last_status
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            'status': 'BLOCKED',
+            'error': str(self),
+            'partialState': {
+                'registryId': self.registry_id,
+                'lastStatus': self.last_status,
+                'completedCalls': self.completed_calls,
+                'paymentPerformed': False,
+            },
+        }
+
+
+def run_flow(
+    config: EnvironmentConfig,
+    search: SearchParams,
+    passenger: PassengerData,
+    max_attempts: int,
+    poll_interval: float,
+    *,
+    client: Any | None = None,
+    sleeper: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    api_client = client or SkyApiClient(config)
+    calls: list[str] = []
+
+    flight_data = api_client.request(
+        'POST',
+        '/farequoting/v1/search/flight?stage=IS',
+        build_search_payload(search, config.point_of_sale),
+        headers={'homemarket': config.homemarket, 'channel': 'WEB'},
+        credential_slot='farequoting',
+    )
+    calls.append('POST /farequoting/v1/search/flight?stage=IS')
+
+    registry_response = api_client.request(
+        'POST',
+        '/handling-registry/v1/registry-create',
+        extract_cheapest_bundle(flight_data, search),
+        headers={
+            'homemarket': config.homemarket,
+            'channel': config.channel,
+            'pointofsale': config.point_of_sale,
+        },
+        credential_slot='registryCreate',
+    )
+    calls.append('POST /handling-registry/v1/registry-create')
+    registry_id = registry_response.get('registryId')
+    if not registry_id:
+        raise RuntimeError('Registry response did not include registryId; body redacted')
+
+    payment_status = 'NOT_POLLED'
+    try:
+        api_client.request(
+            'PUT',
+            f'/registry-manager/v1/registry/{registry_id}/update-seats',
+            {'seats': []},
+            headers={
+                'homemarket': config.homemarket,
+                'pointofsale': config.point_of_sale,
+                'hashseat': 'skip',
+            },
+            credential_slot='registrySeats',
+        )
+        calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
+
+        api_client.request(
+            'PATCH',
+            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
+            build_passengers_payload(passenger),
+            headers={
+                'homemarket': config.homemarket,
+                'pointofsale': config.point_of_sale,
+                'x-turnstile-token': config.turnstile_token or '',
+            },
+            credential_slot='registryPassengers',
+        )
+        calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
+
+        pnr: str | None = None
+        attempts = 0
+        for attempts in range(1, max_attempts + 1):
+            payment_response = api_client.request(
+                'GET',
+                f'/registry-manager/v1/registry/{registry_id}/payment',
+                headers={
+                    'homemarket': config.homemarket,
+                    'pointofsale': config.point_of_sale,
+                },
+                credential_slot='registryPayment',
+            )
+            calls.append('GET /registry-manager/v1/registry/{registryId}/payment')
+            payment_status, pnr = extract_pnr(payment_response)
+            if pnr or payment_status in {'CANCELLED', 'EXPIRED'}:
+                break
+            if attempts < max_attempts:
+                sleeper(poll_interval)
+    except (RuntimeError, ValueError) as exc:
+        raise FlowExecutionError(
+            str(exc),
+            registry_id=str(registry_id),
+            completed_calls=list(calls),
+            last_status=payment_status,
+        ) from exc
+
+    return {
+        'environment': config.env,
+        'route': f'{search.origin}-{search.destination}',
+        'departureDate': search.departure_date,
+        'returnDate': search.return_date,
+        'registryId': registry_id,
+        'pnr': pnr,
+        'terminalStatus': payment_status if pnr else f'NO_PNR_{payment_status}',
+        'pollAttempts': attempts,
+        'callsMade': calls,
+        'paymentPerformed': False,
+    }
+
+
+def load_config(args: argparse.Namespace) -> EnvironmentConfig:
+    env = args.env.upper()
+    config = EnvironmentConfig(
+        env=env,
+        base_url=env_value(env, 'BASE_URL') or '',
+        allowed_hosts=parse_allowed_hosts(env_value(env, 'ALLOWED_HOSTS')),
+        api_keys={
+            name: env_value(env, env_name) for name, env_name in API_KEY_ENV_NAMES.items()
+        },
+        homemarket=args.homemarket,
+        channel=args.channel,
+        point_of_sale=args.point_of_sale,
+        turnstile_token=env_value(env, 'TURNSTILE_TOKEN'),
+    )
+    validate_environment(config)
+    return config
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description='Create one controlled synthetic Sky QA/Stage reservation and stop before payment.'
+    )
+    parser.add_argument('--env', choices=['QA', 'STAGE'], required=True)
+    parser.add_argument(
+        '--execute',
+        action='store_true',
+        help='Call endpoints. Without this flag, emit only a redacted dry-run.',
+    )
+    parser.add_argument('--origin', required=True)
+    parser.add_argument('--destination', required=True)
+    parser.add_argument('--departure-date', required=True)
+    parser.add_argument('--return-date')
+    parser.add_argument('--flight-type', choices=['OW', 'RT'], default='OW')
+    parser.add_argument('--adt', type=int, default=1)
+    parser.add_argument('--chd', type=int, default=0)
+    parser.add_argument('--inf', type=int, default=0)
+    parser.add_argument('--cabin-class', default='Economy')
+    parser.add_argument(
+        '--homemarket',
+        default=os.getenv('SKY_TEST_PNR_DEFAULT_HOMEMARKET', 'CL'),
+    )
+    parser.add_argument(
+        '--channel',
+        default=os.getenv('SKY_TEST_PNR_DEFAULT_CHANNEL', 'retail'),
+    )
+    parser.add_argument(
+        '--point-of-sale',
+        default=os.getenv('SKY_TEST_PNR_DEFAULT_POINT_OF_SALE', 'CL'),
+    )
+    parser.add_argument('--max-attempts', type=int, default=15)
+    parser.add_argument('--poll-interval', type=float, default=2.0)
+    return parser
+
+
+def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]:
+    search = SearchParams(
+        origin=args.origin.upper(),
+        destination=args.destination.upper(),
+        departure_date=args.departure_date,
+        return_date=args.return_date,
+        passengers={'ADT': args.adt, 'CHD': args.chd, 'INF': args.inf},
+        cabin_class=args.cabin_class,
+        flight_type=args.flight_type,
+    )
+    passenger = PassengerData(
+        first_name='QATEST',
+        last_name='SYNTHETIC',
+        document_number='TEST000001',
+        document_type='P',
+        raw_document_type='PASSPORT',
+        nationality='CL',
+        date_of_birth='1990-03-15',
+        gender='MALE',
+        email='qa.pnr@example.invalid',
+        phone_area_code='56',
+        phone_number='900000000',
+        country='CL',
+    )
+    return search, passenger
+
+
+def dry_run_output(
+    config: EnvironmentConfig,
+    search: SearchParams,
+) -> dict[str, Any]:
+    return {
+        'mode': 'dry-run',
+        'packageRoot': str(PACKAGE_ROOT),
+        'config': config.redacted(),
+        'missingSecrets': config.missing_secrets(),
+        'search': {
+            'origin': search.origin,
+            'destination': search.destination,
+            'departureDate': search.departure_date,
+            'returnDate': search.return_date,
+            'flightType': search.flight_type,
+            'passengers': search.passengers,
+        },
+        'passenger': '<synthetic-redacted>',
+        'endpointPlan': [
+            'POST /farequoting/v1/search/flight?stage=IS',
+            'POST /handling-registry/v1/registry-create',
+            'PUT /registry-manager/v1/registry/{registryId}/update-seats',
+            'PATCH /registry-manager/v1/registry/{registryId}/update-passengers',
+            'GET /registry-manager/v1/registry/{registryId}/payment',
+        ],
+        'paymentPerformed': False,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = build_arg_parser().parse_args(argv)
+        if not 1 <= args.max_attempts <= MAX_POLL_ATTEMPTS:
+            raise ValueError(f'max_attempts must be between 1 and {MAX_POLL_ATTEMPTS}')
+        if args.poll_interval < MIN_POLL_INTERVAL_SECONDS:
+            raise ValueError(
+                f'poll_interval must be at least {MIN_POLL_INTERVAL_SECONDS} seconds'
+            )
+        poll_window = max(0, args.max_attempts - 1) * args.poll_interval
+        if poll_window > MAX_POLL_WINDOW_SECONDS:
+            raise ValueError(
+                f'polling window cannot exceed {MAX_POLL_WINDOW_SECONDS} seconds'
+            )
+
+        config = load_config(args)
+        search, passenger = build_inputs(args)
+        validate_inputs(search, passenger)
+
+        if not args.execute:
+            print(json.dumps(dry_run_output(config, search), indent=2, sort_keys=True))
+            return 0
+
+        missing = config.missing_secrets()
+        if missing:
+            raise ValueError(f'Missing required secrets: {", ".join(missing)}')
+
+        result = run_flow(
+            config,
+            search,
+            passenger,
+            max_attempts=args.max_attempts,
+            poll_interval=args.poll_interval,
+        )
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 0 if result['pnr'] else 3
+    except FlowExecutionError as exc:
+        print(json.dumps(exc.payload(), indent=2, sort_keys=True), file=sys.stderr)
+        return 2
+    except (RuntimeError, ValueError) as exc:
+        print(json.dumps({'status': 'BLOCKED', 'error': str(exc)}), file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
