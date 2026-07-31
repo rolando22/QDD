@@ -1,87 +1,142 @@
 ---
 name: sky-create-test-pnr
-description: 'Create one controlled synthetic reservation/PNR in QA or Stage for testing. Use only when the user explicitly asks to create or generate a test PNR/reservation with enough route and date input. Do not run in Prod, use real customer data, perform payment, or expand into QA verification.'
+description: 'Create one controlled synthetic reservation/PNR in QA or Stage through backend endpoints. Use when the user explicitly asks to create or generate a test PNR/reservation and provides enough route and date input. Never run in Prod, use real customer data, perform payment, or expand the request into QA verification.'
 ---
 
-# Create Test PNR
+# Sky Create Test PNR
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Operating Contract
 
-## Contract
+Generate test reservations/PNRs in Sky QA or Stage using backend endpoints only. This mutates a
+shared environment, so execute only when the user explicitly asks to create or generate one
+reservation and the material inputs are known. A direct request such as "crea un PNR QA SCL-ANF
+para estas fechas" is authorization for one controlled reservation; "probemos" or a test plan
+mentioning a PNR is not.
 
-This capability mutates a shared non-production environment. A direct request such as "crea un PNR
-QA SCL-ANF para estas fechas" is authorization for one controlled reservation. "Probemos" or a test
-plan mentioning a PNR is not.
+Never run this against Prod. Never copy API keys from old apps, chats, logs, screenshots, or
+tracked files. Resolve secrets from runtime environment variables and redact them in every result.
 
-## Safety Gate
+## Reference Loading
 
-Before any endpoint call:
+Before the dry-run or authorized execution, read `references/safety-contract.md` and
+`references/result-contract.md` completely. Preserve the exact `Resultado PNR` block and the
+separate `Detalle QDD` block without renaming, reordering, merging, or omitting their fields.
 
-1. require QA or Stage explicitly;
-2. resolve the base URL from current environment configuration;
-3. require the host to match an environment-specific allowlist;
-4. reject production-looking or mismatched hosts even when the CLI label says QA;
-5. require future dates, valid passenger counts, and synthetic data;
-6. require secrets through environment variables, never chat or tracked files;
-7. stop before payment or any separately authorized external effect.
+## Source Workflow
 
-If the allowlist or credentials are unavailable, return `BLOCKED`. Do not guess.
-
-Load non-secret defaults from runtime variables or
-`<workspace>/.sky-ai/qdd.env`. The selected environment uses
-`SKY_TEST_PNR_<ENV>_BASE_URL` and `SKY_TEST_PNR_<ENV>_ALLOWED_HOSTS`;
-homemarket, channel, and point of sale use the documented
-`SKY_TEST_PNR_DEFAULT_*` variables. Route and dates come from the authorized
-request.
-
-## Execution
-
-- Evaluate a redacted dry-run internally first. After an explicit creation request passes the safety
-  gate, continue without asking a second readiness question.
-- Use `scripts/create_pnr.py`, resolved relative to this skill package. It performs no network call
-  unless `--execute` is present and never accepts a base URL on the command line.
-- Configure only the selected environment with:
-  `SKY_TEST_PNR_<ENV>_BASE_URL`, `SKY_TEST_PNR_<ENV>_ALLOWED_HOSTS`,
-  `SKY_TEST_PNR_<ENV>_FAREQUOTING_API_KEY`,
-  `SKY_TEST_PNR_<ENV>_REGISTRY_CREATE_API_KEY`,
-  `SKY_TEST_PNR_<ENV>_REGISTRY_SEATS_API_KEY`,
-  `SKY_TEST_PNR_<ENV>_REGISTRY_PASSENGERS_API_KEY`,
-  `SKY_TEST_PNR_<ENV>_REGISTRY_PAYMENT_API_KEY`, and
-  `SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN`.
-- Use `.env.example` as the packaged secret-variable inventory. The shared
-  `.env.defaults` supplies only non-secret values.
-- The deterministic port currently supports exactly one synthetic adult. Reject other passenger
-  mixes instead of creating a registry whose search and passenger payloads disagree.
-- Passenger name, document, birth date, email, and phone are fixed synthetic
-  constants in the script and cannot be overridden from the CLI.
-- Create at most one reservation per authorization.
-- Do not change route/dates and retry implicitly after availability failure.
-- Preserve partial state such as registry ID and last status.
-- Redact tokens, API keys, session identifiers, and personal data.
-
-Run the redacted dry-run and the authorized call from the skill directory:
+Use the endpoint-only packaged CLI, resolved relative to this skill:
 
 ```bash
-python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
-  --departure-date YYYY-MM-DD --flight-type OW
-
-python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
-  --departure-date YYYY-MM-DD --flight-type OW --execute
+python3 -B scripts/create_pnr.py --help
 ```
 
-The only payment-related call is a `GET` that observes registry status and extracts the PNR. The
-script has no payment mutation operation.
+The captured flow is:
 
-## Output
+1. `POST /farequoting/v1/search/flight?stage=IS`.
+2. Pick the cheapest numeric fare per itinerary part.
+3. `POST /handling-registry/v1/registry-create`.
+4. `PUT /registry-manager/v1/registry/{registryId}/update-seats` with an empty seats array and
+   `hashseat: skip`.
+5. `PATCH /registry-manager/v1/registry/{registryId}/update-passengers` with one ordered synthetic
+   record for every quoted ADT/CHD/INF passenger.
+6. Poll `GET /registry-manager/v1/registry/{registryId}/payment` until a PNR appears, a terminal
+   status appears, or the bounded attempt limit is reached.
+
+The flow observes payment status only. It has no payment mutation operation.
+
+## Required Inputs
+
+Ask only for fields that are missing and material:
+
+| Input | Default / rule |
+| --- | --- |
+| Environment | `QA` unless the user says `STAGE`; reject Prod. |
+| Route | Require origin and destination when absent. |
+| Dates | Require future departure; require return date for `RT`. |
+| Trip type | `RT` by default, `OW` when requested. |
+| Passenger counts | Default `ADT=1`, `CHD=0`, `INF=0`; require `ADT >= 1`, non-negative counts, and `INF <= ADT`. |
+| Passenger/contact | Generate synthetic test data in the script; the CLI does not accept identity overrides. |
+
+## Configuration
+
+Resolve the base URL from current environment configuration and require an exact environment host
+allowlist. Reject a production-looking or mismatched host even when the CLI label says QA/Stage.
+Load non-secret defaults from runtime variables or an explicit
+`--config <workspace>/.sky-ai/qdd.env`. In the source distribution only, the
+packaged CLI first reads the repository `.env.defaults`; the explicit workspace
+file overrides those non-secret defaults, and runtime variables override the
+file. In a flat installation there is no hidden path lookup: pass the workspace
+file explicitly or export the required variables.
+
+For the selected environment, use:
 
 ```text
-Ambiente:
-Ruta/fechas:
-Pasajeros sintéticos:
-ID del registry:
-PNR:
-Estado terminal:
-Llamadas realizadas:
-Estado parcial:
-Evidencia:
+SKY_TEST_PNR_<ENV>_BASE_URL
+SKY_TEST_PNR_<ENV>_ALLOWED_HOSTS
+SKY_TEST_PNR_<ENV>_FAREQUOTING_API_KEY
+SKY_TEST_PNR_<ENV>_REGISTRY_CREATE_API_KEY
+SKY_TEST_PNR_<ENV>_REGISTRY_SEATS_API_KEY
+SKY_TEST_PNR_<ENV>_REGISTRY_PASSENGERS_API_KEY
+SKY_TEST_PNR_<ENV>_REGISTRY_PAYMENT_API_KEY
+SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN
 ```
+
+Use `.env.example` as the variable inventory. Homemarket, channel, and
+point-of-sale come only from their CLI arguments or
+`SKY_TEST_PNR_DEFAULT_*`; the script has no literal fallback for them. If
+credentials, allowlist, or required non-secret configuration are unavailable,
+return `BLOCKED`; do not guess or ask the user to paste secrets into chat.
+
+## Execution Flow
+
+1. Evaluate a redacted dry-run internally first. It makes no endpoint call and verifies the
+   environment, inputs, configuration, passenger counts, and endpoint plan.
+2. After an explicit creation request passes the gate, continue without asking a second readiness
+   question. Execute at most one reservation per authorization.
+3. Do not silently change route or dates and retry after an availability failure.
+4. If a `registryId` was created but no PNR appears, preserve the registry, completed calls, and
+   last payment status as partial state.
+5. If the flow fails with SABRE/SWS/host, timeout, 502/503/504, token, or provider signatures, hand
+   off to `sky-triage-sabre`. If a created entity needs QA/Stage runtime tracing, use
+   `sky-inspect-k8s-workload`.
+
+Run from the skill directory:
+
+```bash
+python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
+  --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT
+
+python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
+  --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT --execute
+```
+
+## Output Format
+
+Use the exact two-block format in `references/result-contract.md`. The canonical block starts with:
+
+```markdown
+Resultado PNR:
+- Ambiente:
+- Ruta / fechas:
+- RegistryId:
+- PNR:
+- Estado payment:
+- Evidencia:
+- Pendiente / riesgo:
+```
+
+For dry-runs, state explicitly that no endpoint was called. Keep execution status separate from
+later QA-evidence status.
+
+## Safety Rules
+
+- Never execute in Prod or against a production-looking/non-allowlisted base URL.
+- Redact subscription keys, Turnstile tokens, authorization/session values, and personal data.
+- Use only generated synthetic passenger/contact data; never accept customer identity through CLI.
+- Use future dates and bounded polling (`MAX_POLL_ATTEMPTS` and `MAX_POLL_WINDOW_SECONDS`).
+- Never perform payment, retry route/date changes implicitly, or create more than one reservation
+  per authorization.
+- Keep the endpoint CLI and tests inside this skill package; do not introduce a UI app or hardcoded
+  credentials.

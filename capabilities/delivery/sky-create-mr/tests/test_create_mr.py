@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "create-mr.sh"
+SKILL = Path(__file__).parents[1] / "SKILL.md"
 
 
 def git(repo: Path, *arguments: str) -> str:
@@ -20,6 +21,18 @@ def git(repo: Path, *arguments: str) -> str:
 
 
 class CreateMergeRequestTests(unittest.TestCase):
+    def test_skill_documents_portable_invocation_and_identity_gate(self) -> None:
+        content = SKILL.read_text(encoding="utf-8")
+
+        for marker in (
+            "[target-branch] [--title <text>] [--description-file <path>]",
+            "git config --get user.name",
+            "git config --get user.email",
+            "Never set `user.name`",
+            "it does not authorize automatic configuration",
+        ):
+            self.assertIn(marker, content)
+
     def make_repo(self, root: Path) -> tuple[Path, Path, dict[str, str]]:
         repo = root / "repo"
         remote = root / "remote.git"
@@ -43,6 +56,7 @@ class CreateMergeRequestTests(unittest.TestCase):
             "if [ \"$1\" = \"mr\" ] && [ \"$2\" = \"list\" ]; then\n"
             "  printf '[]\\n'\n"
             "else\n"
+            "  printf '%s\\0' \"$@\" > \"$GLAB_ARGS_FILE\"\n"
             "  printf 'MR_CREATED\\n'\n"
             "fi\n",
             encoding="utf-8",
@@ -53,7 +67,12 @@ class CreateMergeRequestTests(unittest.TestCase):
         environment = dict(os.environ)
         environment["PATH"] = f"{bin_dir}{os.pathsep}{environment.get('PATH', '')}"
         environment["SKY_JIRA_BROWSE_BASE_URL"] = "https://jira.example.invalid/browse"
+        environment["GLAB_ARGS_FILE"] = str(root / "glab.args")
         return repo, description, environment
+
+    def created_arguments(self, environment: dict[str, str]) -> list[str]:
+        raw = Path(environment["GLAB_ARGS_FILE"]).read_bytes()
+        return [item.decode("utf-8") for item in raw.split(b"\0") if item]
 
     def run_script(
         self,
@@ -94,6 +113,30 @@ class CreateMergeRequestTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("MR_CREATED", result.stdout)
+            arguments = self.created_arguments(environment)
+            description_index = arguments.index("--description") + 1
+            self.assertEqual(
+                arguments[description_index],
+                "## 📌 Descripción\n"
+                "Implements the requested behavior.\n\n"
+                "## 🔗 Enlace a la incidencia\n"
+                "[Jira - VC-1](https://jira.example.invalid/browse/VC-1)",
+            )
+
+    def test_uses_exact_description_contract_without_ticket(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo, description, environment = self.make_repo(Path(directory))
+
+            result = self.run_script(repo, description, environment)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = self.created_arguments(environment)
+            description_index = arguments.index("--description") + 1
+            self.assertEqual(
+                arguments[description_index],
+                "## 📌 Descripción\nImplements the requested behavior.",
+            )
+            self.assertNotIn("## 🔗 Enlace a la incidencia", arguments[description_index])
 
     def test_returns_existing_open_mr_without_creating_duplicate(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -165,6 +208,17 @@ class CreateMergeRequestTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 3)
             self.assertIn("ticket must match", result.stderr)
+            self.assertNotIn("MR_CREATED", result.stdout)
+
+    def test_rejects_empty_description_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo, description, environment = self.make_repo(Path(directory))
+            description.write_text("  \n", encoding="utf-8")
+
+            result = self.run_script(repo, description, environment)
+
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("must not be empty", result.stderr)
             self.assertNotIn("MR_CREATED", result.stdout)
 
 

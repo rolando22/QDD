@@ -5,7 +5,11 @@ Required before execution:
 - explicit QA or Stage;
 - environment host allowlist match;
 - future travel dates;
-- exactly one adult with synthetic passenger/contact data;
+- at least one adult and only the explicitly requested non-negative adult,
+  child, and infant counts;
+- infant count less than or equal to adult count;
+- one ordered synthetic passenger record per requested passenger and synthetic
+  contact data;
 - secrets present outside chat;
 - one-reservation scope;
 - no payment.
@@ -39,7 +43,7 @@ The fixed call sequence is:
 2. choose the cheapest numeric fare per itinerary;
 3. create the registry;
 4. update empty seats;
-5. update one synthetic adult;
+5. update every requested passenger with one ordered synthetic record;
 6. poll payment status with `GET` until a PNR or terminal status appears.
 
 HTTP response bodies are not included in errors. Dry-run output exposes only set/missing secret

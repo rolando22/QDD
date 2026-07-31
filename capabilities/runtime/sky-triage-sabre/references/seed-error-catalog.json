@@ -1,0 +1,86 @@
+[
+  {
+    "id": "sabre-invalid-security-token",
+    "status": "seed",
+    "category": "session-token",
+    "signatures": [
+      "InvalidSecurityToken",
+      "USG_INVALID_SECURITY_TOKEN",
+      "Client.InvalidSecurityToken"
+    ],
+    "confidence": 0.82,
+    "weight": 4,
+    "likely_services": [
+      "sabre-session-manager",
+      "sabre-session-manager-cron-job",
+      "sws-air-low-fare-search",
+      "shopping-lowest-fares"
+    ],
+    "quick_checks": [
+      "Check session-manager and renewal cron logs in the same UTC window.",
+      "Trace downstream SWS/Sabre errors before declaring provider outage."
+    ]
+  },
+  {
+    "id": "sws-reprice-unable",
+    "status": "seed",
+    "category": "functional-sabre-error",
+    "signatures": [
+      "ERR.SSW.PRICING.UNABLE_TO_REPRICE",
+      "Unable to reprice",
+      "handlePurchaseDetailBnplClientExecution"
+    ],
+    "confidence": 0.78,
+    "weight": 3,
+    "likely_services": [
+      "booking-management",
+      "shopping-lowest-fares"
+    ],
+    "quick_checks": [
+      "Inspect BNPL purchase/reprice context before frontend or polling changes.",
+      "Capture provider-facing code, request IDs, and timestamp for CERT/Sabre handoff."
+    ]
+  },
+  {
+    "id": "sabre-retryable-network",
+    "status": "seed",
+    "category": "network-or-provider-intermittency",
+    "signatures": [
+      "ECONNABORTED",
+      "ECONNRESET",
+      "ECONNREFUSED",
+      "ETIMEDOUT",
+      "EAI_AGAIN",
+      "ENOTFOUND",
+      "socket hang up"
+    ],
+    "regex_signatures": [
+      "\\\\b50[234]\\\\b",
+      "status code 50[234]"
+    ],
+    "confidence": 0.64,
+    "weight": 3,
+    "likely_services": [],
+    "quick_checks": [
+      "Check whether errors are correlated across multiple host/SWS integrations.",
+      "Inspect local retry maxAttempts before declaring provider outage."
+    ]
+  },
+  {
+    "id": "sabre-itinerary-required",
+    "status": "seed",
+    "category": "functional-sabre-error",
+    "signatures": [
+      "ITINERARY REQUIRED TO COMPLETE TRANSACTION",
+      "LLSRQ",
+      "SabreSonic"
+    ],
+    "confidence": 0.68,
+    "weight": 2,
+    "likely_services": [],
+    "quick_checks": [
+      "Inspect previous request context and reservation state.",
+      "Do not classify as session-token unless token signatures also match."
+    ]
+  }
+]

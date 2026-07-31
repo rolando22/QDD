@@ -1,0 +1,29 @@
+# HTTP interception recipes
+
+Use interception only when the selected case explicitly requires capture or a
+controlled non-PROD external-service response. Detect the repository/runtime
+tool first. If Peekr is already available, resolve its command and ports from
+the current invocation or environment; do not install it, assume default ports,
+or rewrite application configuration silently.
+
+## Capture-only mode
+
+```bash
+<peekr-command> run --log-file results/peekr-tcXX.log -- <authorized-app-command>
+```
+
+Start capture before the test, stop the exact child process afterward, and
+retain only the sanitized request method, destination/path, status, timing, and
+case-relevant body fields.
+
+## Controlled mock
+
+Resolve `PEEKR_UI_URL`, exact host, method, path, status, and response body from
+the test plan. Preview the rule and require the side-effect authority declared
+by the plan before creating it. Use one isolated rule per case and remove it or
+terminate the isolated process during cleanup.
+
+Never intercept PROD, forward credentials to another origin, log authorization
+headers, or reuse a mock rule as evidence of real provider behavior. When no
+approved interception tool/configuration exists, leave the case
+`PENDING MANUAL` or use a repository-owned test double.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Update Release Metadata"
+  short_description: "Actualiza metadata release autorizada"
+  default_prompt: "Use $sky-update-release-metadata for this explicit release metadata change."
+policy:
+  allow_implicit_invocation: false

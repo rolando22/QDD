@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Assess QA Evidence"
+  short_description: "Evalúa evidencia QA ya capturada"
+  default_prompt: "Use $sky-assess-qa-evidence to assess whether these explicit Sky QA artifacts prove the declared scenario."
+policy:
+  allow_implicit_invocation: false

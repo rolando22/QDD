@@ -18,9 +18,19 @@ QDD_Sky/
 │   └── assurance/
 ├── optional/
 │   ├── advanced/
-│   └── html/
+│   ├── deliverables/
+│   ├── html/
+│   ├── presentations/
+│   └── visual/
 ├── docs/
+│   ├── knowledge-source/
+│   │   └── SkyDocs/
+│   └── standards/
+├── contracts/
+├── agents/
+├── scripts/
 ├── templates/
+├── tests/
 ├── README.md
 ├── INSTALL.md
 ├── AGENTS.md
@@ -30,6 +40,20 @@ QDD_Sky/
 Each package may contain its own `references/`, `scripts`, `agent/`,
 `templates`, `assets`, `fixtures`, or `tests`. Deterministic tools and
 specialized reviewers stay with their owner capability.
+
+Explicit output formats stay with the capability that owns the artifact. A
+workflow consumes that capability and preserves the emitted format; it does not
+replace the template with a shorter handoff or rename its fields. The
+repository-level `contracts/format-contracts.json` registry classifies every
+public package as `exact` or `none` and is validated together with the package
+references.
+
+The repository architecture knowledge source is versioned inside
+`docs/knowledge-source/SkyDocs`. Source packages resolve it through
+`../../../docs/knowledge-source/SkyDocs`; flat installed packages resolve the
+installer copy through `../_qdd-docs/knowledge-source/SkyDocs`. No personal,
+absolute, environment-configured, or external documentation root is part of
+this contract.
 
 ## Public layers
 
@@ -41,9 +65,31 @@ A workflow orchestrates one complete common outcome:
 - read-only investigation
 - adaptive verification
 - release preparation
+- QA finding remediation and focused re-test handoff
 
 It selects only the required capabilities and returns an observable terminal
 state. Readiness is internal and does not create routine checkpoints.
+
+#### Workflow completeness invariant
+
+A workflow owns its complete user-visible outcome even when every operation is
+implemented by a separate capability. Splitting an operation never permits the
+workflow to omit, duplicate, or silently stop before a required stage. A
+capability returns control to the workflow after its bounded operation; it does
+not absorb the next stage or change the workflow terminal state.
+
+| Workflow | Required ordered outcome | Terminal owner |
+|---|---|---|
+| `sky-take-ticket` | Read Jira ticket and relevant parent/links → resolve repositories and contracts → create or reconstruct ticket branches → implement production change → write focused tests → review and correct → run realizable local validation → commit → push/read back source through MR creation → create/read back every required MR | `sky-take-ticket`: `MR_READY` or an explicit blocker |
+| `sky-investigate-issue` | Establish environment/symptom/correlators → select only the necessary code/runtime/contract cuts → separate evidence from inference → identify last confirmed, first failed when proven, and first unverified hop | `sky-investigate-issue`: `INVESTIGATED` or `BLOCKED` |
+| `sky-verify-change` | Verify candidate identity → plan the smallest sufficient cases → create separately authorized fixture when required → execute → collect bounded runtime evidence → assess evidence → optionally publish the exact approved Jira evidence → aggregate independent states | `sky-verify-change`: overall `PASS`, `FAIL`, or `BLOCKED` |
+| `sky-fix-qa-findings` | Read one QA iteration → classify findings → correct production code and focused tests → review/correct → run realizable local validation → commit/push existing branches → return the exact focused re-test set | `sky-fix-qa-findings`: `RETEST_READY`, `PARTIAL`, `BLOCKED`, or `FAILED`; overall QA PASS returns to `sky-verify-change` |
+| `sky-prepare-release` | Consume verified change evidence → resolve Jira Release/ticket manifest → prepare release notes/branch when needed → update metadata → validate → commit → create requested MR/tag → verify release → draft or publish only separately authorized promotion artifacts | `sky-prepare-release`: `RELEASE_READY`, `TAG_PUBLISHED`, or `BLOCKED` |
+
+The workflow may skip only a stage that is explicitly conditional and not
+applicable. It must report the skipped condition. A required stage that cannot
+run produces a concrete blocker; it never disappears because the owning
+capability is unavailable.
 
 ### Capability
 
@@ -76,6 +122,23 @@ No core component installs or activates an optional package:
 
 - `sky-rebuild-tag-chain`: explicit advanced tag-chain reconstruction
 - `sky-create-html-explainer`: local self-contained HTML
+- `sky-package-spike-deliverable`: packaged spike handoff
+- `sky-create-presentation`: local presentation deliverable
+- `sky-create-illustrated-explainer`: illustrated local explainer
+
+### Format contract
+
+A format contract is a versioned `references/` or `templates/` artifact that
+defines an externally recognizable result: for example an MR body, Jira QA
+evidence, a Jira deploy Step, `ARCHITECTURE.md`, `test_plan.md`, a per-case test
+result, or release documentation.
+
+- `exact`: headings, order, labels, tables, statuses, links, and conditional
+  sections are compatibility requirements;
+- `none`: the operation has no persistent or externally standardized shape.
+
+Only the owner capability changes an exact contract. Workflows may add internal
+handoff metadata outside the artifact, but cannot collapse or reformat it.
 
 ## Composition
 
@@ -98,11 +161,12 @@ flowchart LR
 
 ## Language
 
-Source instructions and repository documentation use direct English.
-User-facing responses and generated artifacts use neutral Spanish by default.
-Templates for emitted results therefore keep Spanish labels. Code, commands,
-identifiers, exact system values, and required external field labels remain
-unchanged.
+Source instructions and technical contracts use direct English. The operational
+glossary in `docs/CATALOG.md`, user-facing responses, and generated artifacts
+use neutral Spanish by default so responsibilities and handoffs are explicit to
+their users. Templates for emitted results therefore keep Spanish labels. Code,
+commands, identifiers, exact system values, and required external field labels
+remain unchanged.
 
 ## Flat runtime
 
@@ -114,9 +178,3 @@ Agents are materialized from the single `AGENT.md` inside their owner
 capability. The installer uses the runtime-native format and does not force a
 model. Shared configuration is copied from `.env.defaults` to
 `.sky-ai/qdd.env`.
-
-## Maintenance
-
-The distribution contains only shareable runtime content. Authoring,
-benchmarking, sanitization, telemetry, and feedback processing stay outside
-QDD Sky. They promote reviewed changes into this repository.

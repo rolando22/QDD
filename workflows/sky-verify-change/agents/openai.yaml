@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Verify Change"
+  short_description: "Verifica un candidato Sky explícito"
+  default_prompt: "Use $sky-verify-change for this explicit candidate verification workflow."
+policy:
+  allow_implicit_invocation: false

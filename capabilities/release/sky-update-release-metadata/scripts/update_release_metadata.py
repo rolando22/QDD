@@ -175,12 +175,22 @@ def add_changelog_entry(text: str, version: str, entry: str) -> str:
         raise MetadataError(f"changelog entry has no level-two heading for version {version}")
     if version_pattern.search(text):
         raise MetadataError(f"changelog already contains version {version}")
+    unreleased = re.search(r"(?mi)^##\s+\[?Unreleased\]?\s*$", text)
+    insertion = f"\n{normalized_entry}"
+    if unreleased:
+        return text[: unreleased.end()] + insertion + text[unreleased.end() :]
     first_section = re.search(r"(?m)^##\s+", text)
-    insertion = f"{normalized_entry}\n\n"
     if first_section:
-        return text[: first_section.start()] + insertion + text[first_section.start() :]
+        prefix = "## [Unreleased]\n\n"
+        return (
+            text[: first_section.start()]
+            + prefix
+            + normalized_entry
+            + "\n\n"
+            + text[first_section.start() :]
+        )
     separator = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
-    return f"{text}{separator}{normalized_entry}\n"
+    return f"{text}{separator}## [Unreleased]\n\n{normalized_entry}\n"
 
 
 def build_changes(
@@ -222,9 +232,11 @@ def build_changes(
             None,
         )
         if changelog is None:
-            raise MetadataError("no CHANGELOG.md or changelog.md exists")
-        safe_repo_file(repo, changelog)
-        original = changelog.read_text(encoding="utf-8")
+            changelog = repo / "CHANGELOG.md"
+            original = "# Changelog\n\n## [Unreleased]\n"
+        else:
+            safe_repo_file(repo, changelog)
+            original = changelog.read_text(encoding="utf-8")
         updated = add_changelog_entry(original, version, changelog_entry)
         if updated != original:
             changes[changelog] = updated
@@ -241,7 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--changelog-entry-file",
         type=Path,
-        help="Prepared version section to insert before the first level-two section",
+        help="Prepared version section to insert after the Unreleased heading",
     )
     parser.add_argument(
         "--write",

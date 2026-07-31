@@ -5,9 +5,13 @@ description: 'Push one exact Sky source branch and verify its remote SHA. Use wh
 
 # Push Branch
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Operating Contract
 
-## Procedure
+Publish one exact current ticket branch and prove that the configured remote ref
+points to the expected local SHA. Own neither commit selection nor MR creation.
+Never push a protected branch, force a branch, publish a tag, or infer a remote.
+
+## Workflow Summary
 
 1. Verify repository, source branch, configured tracking remote, clean intent,
    and local SHA.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Clone GitLab Repo"
+  short_description: "Clona un repositorio GitLab confirmado"
+  default_prompt: "Use $sky-clone-gitlab-repo for this explicit repository clone."
+policy:
+  allow_implicit_invocation: false

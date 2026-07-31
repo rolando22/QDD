@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Push Branch"
+  short_description: "Publica una rama Sky autorizada"
+  default_prompt: "Use $sky-push-branch for this explicit Sky source-branch push."
+policy:
+  allow_implicit_invocation: false

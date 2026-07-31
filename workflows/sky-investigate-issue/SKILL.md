@@ -5,8 +5,6 @@ description: 'Investigate an unexpected local or runtime issue from symptom to e
 
 # Investigate Issue
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Goal
 
 Find the last confirmed hop, first failed hop when one is proven, first unverified hop, business
@@ -40,6 +38,11 @@ Markdown checkpoints.
 
 ## Workflow
 
+Before classification, read `references/classification-playbooks.md`
+completely. Use its P1 session/auth, P2 RabbitMQ consumer, P3 deploy regression,
+data/persistence, and local-code gates without executing their prohibited
+recovery or mutation actions.
+
 1. Map the visible symptom to the smallest plausible service path.
 2. Select only the necessary read capability:
    - Kubernetes for scoped QA/TSTS/Stage pod and log evidence;
@@ -65,8 +68,14 @@ rollback, deploy, or publish externally. A proposed operational command is not a
 
 ## Handoff
 
-- A real verification `FAIL` may return to `sky-take-ticket` only when the user authorized a fix and
-  a ticket or explicit emergency scope exists.
+- A real verification `FAIL` with a QA summary/iteration returns to
+  `sky-fix-qa-findings` when the user authorized correction. Use
+  `sky-take-ticket` only when there is no QA iteration and a ticket or explicit
+  emergency implementation scope exists.
 - A verification `BLOCKED` returns to its missing deployment/access/fixture prerequisite; do not
   relabel it as a code bug.
 - Preserve the envelope in `references/investigation-handoff.md`.
+
+Before every terminal response, read that reference and return the complete
+envelope without renaming or dropping fields. Runtime capability outputs remain
+embedded evidence and are not reformatted into incompatible summaries.

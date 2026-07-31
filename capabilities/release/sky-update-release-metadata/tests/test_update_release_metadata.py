@@ -100,6 +100,31 @@ class UpdateReleaseMetadataTests(unittest.TestCase):
                 "## [9.9.9]\n\n- wrong release",
             )
 
+    def test_release_section_is_inserted_after_unreleased(self) -> None:
+        updated = MODULE.add_changelog_entry(
+            "# Changelog\n\n## [Unreleased]\n\n## [1.0.0]\n\n- old\n",
+            "1.1.0",
+            "## [1.1.0] - 2026-07-31\nType: PROD\n### Added\n- change",
+        )
+
+        self.assertLess(updated.index("## [Unreleased]"), updated.index("## [1.1.0]"))
+        self.assertLess(updated.index("## [1.1.0]"), updated.index("## [1.0.0]"))
+
+    def test_missing_changelog_is_created_when_entry_is_required(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            (repo / "package.json").write_text('{"version":"1.0.0"}\n', encoding="utf-8")
+
+            changes = MODULE.build_changes(
+                repo,
+                "1.1.0",
+                "## [1.1.0] - 2026-07-31\nType: PROD\n### Added\n- change",
+            )
+
+            changelog = repo / "CHANGELOG.md"
+            self.assertIn(changelog, changes)
+            self.assertIn("## [Unreleased]\n\n## [1.1.0]", changes[changelog])
+
     def test_write_rejects_dirty_worktree_without_touching_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

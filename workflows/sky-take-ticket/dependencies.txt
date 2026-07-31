@@ -1,7 +1,10 @@
 sky-explore-code
+sky-consult-knowledge-source
+sky-reconstruct-ticket-branch
 sky-find-gitlab-repo
 sky-clone-gitlab-repo
 sky-refine-ticket
+sky-manage-jira-release
 sky-plan-change
 sky-create-ticket-branch
 sky-implement-change

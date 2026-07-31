@@ -5,12 +5,25 @@ description: 'Prepare a verified change for release by validating release inputs
 
 # Prepare Release
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Goal
 
 Create a `RELEASE_READY` handoff from already verified changes. This workflow consumes verification
 evidence; it never owns test execution or QA publication.
+
+## Reference Loading
+
+1. Read `references/classic-preparation-flow.md` completely at workflow entry
+   to preserve routing, auto-detection, version confirmation, changelog,
+   package/lockfile, validation, release-commit, push/tag, Jira Step, and
+   multi-repository rules.
+2. Read `references/release-topology.md` completely before branch, commit, tag,
+   or merge work. Apply it independently in every repository.
+3. Read `references/release-handoff.md` before reporting. Preserve its field
+   names, order, terminal values, and separate QA execution/evidence/Jira
+   states.
+
+Each composed capability must load and render its own contracted output; this
+workflow carries those artifacts forward without reformatting them.
 
 ## Preconditions
 
@@ -19,12 +32,19 @@ evidence; it never owns test execution or QA publication.
 - Require a current `sky-verify-change` handoff or equivalent direct evidence.
 - Block on `FAIL`, `BLOCKED`, rejected downstream values, unresolved contract risk, or unknown
   candidate identity.
-- Keep Jira evidence status separate from execution status. If publication was requested and remains
-  pending for a promotion-required case, report the promotion blocker without publishing it here.
+- Consume `Estado de ejecución`, `Veredicto de evidencia`, and `Estado Jira`
+  separately from the QA/verification handoff. If publication was requested
+  and remains pending for a promotion-required case, report the promotion
+  blocker without publishing it here.
 
 Readiness is internal. Continue automatically through authorized preparation steps and skip
 inapplicable capabilities without asking whether to proceed. Persist release artifacts only when
 they are the requested deliverable or a real multi-repo/contract handoff requires them.
+
+A repository version is an input to the mutation, not a readiness prompt.
+Render the exact version proposal from `classic-preparation-flow.md` and obtain
+confirmation before editing release metadata. Confirm each repository version
+independently.
 
 ## Execution Mode
 
@@ -42,7 +62,15 @@ Tag publication/rewrite and external documentation retain their explicit authori
 
 ## Workflow
 
-1. Reconcile the exact commits/MRs intended for the release.
+1. Auto-detect repository, branch, worktree state, package manager/runtime,
+   current version, changelog, tags, and functional commits before asking for
+   discoverable data. Reconcile the exact commits/MRs intended for the release.
+   Resolve the Jira
+   Release record and ticket `fixVersion` through `sky-manage-jira-release`.
+   For a partial release, render and validate its exact manifest before branch
+   or tag work. Missing or ambiguous Jira Release metadata sets
+   `Promotable: no` and blocks release branch, tag, and final-merge operations;
+   it does not invent a Release or authorize a Jira write.
 2. Confirm current remote target-branch identity and content, version, changelog,
    package/lockfile consistency, and release branch rules per repository. `ls-remote` proves ref
    identity only; inspect content through a current authenticated compare/file API or an isolated
@@ -50,16 +78,31 @@ Tag publication/rewrite and external documentation retain their explicit authori
    existing worktree to obtain fresh evidence.
 3. Verify positive inclusion and negative exclusion of ticket behavior; ancestry or changelog alone
    is insufficient.
-4. Run release-specific deterministic validations only: metadata, topology, packaging, build,
+4. Update only the contracted changelog/version/required lockfile metadata and
+   produce a metadata-only release commit with exact ticket parity. Run
+   release-specific deterministic validations only: metadata, topology, packaging, build,
    typecheck, scoped lint/format, and related non-functional checks. Consume the existing QA handoff;
    do not repeat functional smoke or acceptance scenarios through `sky-run-local-validation`.
 5. Prepare the required commit, push, MR, tag, or release artifacts only when those actions are
-   explicitly within the request.
-6. Draft deploy documentation only when requested or required by a real complex
-   handoff. Publish the final document to Confluence or link it in Jira only
-   when the original request or a later approval names the exact content and
+   explicitly within the request. Apply the repository-specific sequence from
+   `references/release-topology.md`; never reuse one repository's version or
+   tag assumption for another repository.
+6. Compose the standard compact deploy Step through
+   `sky-create-jira-deploy-step` when the release needs a promotion handoff.
+   Produce its exact local draft after the repository/tag set is current.
+   Create or update it only after approval of the exact content, destination,
+   owner, and intent; `prepare release` alone never authorizes the Jira write.
+   A missing portable owner/project/parent/field mapping yields
+   `BLOCKED_CONFIG`.
+7. Draft a full deploy document through `sky-write-deploy-doc` only when the
+   user explicitly requests it or evidence shows real complexity:
+   configuration, RabbitMQ, persistence/migrations, feature-flag sequencing,
+   multi-repository contract order, or non-trivial rollback/operational
+   prerequisites. A routine one-table Step does not justify a full document.
+   Publish a final document to Confluence or link it in Jira only when the
+   original request or a later approval names the exact content and
    destination. Use the owning publication capability and re-read the result.
-7. Produce the release handoff in `references/release-handoff.md`.
+8. Produce the release handoff in `references/release-handoff.md`.
 
 ## Boundaries
 

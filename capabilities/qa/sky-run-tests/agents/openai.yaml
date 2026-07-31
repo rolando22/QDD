@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Run Tests"
+  short_description: "Ejecuta un test plan Sky aprobado"
+  default_prompt: "Use $sky-run-tests to execute this explicit Sky QA test plan."
+policy:
+  allow_implicit_invocation: false

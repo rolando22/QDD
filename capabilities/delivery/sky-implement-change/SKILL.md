@@ -5,9 +5,14 @@ description: 'Implement a defined Sky code change from a ticket, plan, or confir
 
 # Implement Change
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Operating Contract
 
-## Procedure
+Implement only a confirmed code/configuration scope on the current ticket
+branch. Preserve unrelated user work, repository architecture, and every
+immediate consumer contract. Branch creation, commit, publication, and remote
+records remain separate capabilities.
+
+## Workflow Summary
 
 1. Read repository instructions and confirm the implementation input.
 2. Inspect the affected flow and immediate consumers before editing.
@@ -22,3 +27,14 @@ Write user-facing responses and generated artifacts in neutral Spanish unless th
 If requirements materially conflict or a downstream consumer rejects the new
 contract, return `BLOCKED`. Do not create a plan artifact by default, change Jira,
 commit, push, or open an MR.
+
+## Critical Rules
+
+- Inspect and show the exact diff scope before applying a material multi-file
+  change.
+- Never use `--no-verify`, `--no-gpg-sign`, or formatter/linter auto-fix as an
+  implementation shortcut.
+- Do not add infrastructure hosts, exchange/queue names, credentials, or
+  environment values in code when configuration owns them.
+- Do not claim a contract is complete until the immediate consumer accepts the
+  emitted value and preserves the expected effect.

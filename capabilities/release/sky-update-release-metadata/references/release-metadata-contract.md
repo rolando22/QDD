@@ -1,0 +1,88 @@
+# Release metadata contract
+
+This contract owns the exact changelog section, version-only package edit,
+metadata-only release commit descriptor, and local result report.
+
+## Changelog section
+
+Insert one release section immediately after the existing `Unreleased` heading
+and before all historical releases:
+
+```markdown
+## [Unreleased]
+
+## [X.Y.Z] - YYYY-MM-DD
+Type: PROD
+### Added
+- [VC-123](<jira-base-url>/browse/VC-123) Descripción del cambio
+```
+
+Contract:
+
+- When a tagged release or repository policy requires changelog history and no
+  changelog exists, create `CHANGELOG.md` with `# Changelog`,
+  `## [Unreleased]`, and the new release section in this order.
+- For a release branch in a frontend repository that has no changelog and does
+  not request a tag or require changelog history, a package-version-only update
+  is valid. Do not create an empty or invented changelog merely for symmetry.
+- Preserve the repository's existing changelog filename, heading style, and
+  date format. Prefer `YYYY-MM-DD` only when the repository has no convention.
+- Preserve `## [Unreleased]`; never move, delete, reorder, or rewrite a
+  historical version section.
+- Use the declared release type exactly: `Type: PROD` or `Type: HOTFIX`.
+- Use only applicable category headings: `Added`, `Changed`, `Fixed`,
+  `Removed`, `Deprecated`, or `Security`.
+- Use one linked bullet per included ticket. Resolve `jira-base-url` from
+  workspace configuration or ticket evidence; never hardcode a tenant.
+- If there is no ticket, describe the confirmed commit scope without
+  manufacturing a ticket link.
+- Keep one `## [X.Y.Z]` heading. Merge duplicate draft sections before handoff.
+
+## Version files
+
+- Change only the top-level version field in the package manifest.
+- Update only the corresponding root/workspace version fields required by the
+  repository's lockfile format.
+- Do not reserialize or reorder unrelated JSON/YAML fields.
+- A dependency or transitive lockfile change is not release metadata unless
+  independently authorized and explained.
+
+## Release commit
+
+The required subject is:
+
+```text
+🔖 chore: release vX.Y.Z with VC-123
+🔖 chore: release vX.Y.Z with VC-123 and VC-456
+```
+
+Every ticket in the subject must appear in the version section, and every
+linked ticket in that section must appear in the subject. The release commit
+may modify only the changelog, package version, and required lockfile version
+metadata. Functional code belongs in an earlier commit.
+
+This capability returns the descriptor; it does not stage or create the commit.
+
+## Result report
+
+Return exactly:
+
+```text
+Release metadata:
+- Version: vX.Y.Z
+- Type: PROD | HOTFIX
+- Tickets: VC-123[, VC-456]
+- Files: <changelog>, <package manifest>[, <lockfile>]
+
+Release commit:
+- Subject: 🔖 chore: release vX.Y.Z with VC-123[ and VC-456]
+- Scope: metadata-only
+- Status: DESCRIPTOR_READY | CREATED_BY_OWNER | BLOCKED
+
+Validation pending:
+- <none | exact validation or evidence still required>
+```
+
+`CREATED_BY_OWNER` is valid only when the separate commit-owning capability
+created and verified the commit. Do not substitute a commit SHA for the fixed
+fields.

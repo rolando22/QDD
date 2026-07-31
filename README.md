@@ -11,6 +11,8 @@ one bounded operation.
 - Deterministic operations run once at the correct stage.
 - Readiness is internal. It does not create routine pauses or approvals.
 - Results separate confirmed facts, inference, and missing evidence.
+- Explicit output templates are compatibility contracts. Workflows preserve the
+  exact format owned by their capability instead of summarizing or replacing it.
 - Each integration uses its available MCP or native connector first. CLI/API
   covers missing deterministic operations. A browser is used only when the
   primary integration cannot produce required visual evidence.
@@ -31,6 +33,7 @@ one bounded operation.
 | `sky-investigate-issue` | Trace a symptom to a cause, boundary, or missing evidence | `INVESTIGATED` or `BLOCKED` |
 | `sky-verify-change` | Select and run risk-based verification | `PASS`, `FAIL`, or `BLOCKED` |
 | `sky-prepare-release` | Prepare and verify release artifacts | `RELEASE_READY` or `TAG_PUBLISHED` |
+| `sky-fix-qa-findings` | Classify QA findings, apply authorized fixes, and return the exact focused re-test set to verification | `RETEST_READY`, `PARTIAL`, `BLOCKED`, or `FAILED` |
 
 `sky-take-ticket` is the default path for features, bugs, and implementation
 tasks. A bounded request such as "review only this diff", "run this smoke test",
@@ -45,10 +48,11 @@ contract risk, a real handoff, or an explicit request.
 
 ### Delivery and code
 
-`sky-refine-ticket`, `sky-plan-change`, `sky-create-ticket-branch`,
+`sky-refine-ticket`, `sky-plan-change`, `sky-generate-technical-spec`,
+`sky-microfrontends`, `sky-create-ticket-branch`,
 `sky-reconstruct-ticket-branch`, `sky-implement-change`,
 `sky-write-code-tests`, `sky-run-local-validation`,
-`sky-review-code-change`, `sky-explore-code`, `sky-trace-contract`,
+`sky-review-code-change`, `sky-publish-mr-review`, `sky-explore-code`, `sky-trace-contract`,
 `sky-find-gitlab-repo`, `sky-clone-gitlab-repo`, `sky-commit-changes`,
 `sky-push-branch`, and `sky-create-mr`.
 
@@ -67,17 +71,19 @@ contract risk, a real handoff, or an explicit request.
 
 `sky-write-release-notes`, `sky-create-release-branch`,
 `sky-update-release-metadata`, `sky-manage-release-tag`,
-`sky-verify-release`, `sky-write-deploy-doc`,
+`sky-verify-release`, `sky-manage-jira-release`,
+`sky-create-jira-deploy-step`, `sky-write-deploy-doc`,
 `sky-publish-confluence-document`, and `sky-link-release-doc-in-jira`.
 
 ### Assurance and documentation
 
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
+`sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-jira-report`, and
 `sky-write-postmortem`.
 
-See [docs/CATALOG.md](docs/CATALOG.md) for descriptions, authority boundaries,
-agents, and optional packages.
+See [docs/CATALOG.md](docs/CATALOG.md) for the Spanish operational glossary of
+responsibilities, boundaries, handoffs, agents, and optional packages.
 
 ## Examples
 
@@ -120,9 +126,9 @@ Verification keeps three independent dimensions:
 The source is grouped for maintainability and installed as flat runtime
 packages. The prompt in [INSTALL.md](INSTALL.md) can install one workflow and
 its dependencies or selected capabilities. With no selection, it installs all
-four workflows and their core closure. It shows the diff, preserves unrelated
-skills, materializes `.env.defaults` and workspace preferences, and installs
-packaged agents when supported.
+five workflows and their core closure. It shows the diff, preserves unrelated
+skills, materializes the embedded architecture source, `.env.defaults`, and
+workspace preferences, and installs packaged agents when supported.
 
 ## Requirements
 
@@ -136,11 +142,12 @@ sessions come from the runtime. See
 | Capabilities | Requirement |
 |---|---|
 | `sky-refine-ticket`, `sky-jira-report` | Read-only Atlassian MCP |
-| `sky-publish-qa-evidence`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
-| `sky-explore-code`, `sky-plan-change`, `sky-implement-change`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
+| `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
+| `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
+| `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
 | `sky-create-ticket-branch`, `sky-commit-changes`, `sky-reconstruct-ticket-branch`, `sky-create-release-branch`, `sky-update-release-metadata`, `sky-write-release-notes`, `sky-write-deploy-doc`, `sky-write-postmortem` | Local Git; Python 3 for deterministic metadata tools |
 | `sky-find-gitlab-repo` | GitLab MCP; `glab`/API and `jq` fallback |
-| `sky-clone-gitlab-repo`, `sky-push-branch`, `sky-create-mr` | Remote Git; GitLab MCP or `glab` for MR operations |
+| `sky-clone-gitlab-repo`, `sky-push-branch`, `sky-create-mr`, `sky-publish-mr-review` | Remote Git; GitLab MCP or `glab` for MR operations; exact approval before MR comment publication |
 | `sky-manage-release-tag`, `sky-verify-release` | Local and remote Git; exact refs and approval to publish |
 | `sky-rebuild-tag-chain` (optional advanced) | Local and remote Git; manifests, backups, and exact rewrite approval |
 | `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence` | Candidate identity and criteria; test runner, browser, or API as selected |
@@ -180,11 +187,16 @@ work without multi-agent support. See
 
 - `sky-rebuild-tag-chain` under `optional/advanced/`: explicit exceptional tag-chain reconstruction.
 - `sky-create-html-explainer` under `optional/html/`: local self-contained HTML only; no publication or video.
+- `sky-package-spike-deliverable` under `optional/deliverables/`: packaged spike handoff.
+- `sky-create-presentation` under `optional/presentations/`: local presentation deliverable.
+- `sky-create-illustrated-explainer` under `optional/visual/`: illustrated local explainer.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Catalog and glossary](docs/CATALOG.md)
+- [Output format contracts](docs/FORMAT_CONTRACTS.md)
+- [Embedded knowledge source](docs/knowledge-source/README.md)
+- [Operational glossary](docs/CATALOG.md)
 - [Use cases](docs/USE_CASES.md)
 - [Handoffs](docs/HANDOFFS.md)
 - [Requirements](docs/REQUIREMENTS.md)

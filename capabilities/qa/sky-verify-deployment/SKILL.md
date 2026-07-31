@@ -5,12 +5,17 @@ description: 'Read-only verification that the expected repository artifacts are 
 
 # Verify Deployment
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Contract
 
 Compare declared candidate identity with current runtime identity. This is deployment evidence, not
 functional evidence.
+
+## Reference Loading
+
+Before querying runtime state, read
+`references/deployment-result-contract.md` completely. Use its exact headings, per-repository table,
+identity fields, section order, and verdict aggregation rules. Do not return a prose-only verdict
+or collapse an unverified participating artifact.
 
 ## Inputs
 
@@ -45,5 +50,7 @@ Use current runtime and remote evidence. Do not trust remembered pods, tags, or 
 - `DEPLOYED_MISMATCH`;
 - `UNVERIFIED`.
 
-Return per-repo evidence, timestamp, environment, mismatches, and missing proof. Never emit PASS/FAIL
-for business behavior.
+Return the loaded deployment-result contract with one row for every participating repository,
+current timestamp/window, exact environment, immutable expected/observed identities, mismatches,
+confirmed facts, inference, missing proof, and readiness only as corroboration. Never emit
+PASS/FAIL for business behavior.

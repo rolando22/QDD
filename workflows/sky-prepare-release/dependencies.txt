@@ -1,8 +1,9 @@
 sky-write-release-notes
+sky-manage-jira-release
 sky-update-release-metadata
 sky-manage-release-tag
 sky-create-release-branch
-sky-reconstruct-ticket-branch
+sky-create-jira-deploy-step
 sky-verify-release
 sky-write-deploy-doc
 sky-publish-confluence-document

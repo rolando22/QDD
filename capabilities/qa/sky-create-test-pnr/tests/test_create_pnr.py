@@ -6,6 +6,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
@@ -116,6 +117,26 @@ class EnvironmentSafetyTests(unittest.TestCase):
     def test_package_root_is_derived_from_script_file(self):
         self.assertEqual(create_pnr.PACKAGE_ROOT, SCRIPT_PATH.resolve().parent.parent)
 
+    def test_cli_defaults_to_round_trip_without_literal_market_fallbacks(self):
+        parser = create_pnr.build_arg_parser()
+        args = parser.parse_args(
+            [
+                '--env',
+                'QA',
+                '--origin',
+                'SCL',
+                '--destination',
+                'ANF',
+                '--departure-date',
+                '2030-02-01',
+            ]
+        )
+
+        self.assertEqual(args.flight_type, 'RT')
+        self.assertIsNone(args.homemarket)
+        self.assertIsNone(args.channel)
+        self.assertIsNone(args.point_of_sale)
+
     def test_environment_requires_exact_host_allowlist_match(self):
         config = environment_config(allowed_hosts=frozenset({'stage-api.example.test'}))
 
@@ -157,6 +178,77 @@ class EnvironmentSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'hostnames'):
             create_pnr.parse_allowed_hosts('https://qa-api.example.test')
 
+    def test_workspace_config_is_explicit_and_runtime_values_win(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = Path(temporary) / 'qdd.env'
+            config_path.write_text(
+                '\n'.join(
+                    [
+                        'SKY_TEST_PNR_QA_BASE_URL=https://file-api.example.test',
+                        'SKY_TEST_PNR_QA_ALLOWED_HOSTS=file-api.example.test,runtime-api.example.test',
+                        'SKY_TEST_PNR_DEFAULT_HOMEMARKET=PE',
+                        'SKY_TEST_PNR_DEFAULT_CHANNEL=business',
+                        'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=PE',
+                    ]
+                ),
+                encoding='utf-8',
+            )
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.dict(
+                os.environ,
+                {'SKY_TEST_PNR_QA_BASE_URL': 'https://runtime-api.example.test'},
+                clear=True,
+            ):
+                args = create_pnr.build_arg_parser().parse_args(
+                    [
+                        '--config',
+                        str(config_path),
+                        '--env',
+                        'QA',
+                        '--origin',
+                        'LIM',
+                        '--destination',
+                        'SCL',
+                        '--departure-date',
+                        '2030-02-01',
+                    ]
+                )
+                config = create_pnr.load_config(args)
+
+        self.assertEqual(config.base_url, 'https://runtime-api.example.test')
+        self.assertEqual(config.homemarket, 'PE')
+        self.assertEqual(config.channel, 'business')
+        self.assertEqual(config.point_of_sale, 'PE')
+
+    def test_flat_install_does_not_invent_missing_non_secret_defaults(self):
+        with mock.patch.object(
+            create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.dict(
+            os.environ,
+            {
+                'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
+                'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+            },
+            clear=True,
+        ):
+            args = create_pnr.build_arg_parser().parse_args(
+                [
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    '2030-02-01',
+                ]
+            )
+            with self.assertRaisesRegex(
+                ValueError, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET'
+            ):
+                create_pnr.load_config(args)
+
 
 class InputSafetyTests(unittest.TestCase):
     def test_cli_does_not_accept_passenger_identity_overrides(self):
@@ -183,14 +275,42 @@ class InputSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'on or after'):
             create_pnr.validate_inputs(search, passenger, today=today)
 
-    def test_only_supported_passenger_mix_is_accepted(self):
+    def test_passenger_counts_require_an_adult_and_one_infant_per_adult(self):
         today, search, passenger = valid_inputs()
-        unsupported = create_pnr.SearchParams(
-            **{**search.__dict__, 'passengers': {'ADT': 2, 'CHD': 0, 'INF': 0}}
+        for counts, message in (
+            ({'ADT': 0, 'CHD': 1, 'INF': 0}, 'at least one ADT'),
+            ({'ADT': 1, 'CHD': 0, 'INF': 2}, 'cannot exceed ADT'),
+        ):
+            unsupported = create_pnr.SearchParams(
+                **{**search.__dict__, 'passengers': counts}
+            )
+            with self.subTest(counts=counts), self.assertRaisesRegex(ValueError, message):
+                create_pnr.validate_inputs(unsupported, passenger, today=today)
+
+    def test_multi_passenger_payload_preserves_count_order_and_types(self):
+        _, _, passenger = valid_inputs()
+
+        payload = create_pnr.build_passengers_payload(
+            passenger,
+            {'ADT': 2, 'CHD': 1, 'INF': 1},
         )
 
-        with self.assertRaisesRegex(ValueError, 'exactly 1 ADT'):
-            create_pnr.validate_inputs(unsupported, passenger, today=today)
+        self.assertEqual(
+            [item['passengerInfo']['type'] for item in payload['passengers']],
+            ['ADT', 'ADT', 'CHD', 'INF'],
+        )
+        self.assertEqual(
+            [item['passengerIndex'] for item in payload['passengers']],
+            [1, 2, 3, 4],
+        )
+        self.assertEqual(
+            [item['orderManager'] for item in payload['passengers']],
+            [True, False, False, False],
+        )
+        self.assertEqual(
+            len({item['documentInfo']['documentNumber'] for item in payload['passengers']}),
+            4,
+        )
 
     def test_contact_email_must_be_synthetic(self):
         today, search, passenger = valid_inputs()

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Reconstruct Ticket Branch"
+  short_description: "Reconstruye una rama limpia autorizada"
+  default_prompt: "Use $sky-reconstruct-ticket-branch for this explicit branch reconstruction."
+policy:
+  allow_implicit_invocation: false

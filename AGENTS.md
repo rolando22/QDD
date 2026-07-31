@@ -1,14 +1,8 @@
 # QDD Sky shared rules
 
-## Language
-
-- Keep skill instructions, agent contracts, and repository documentation in direct English.
-- Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language.
-- Keep code, commands, identifiers, exact system values, and required external field labels unchanged.
-
 ## Execution model
 
-- Use the four workflows for complete common outcomes. Use capabilities for bounded requests.
+- Use the five workflows for complete common outcomes. Use capabilities for bounded requests.
 - A capability never invokes or continues into a workflow.
 - A workflow composes public capabilities and skips steps that do not apply.
 - Evaluate readiness internally. Do not pause between routine steps in automatic mode.
@@ -30,6 +24,25 @@
 - For contract changes, trace producer, payload, routing or binding, consumer, persistence, and observable side effect.
 - An incompatible consumer blocks `MR_READY` and `RELEASE_READY`.
 - Local PASS, successful deployment, and QA PASS are separate claims.
+
+## Output format contracts
+
+- Treat every explicitly declared output template as a public compatibility
+  contract. Preserve its headings, order, labels, tables, statuses, links,
+  icons, conditional sections, and artifact name.
+- Before generating or updating a contracted artifact, read the exact
+  `references/` or `templates/` file named by the owning capability. A summary
+  of required fields is not a substitute for the referenced format.
+- A workflow delegates formatting to the capability that owns the output and
+  carries that result forward without renaming fields, collapsing states, or
+  inventing a parallel template.
+- Additive internal metadata may accompany a contracted output only outside
+  the artifact or in fields explicitly allowed by its contract.
+- Repository-native templates take precedence only when the repository
+  requires them. Record the deviation and preserve every compatible Sky
+  standard field.
+- When a public format changes intentionally, update its owner reference,
+  consumers, catalog, and deterministic format-contract tests together.
 
 ## External writes
 

@@ -1,13 +1,19 @@
 ---
 name: sky-clone-gitlab-repo
 description: 'Clone one already-resolved Sky GitLab repository into an explicit workspace destination. Use when the user or an authorized workflow needs the missing checkout; do not perform ambiguous discovery, create a branch, or modify the remote project.'
+disable-model-invocation: false
+allowed-tools: Bash(glab *), Bash(jq *), Bash(git clone *)
 ---
 
 # Clone GitLab Repo
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Operating Contract
 
-## Procedure
+Clone one exact, already resolved GitLab project into one explicit workspace
+destination. Repository discovery remains in `sky-find-gitlab-repo`; branch
+creation remains in `sky-create-ticket-branch`.
+
+## Workflow Summary
 
 1. Require an unambiguous project path or URL and an explicit or discovered
    workspace root.
@@ -22,3 +28,15 @@ For an already resolved URL and destination, use
 does not select personal SSH keys.
 
 Return the checkout path and verification. Stop before branch creation or edits.
+
+## Requirements and Failure Handling
+
+- Require Git plus the runtime's configured GitLab authentication path.
+- Do not assume a personal SSH key, key comment, user home, or global clone
+  root. Use runtime configuration or `<workspace>/.sky-ai/qdd.env`.
+- Verify the URL host against `SKY_GITLAB_HOST` before cloning.
+- If the destination exists, report whether it is the same remote checkout or a
+  collision; never overwrite it.
+- On authentication failure, report the exact host/protocol and the safe
+  credential setup that must be verified. Do not print keys, tokens, or config
+  values and do not retry with an invented identity.

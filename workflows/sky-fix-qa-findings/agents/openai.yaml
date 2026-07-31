@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Fix QA Findings"
+  short_description: "Corrige hallazgos QA autorizados"
+  default_prompt: "Use $sky-fix-qa-findings for this explicit QA correction iteration."
+policy:
+  allow_implicit_invocation: false

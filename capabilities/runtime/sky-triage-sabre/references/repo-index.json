@@ -1,0 +1,12 @@
+{
+  "generated_at": null,
+  "workspace": null,
+  "remote_enabled": false,
+  "note": "Packaged placeholder only. Runtime discovery writes <workspace>/.sky-ai/work/sky-triage-sabre/repo-index.json with relative paths.",
+  "local_pattern_ids": [],
+  "remote_project_terms": [],
+  "remote_blob_terms": [],
+  "local_repos": [],
+  "remote_repos": [],
+  "remote_errors": []
+}

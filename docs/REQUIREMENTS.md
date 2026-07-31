@@ -40,6 +40,11 @@ runtime provides credentials only during execution.
 | Test PNR | Python 3, allowlisted QA or Stage target, and runtime-injected secrets |
 | Optional HTML | Node.js and Playwright |
 
+The architecture knowledge source is not an external integration. The
+distribution contains `docs/knowledge-source/SkyDocs`; installation copies it
+to `_qdd-docs/knowledge-source/SkyDocs` beside the flat skill packages. Skills
+resolve that tree only through the documented relative path.
+
 Every integration uses its available native MCP or connector first. CLI or API
 covers deterministic operations the connector does not expose. A browser is
 used when the primary connector cannot produce required visual evidence.

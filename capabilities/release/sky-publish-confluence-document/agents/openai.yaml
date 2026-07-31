@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Publish Confluence Document"
+  short_description: "Publica un documento aprobado en Confluence"
+  default_prompt: "Use $sky-publish-confluence-document for this explicitly approved Confluence publication."
+policy:
+  allow_implicit_invocation: false

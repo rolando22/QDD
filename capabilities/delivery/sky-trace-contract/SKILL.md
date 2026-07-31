@@ -5,9 +5,19 @@ description: 'Trace and verify a complete Sky cross-repo contract from producer 
 
 # Trace Contract
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Operating Contract
 
-## Procedure
+Trace the full producer → transport/routing → consumer → persistence →
+observable-side-effect contract without changing it. A plausible static path is
+not runtime delivery evidence, and a build in one repository is not proof that
+the next consumer accepts the value.
+
+## Reference Loading
+
+Read [references/contract-template.md](references/contract-template.md) before
+starting so each hop retains the evidence required by the final matrix.
+
+## Workflow Summary
 
 1. Identify the input, producer, exact emitted value, and source evidence.
 2. Trace transport and routing: HTTP path/schema, exchange/binding, import map,

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Link Release Doc In Jira"
+  short_description: "Vincula documentación aprobada en Jira"
+  default_prompt: "Use $sky-link-release-doc-in-jira for this explicitly approved Jira related-work mutation."
+policy:
+  allow_implicit_invocation: false

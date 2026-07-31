@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Create MR"
+  short_description: "Crea un MR Sky de alcance explícito"
+  default_prompt: "Use $sky-create-mr for this explicit Sky merge request operation."
+policy:
+  allow_implicit_invocation: false

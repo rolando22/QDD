@@ -95,12 +95,19 @@ if [[ "$normalized_existing" != "[]" ]]; then
   exit 3
 fi
 
-description="$(<"$description_file")"
+description_summary="$(<"$description_file")"
+if [[ -z "${description_summary//[[:space:]]/}" ]]; then
+  echo "ERROR: MR description summary must not be empty" >&2
+  exit 3
+fi
 forbidden='(^|[[:space:]])(Validation|Validación|Pipeline|Worktree|peeled|git diff|git ls-remote|npm run|npm test|/(Users|home)/|refs/(heads|tags)|force-with-lease|--force)([[:space:]]|:|$)'
-if printf '%s\n' "$description" | grep -Eiq "$forbidden"; then
+if printf '%s\n' "$description_summary" | grep -Eiq "$forbidden"; then
   echo "ERROR: MR description contains operational or local-process content" >&2
   exit 3
 fi
+
+description="## 📌 Descripción
+${description_summary}"
 
 if [[ -n "$ticket" ]]; then
   ticket="$(printf '%s' "$ticket" | tr '[:lower:]' '[:upper:]')"
@@ -115,8 +122,8 @@ if [[ -n "$ticket" ]]; then
   fi
   description="${description}
 
-## Ticket
-[${ticket}](${jira_base}/${ticket})"
+## 🔗 Enlace a la incidencia
+[Jira - ${ticket}](${jira_base%/}/${ticket})"
 fi
 
 args=(

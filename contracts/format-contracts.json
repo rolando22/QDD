@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "packages": {
+    "sky-audit-gitlab-vulnerabilities": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-audit-gitlab-vulnerabilities",
+      "contracts": ["references/output-contract.md"]
+    },
+    "sky-audit-tech-debt": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-audit-tech-debt",
+      "contracts": ["references/tech-debt-output-contract.md"]
+    },
+    "sky-consult-knowledge-source": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-consult-knowledge-source",
+      "contracts": ["references/knowledge-source-contract.md"]
+    },
+    "sky-document-repository-architecture": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-document-repository-architecture",
+      "contracts": ["references/architecture-output-contract.md"]
+    },
+    "sky-jira-report": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-jira-report",
+      "contracts": ["references/jira-report-output-contract.md"]
+    },
+    "sky-write-postmortem": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-write-postmortem",
+      "contracts": ["references/postmortem-output-contract.md"]
+    },
+    "sky-clone-gitlab-repo": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-clone-gitlab-repo",
+      "contracts": []
+    },
+    "sky-check-npm-registry-auth": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-check-npm-registry-auth",
+      "contracts": ["references/npm-registry-auth-contract.md"]
+    },
+    "sky-commit-changes": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-commit-changes",
+      "contracts": ["references/commit-message-contract.md"]
+    },
+    "sky-create-mr": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-create-mr",
+      "contracts": ["references/mr-description-contract.md"]
+    },
+    "sky-create-ticket-branch": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-create-ticket-branch",
+      "contracts": []
+    },
+    "sky-explore-code": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-explore-code",
+      "contracts": ["references/exploration-output-contract.md"]
+    },
+    "sky-find-gitlab-repo": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-find-gitlab-repo",
+      "contracts": ["references/repository-search-output-contract.md"]
+    },
+    "sky-generate-technical-spec": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-generate-technical-spec",
+      "contracts": ["templates/technical-spec.md"]
+    },
+    "sky-implement-change": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-implement-change",
+      "contracts": []
+    },
+    "sky-microfrontends": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-microfrontends",
+      "contracts": []
+    },
+    "sky-plan-change": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-plan-change",
+      "contracts": ["references/plan-template.md"]
+    },
+    "sky-publish-mr-review": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-publish-mr-review",
+      "contracts": []
+    },
+    "sky-push-branch": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-push-branch",
+      "contracts": []
+    },
+    "sky-reconstruct-ticket-branch": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-reconstruct-ticket-branch",
+      "contracts": []
+    },
+    "sky-refine-ticket": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-refine-ticket",
+      "contracts": ["references/refinement-output-contract.md"]
+    },
+    "sky-review-code-change": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-review-code-change",
+      "contracts": ["references/review-output-contract.md"]
+    },
+    "sky-run-local-validation": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-run-local-validation",
+      "contracts": ["references/validation-certificate.md"]
+    },
+    "sky-trace-contract": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-trace-contract",
+      "contracts": ["references/contract-template.md"]
+    },
+    "sky-write-code-tests": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-write-code-tests",
+      "contracts": []
+    },
+    "sky-assess-qa-evidence": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-assess-qa-evidence",
+      "contracts": ["references/evidence-contract.md"]
+    },
+    "sky-create-test-pnr": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-create-test-pnr",
+      "contracts": ["references/result-contract.md"]
+    },
+    "sky-plan-tests": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-plan-tests",
+      "contracts": ["templates/test-plan.md"]
+    },
+    "sky-publish-qa-evidence": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-publish-qa-evidence",
+      "contracts": ["references/jira-publication-contract.md"]
+    },
+    "sky-run-tests": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-run-tests",
+      "contracts": [
+        "references/result-contract.md",
+        "templates/browser-result.md",
+        "templates/curl-result.md",
+        "templates/qa-summary.md",
+        "templates/bug-report.md",
+        "templates/regression-report.md",
+        "templates/rollback-report.md"
+      ]
+    },
+    "sky-verify-deployment": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-verify-deployment",
+      "contracts": ["references/deployment-result-contract.md"]
+    },
+    "sky-create-jira-deploy-step": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-create-jira-deploy-step",
+      "contracts": ["references/jira-step-contract.md"]
+    },
+    "sky-create-release-branch": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-create-release-branch",
+      "contracts": ["references/release-branch-summary.md"]
+    },
+    "sky-link-release-doc-in-jira": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-link-release-doc-in-jira",
+      "contracts": ["references/jira-release-documentation-contract.md"]
+    },
+    "sky-manage-jira-release": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-manage-jira-release",
+      "contracts": ["references/jira-release-contract.md"]
+    },
+    "sky-manage-release-tag": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-manage-release-tag",
+      "contracts": ["references/release-tag-contract.md"]
+    },
+    "sky-publish-confluence-document": {
+      "mode": "none",
+      "path": "capabilities/release/sky-publish-confluence-document",
+      "contracts": []
+    },
+    "sky-update-release-metadata": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-update-release-metadata",
+      "contracts": ["references/release-metadata-contract.md"]
+    },
+    "sky-verify-release": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-verify-release",
+      "contracts": ["references/release-verification-report.md"]
+    },
+    "sky-write-deploy-doc": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-write-deploy-doc",
+      "contracts": ["references/deploy-document-contract.md"]
+    },
+    "sky-write-release-notes": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-write-release-notes",
+      "contracts": ["references/release-notes-contract.md"]
+    },
+    "sky-inspect-k8s-workload": {
+      "mode": "exact",
+      "path": "capabilities/runtime/sky-inspect-k8s-workload",
+      "contracts": ["references/diagnostic-output-contract.md"]
+    },
+    "sky-query-dynatrace": {
+      "mode": "exact",
+      "path": "capabilities/runtime/sky-query-dynatrace",
+      "contracts": ["references/query-output-contract.md"]
+    },
+    "sky-trace-rabbitmq": {
+      "mode": "exact",
+      "path": "capabilities/runtime/sky-trace-rabbitmq",
+      "contracts": ["references/trace-contract.md"]
+    },
+    "sky-triage-sabre": {
+      "mode": "exact",
+      "path": "capabilities/runtime/sky-triage-sabre",
+      "contracts": ["references/output-contract.md"]
+    },
+    "sky-rebuild-tag-chain": {
+      "mode": "exact",
+      "path": "optional/advanced/sky-rebuild-tag-chain",
+      "contracts": ["references/tag-chain-output-contract.md"]
+    },
+    "sky-create-html-explainer": {
+      "mode": "exact",
+      "path": "optional/html/sky-create-html-explainer",
+      "contracts": ["references/delivery-contract.md"]
+    },
+    "sky-package-spike-deliverable": {
+      "mode": "exact",
+      "path": "optional/deliverables/sky-package-spike-deliverable",
+      "contracts": [
+        "references/delivery-contract.md",
+        "references/flow-json-schema.md",
+        "references/docx-response-outline.md"
+      ]
+    },
+    "sky-create-presentation": {
+      "mode": "exact",
+      "path": "optional/presentations/sky-create-presentation",
+      "contracts": [
+        "references/delivery-contract.md",
+        "references/presentation-quality-contract.md"
+      ]
+    },
+    "sky-create-illustrated-explainer": {
+      "mode": "exact",
+      "path": "optional/visual/sky-create-illustrated-explainer",
+      "contracts": [
+        "references/delivery-contract.md",
+        "references/illustration-contract.md"
+      ]
+    },
+    "sky-fix-qa-findings": {
+      "mode": "exact",
+      "path": "workflows/sky-fix-qa-findings",
+      "contracts": ["references/retest-handoff.md"]
+    },
+    "sky-investigate-issue": {
+      "mode": "exact",
+      "path": "workflows/sky-investigate-issue",
+      "contracts": ["references/investigation-handoff.md"]
+    },
+    "sky-prepare-release": {
+      "mode": "exact",
+      "path": "workflows/sky-prepare-release",
+      "contracts": ["references/release-handoff.md"]
+    },
+    "sky-take-ticket": {
+      "mode": "exact",
+      "path": "workflows/sky-take-ticket",
+      "contracts": [
+        "references/delivery-output-contract.md",
+        "references/verification-handoff.md"
+      ]
+    },
+    "sky-verify-change": {
+      "mode": "exact",
+      "path": "workflows/sky-verify-change",
+      "contracts": ["references/verification-handoff.md"]
+    }
+  }
+}

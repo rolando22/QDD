@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Write Release Notes"
+  short_description: "Escribe release notes locales autorizadas"
+  default_prompt: "Use $sky-write-release-notes for this explicit release-notes artifact change."
+policy:
+  allow_implicit_invocation: false

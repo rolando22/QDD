@@ -5,12 +5,17 @@ description: 'Perform an independent read-only verification of a Sky release can
 
 # Verify Release
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Owner
 
 Own independent release truth. This capability never repairs what it finds and
 never reuses stale remembered refs as current evidence.
+
+## Reference Loading
+
+Read `references/release-verification-report.md` completely before starting the
+verification. Collect evidence against its fixed sections and return the exact
+`Confirmado`, `Contradicho`, `Evidencia faltante`, and terminal-verdict
+structure without collapsing unknown evidence into success or failure.
 
 ## Procedure
 
@@ -50,11 +55,8 @@ never reuses stale remembered refs as current evidence.
    manifest, semantic inclusion/exclusion evidence, metadata, MR/pipeline
    evidence, source and timestamp. The auditor challenges this bundle and never
    replaces current remote verification.
-9. Return:
-   - `Confirmed`;
-   - `Contradicted`;
-   - `Missing evidence`;
-   - `RELEASE_READY`, `NOT_READY`, or `BLOCKED`.
+9. Return the exact verification report from the reference with terminal
+   verdict `RELEASE_READY`, `NOT_READY`, or `BLOCKED`.
 
 If agent support is unavailable, apply the same assurance criteria inline.
 Absence of the agent blocks only an explicitly requested independent review.

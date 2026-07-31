@@ -1,0 +1,146 @@
+# Tag operation flow
+
+Use this operational flow together with `release-tag-contract.md`. The parent
+workflow owns release scope and semantic inclusion/exclusion; this capability
+owns exactly one annotated tag.
+
+## When to use
+
+Use one of these modes:
+
+- create `vX.Y.Z` after a metadata-only release commit;
+- recreate an exact tag after an approved rebuild;
+- correct an annotated message;
+- rename a mistaken version;
+- verify local and remote tag object, peeled commit, and message.
+
+If the request describes `base tag -> target tag -> later tag -> merge
+--no-ff`, stop the single-tag flow. Use the optional
+`sky-rebuild-tag-chain` only when installed and explicitly selected; do not
+turn a multi-tag history rewrite into independent single-tag operations.
+
+## Required inputs
+
+| Input | Meaning |
+| --- | --- |
+| `repo_root` | Exact repository root. |
+| `tag_name` | Exactly `vX.Y.Z`. |
+| `release_commit` | Metadata-only release commit to which the tag must peel. |
+| `changelog_file` | Existing `changelog.md` or `CHANGELOG.md`. |
+| `version` | Same version without `v`. |
+| `semantic_scope` | Parent result proving required behavior and exclusions. Required for recreation/rewrite. |
+
+The tag never points to a later `merge --no-ff` commit.
+
+## Step 1: Inspect current refs
+
+Run the bundled helper from this capability directory:
+
+```bash
+python3 scripts/inspect_release_tag.py \
+  --repo <repo-root> \
+  --tag vX.Y.Z \
+  --remote origin \
+  --expected-commit <release-commit>
+```
+
+For a remote replacement, record both object and peeled SHAs from fresh
+`ls-remote` evidence. A local tag that differs from the remote tag is stale and
+must not be used as the replacement source.
+
+## Step 2: Validate the release commit
+
+Read the version section from the exact commit, not the current worktree or a
+later merge:
+
+```bash
+git -C <repo-root> show '<release-commit>:<changelog-file>'
+git -C <repo-root> log -1 --format=%s <release-commit>
+git -C <repo-root> diff-tree --no-commit-id --name-only -r \
+  '<release-commit>^' '<release-commit>'
+```
+
+Require:
+
+- subject `🔖 chore: release vX.Y.Z with <ticket(s)>`;
+- one version section with matching version/date/type;
+- exact ticket parity between subject and linked changelog bullets;
+- only changelog, package version, and required lockfile metadata in the
+  release commit;
+- parent semantic-scope proof for a recreated or rewritten tag.
+
+Build/tests, matching changelog text, equality to `main`, or ancestry alone do
+not replace semantic-scope proof.
+
+## Step 3: Build the annotated message
+
+Write a temporary message file from that version section using
+`release-tag-contract.md`. Preserve the subject, required blank second line,
+release type, category order, and linked bullets. Do not reuse a stale tag
+message blindly.
+
+## Step 4: Preview authorization
+
+For local creation, show tag, release commit, changelog source, message, and
+whether an existing local/remote tag was found.
+
+For publication or rewrite, show exactly:
+
+```text
+Tag to publish:
+- vX.Y.Z -> <peeled release commit>
+
+Backup to publish:
+- backup/vX.Y.Z-before-<reason>-YYYYMMDD -> <old peeled commit> | not applicable
+
+Remote mutation:
+- create | force-replace | rename
+```
+
+Require explicit approval for the exact remote mutation. A release, MR, Jira,
+or Confluence approval does not imply tag publication or force replacement.
+
+## Step 5: Create the annotated tag
+
+Create with verbatim cleanup so Git does not rewrite the contracted message:
+
+```bash
+git -C <repo-root> tag -a --cleanup=verbatim \
+  -F <message-file> vX.Y.Z <release-commit>
+```
+
+For replacement/rename, preserve the old peeled commit under the approved
+backup ref before deleting or replacing the tag. Tags are the only ref type
+that may use a force publication, and only with explicit approval. Never
+force-push a branch from this capability.
+
+Publish the backup before force-replacing/deleting the original. For a rename,
+publish and verify the new tag first; delete the wrong remote tag only after
+both backup and new tag are present remotely.
+
+## Step 6: Verify before and after publication
+
+Immediately verify locally:
+
+```bash
+git -C <repo-root> cat-file -t vX.Y.Z
+git -C <repo-root> rev-parse vX.Y.Z
+git -C <repo-root> rev-parse 'vX.Y.Z^{}'
+git -C <repo-root> cat-file tag vX.Y.Z
+```
+
+After approved publication, re-run the bundled helper against `origin`.
+`remote refs: OK` requires fresh remote object and peeled-ref evidence. If a
+push succeeds but read-back is unavailable, report `pending`, not `OK`.
+
+If a tag pipeline fails only because a pre-merge
+`validate_tag_in_main`-equivalent job requires the tag commit to be integrated
+to `main`, report that separately from build/test deployability. When early
+pipeline evidence is requested, use the MR pipeline for the exact commit/tag
+checkpoint; never call the ancestry-only failure a functional validation pass.
+
+## Output
+
+Return the exact report from `release-tag-contract.md`. Keep backup refs,
+hashes, validation, and tag mechanics in the user/handoff response only; never
+paste them into an MR description.
