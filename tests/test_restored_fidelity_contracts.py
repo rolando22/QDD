@@ -627,7 +627,7 @@ class FlatInstallClosureTests(unittest.TestCase):
                         )
                     )
                 ),
-                60,
+                647,
             )
             self.assertTrue(
                 (

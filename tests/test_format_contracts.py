@@ -137,12 +137,17 @@ class FormatContractRegistryTests(unittest.TestCase):
         knowledge_root = ROOT / "docs" / "knowledge-source" / "SkyDocs"
         documents = sorted(knowledge_root.rglob("ARCHITECTURE.md"))
 
-        self.assertEqual(len(documents), 60)
+        self.assertEqual(len(documents), 647)
         self.assertTrue(all(document.is_file() for document in documents))
         self.assertTrue(all(not document.is_symlink() for document in documents))
         self.assertTrue(
             all(len(document.read_text(encoding="utf-8").strip()) > 500 for document in documents)
         )
+        self.assertFalse((knowledge_root / "sky_airline" / "frontends" / "frontends").exists())
+        for document in documents:
+            text = document.read_text(encoding="utf-8")
+            self.assertNotIn("/" + "Users/", text, str(document.relative_to(ROOT)))
+            self.assertNotRegex(text, r"(?i)obsidian|SkyWorkflow")
 
         package = ROOT / "capabilities" / "assurance" / "sky-consult-knowledge-source"
         skill = (package / "SKILL.md").read_text(encoding="utf-8")
