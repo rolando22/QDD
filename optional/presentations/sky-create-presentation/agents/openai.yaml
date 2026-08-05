@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Create Presentation"
+  short_description: "Crea o revisa un deck Sky"
+  default_prompt: "Use $sky-create-presentation to create or review this explicitly requested Sky presentation."
+policy:
+  allow_implicit_invocation: false

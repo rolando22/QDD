@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Create Jira Deploy Step"
+  short_description: "Crea un Step Jira aprobado"
+  default_prompt: "Use $sky-create-jira-deploy-step for this explicitly approved Jira Step mutation."
+policy:
+  allow_implicit_invocation: false

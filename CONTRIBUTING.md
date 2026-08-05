@@ -1,8 +1,6 @@
 # Contributing
 
-QDD Sky contains runtime packages that are ready to share. Skill discovery,
-benchmarking, experiments, and feedback processing belong to the external
-maintenance workflow. This repository contains only promoted versions.
+QDD Sky contains runtime packages that are ready to share.
 
 ## Promotion criteria
 
@@ -22,6 +20,17 @@ Run only the tests or dry runs for the affected package. Also review its parent
 workflow when authority, handoffs, cross-repository contracts, or terminal
 states change.
 
+Before completing a repository-wide format-contract change, run:
+
+```bash
+python3 scripts/run_tests.py
+```
+
 Update `README.md` and `docs/CATALOG.md` for every public name, trigger,
 responsibility, or package change. Update requirements, architecture, use cases,
 and handoffs when installation, authority, or composition changes.
+
+An explicitly declared output format is public behavior. Update its owning
+reference/template, `contracts/format-contracts.json`, consumers, golden
+assertions, and documentation in the same change. Do not replace a template
+with a prose field list.

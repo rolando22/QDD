@@ -1,36 +1,89 @@
 ---
 name: sky-audit-tech-debt
-description: 'Audit one declared Sky codebase scope for evidence-backed technical debt and prioritization. Use when checking hardcoded infrastructure, config drift, weak typing, missing tests, stale dependencies, or documentation gaps. Do not use to modify code, install packages, lower thresholds, open tickets, or query GitLab vulnerability state.'
+description: 'Audit one declared Sky codebase scope for evidence-backed technical debt and prioritization. Use when checking hardcoded infrastructure, config drift, weak typing, missing or nonstandard tests, stale dependencies, or documentation gaps. Never modify code, install packages, lower thresholds, create Jira work, or query GitLab vulnerability state.'
 ---
 
-# Audit Technical Debt
+# Tech Debt Audit - Sky Project
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Phase 1 - Scope
 
-## Owner
+Resolve the exact repository and requested categories. Do not scan the whole workspace unless the
+user explicitly asks for it. Read repository instructions, manifests, runtime/config patterns,
+source, tests, CI thresholds, and architecture documentation before classifying a finding.
 
-Own the local technical-debt inventory and prioritization. Findings are not
-authorization to fix them.
+This is a read-only inventory. A finding is not authorization to fix code, update dependencies,
+change lockfiles, publish a report, or create tickets.
 
-## Procedure
+## Phase 2 - Detect Debt
 
-1. Resolve explicit repository/category scope; do not scan the entire workspace
-   unless requested.
-2. Inspect repository rules, runtime, source, tests, configuration, dependency
-   manifests, and architecture documentation.
-3. Classify evidence:
-   - hardcoded infrastructure or credentials risk;
-   - mixed config/env patterns;
-   - missing or weak tests relative to changed/business-critical paths;
-   - `any`, ignored type errors, unsafe assertions;
-   - dependency staleness;
-   - missing architecture/ownership evidence.
-4. Use repository/CI thresholds when present. Report missing thresholds rather
-   than inventing a universal percentage.
-5. Score with explicit `impact`, `risk`, and `ease`; use
-   `(impact + risk) * ease` so higher ease increases priority.
-6. Return ranked findings with file:line evidence, estimated effort,
-   cross-repo dependency, and confidence.
+### Critical: Hardcoded Infrastructure
 
-Remote package queries may be read-only; never run audit fixes, change lockfiles,
-or treat speculative matches as confirmed debt.
+- hostnames, cluster/namespace names, URLs, credentials, tokens, or environment-specific values in
+  application code;
+- production fallbacks that silently activate when config is absent;
+- RabbitMQ topology hidden in application logic instead of explicit owned configuration.
+
+### Critical: Config-Server / Env Migration Drift
+
+- mixed access patterns for the same property;
+- env/config names that disagree across application, config-server, and deployment manifests;
+- config getters that can throw where an apparent `||` fallback cannot run;
+- one environment configured while the release scope requires others.
+
+### Important: Insufficient Tests
+
+Use the repository/CI coverage threshold when present. Otherwise use 60% as the Sky baseline for
+branches, functions, lines, and statements. Never lower a stricter threshold. Missing tests for
+business-critical behavior, error paths, mappings, contracts, or changed values are findings even
+when aggregate coverage passes.
+
+### Important: Tests Not Using `@suites/unit`
+
+For NestJS units, flag direct class construction, broad module bootstrapping, manual mock objects,
+or weakly typed mocks when the codebase standard requires `@suites/unit`, `TestBed.solitary()`, and
+`Mocked<T>`. Check interactors, validations, gateways, controllers, and RabbitMQ subscribers using
+the patterns in `sky-write-code-tests`.
+
+### Important: Missing `ARCHITECTURE.md`
+
+Flag a missing or materially stale architecture document when ownership, contracts, persistence,
+or cross-repo flows cannot be understood from current durable documentation. Do not infer that a
+file is current from its date alone.
+
+### Minor/Medium: Stale Dependencies
+
+Use read-only package metadata when available. Record current/target versions and evidence time.
+Do not install, update, or run automatic audit fixes.
+
+### Medium: Weak TypeScript Typing
+
+Flag unjustified `any`, ignored type errors, unsafe assertions, missing return types at contracts,
+and DTO/domain leakage across Clean Architecture layers. Treat search matches as candidates until
+the surrounding code confirms the risk.
+
+## Phase 3 - Prioritize
+
+For every finding score:
+
+- `impact`: 1 low to 5 high;
+- `risk`: 1 low to 5 high;
+- `effort`: 1 easy to 5 hard;
+- `priority = (impact + risk) * (6 - effort)`.
+
+Record severity, file:line evidence, confidence, cross-repo dependency, and the smallest useful
+remediation. Treat a production hardcode or a repository with no tests as high-severity debt.
+RabbitMQ declarations count as valid infrastructure-as-code only when ownership is explicit.
+
+## Output
+
+Read `references/tech-debt-output-contract.md` completely and use it as the only report format.
+Preserve its exact heading order, summary counts, prioritized table, feature-work/sprint split,
+recommendation, confirmed evidence, inference, and missing evidence.
+
+## Rules
+
+- Never invent line evidence, coverage, dependency versions, or runtime impact.
+- Do not mix GitLab vulnerability ledger state into this code audit.
+- Use `sky-trace-rabbitmq` or `sky-plan-change` before proposing cross-service refactors.
+- Recommend `sky-take-ticket`, `sky-document-repository-architecture`, or
+  `sky-write-code-tests` only when the ranked finding actually calls for that owner.

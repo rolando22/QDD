@@ -5,20 +5,48 @@ description: 'Explore Sky code read-only to locate components, explain architect
 
 # Explore Code
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+Explore the codebase with concrete `file:line` evidence, bounded call chains,
+runtime/configuration surfaces, certainty labels, and the next operation only
+when the evidence reveals one.
 
-## Procedure
+## Operating Contract
+
+Explore Sky code without modifying it. Locate components, explain flows, map
+dependencies, compare implementations, find patterns, and answer codebase
+questions with concrete file/function evidence.
+
+## Reference Loading
+
+1. Read
+   [references/exploration-output-contract.md](references/exploration-output-contract.md)
+   before formatting every answer.
+2. For Vue/single-spa/SystemJS work, also read
+   [references/microfrontends.md](references/microfrontends.md).
+
+Select exactly one primary structure from the output contract: `Where`, `How`,
+or `Dependencies`. Do not merge their headings into an improvised generic
+report.
+
+## Workflow Summary
 
 1. Resolve the explicit repo or search the current workspace by identifiers.
-2. Read local instructions and inspect entrypoints, symbols, configuration, and
+2. Consult `sky-consult-knowledge-source` before broad navigation. Reuse a
+   current, complete document for orientation, but verify changed or
+   contract-critical claims against the current checkout.
+3. Read local instructions and inspect entrypoints, symbols, configuration, and
    tests using targeted searches.
-3. Trace only as far as needed to answer the question. If a complete multi-hop
+4. Trace only as far as needed to answer the question. If a complete multi-hop
    compatibility proof is required, stop with a bounded handoff recommending
    `sky-trace-contract`; do not invoke it from this capability.
-4. For Vue/single-spa/SystemJS work, load
+5. For Vue/single-spa/SystemJS work, load
    [references/microfrontends.md](references/microfrontends.md).
-5. Cite repository-relative paths and symbols; distinguish direct evidence from
+6. Cite repository-relative paths and symbols; distinguish direct evidence from
    inference.
 
 Stop after the explanation. Do not edit code, write `ARCHITECTURE.md`, create a
 plan, or activate a workflow.
+
+When the requested repository is not available locally, use
+`sky-find-gitlab-repo` first and `sky-clone-gitlab-repo` only after one exact
+project and destination are resolved. Do not treat an unavailable checkout as
+proof that the repository or behavior does not exist.

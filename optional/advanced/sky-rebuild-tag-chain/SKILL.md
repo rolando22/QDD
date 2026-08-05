@@ -5,8 +5,6 @@ description: 'Rebuild an explicitly ordered chain of existing Sky release tags o
 
 # Rebuild Tag Chain
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 This is an advanced capability installed only by explicit selection. No core
 workflow may activate it.
 
@@ -16,23 +14,45 @@ Own chain topology, historical functional sources, per-tag semantic manifests,
 strict ancestry, backup coverage, and the final rebuilt branch. The single-tag
 object/message contract remains owned by `sky-manage-release-tag`.
 
+## Reference Loading
+
+1. Read `references/handoff-and-clarification.md` before touching commits,
+   tags, branches, changelog, or refs.
+2. Read `references/snapshot-and-rebuild.md` before snapshots, rebuild branches,
+   semantic manifests, protected-file checks, or target-tag reconstruction.
+3. Read `references/merge-verify-push-output.md` before merging the target
+   branch, verifying first-parent history, publishing refs, validating remote
+   peeled commits, or creating the MR.
+4. Read `references/tag-chain-output-contract.md` before any user preview or
+   terminal report. Preserve its exact expected-final-state, publication-batch,
+   and final-report shapes. These are user/handoff outputs and never MR content.
+
+Use `scripts/verify-tag-chain.sh` for local and remote peeled-commit ancestry
+and strict history-shape verification. The script complements, but never
+replaces, the semantic manifest and required build/test gates.
+
 ## Procedure
 
-1. Resolve the corrected base, ordered target tags, historical source ref for
-   each target, changelog strategy, branch, and expected MR behavior.
-2. Before touching refs, state the final topology only when more than one
-   material interpretation exists; otherwise continue automatically.
-3. Refresh remote object/peeled refs. A divergent local tag is not authoritative.
+1. Resolve the corrected base, ordered target tags, historical functional
+   source ref for each target, changelog strategy, branch, and expected MR
+   behavior through the clarification contract.
+2. Before touching refs, emit the exact expected-final-state preview when more
+   than one material interpretation exists; otherwise continue automatically.
+3. Snapshot local and remote object/peeled refs and create verified backup tags
+   before changing a target. A divergent local tag is not authoritative.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
 5. Create and verify backup refs before replacing any target.
 6. Rebuild functional commits and metadata commits in order. Use the single-tag
    contract for each target; do not duplicate or relax it.
 7. Prove semantic inclusion/exclusion, metadata-only release commits, strict
-   first-parent ancestry, required builds/tests, and final branch shape.
-8. Before remote publication, enumerate backup tags, force-pushed tags, branch,
-   and MR. One explicit approval may cover exactly that batch, never merge/Jira.
-9. Re-read remote refs after publication and report the chain.
+   first-parent ancestry, exact tag messages, required builds/tests, and final
+   branch shape with the restored verification procedure and script.
+8. Before remote publication, emit the exact publication-batch preview with
+   backup tags, force-pushed tags, branch, MR behavior, semantic scope, and
+   mandatory gates. One explicit approval may cover exactly that batch, never
+   merge/Jira.
+9. Re-read remote refs after publication and return the exact compact report.
 
 A skipped, failed, or inconclusive semantic/build/ancestry gate blocks
 publication and `release-ready`.

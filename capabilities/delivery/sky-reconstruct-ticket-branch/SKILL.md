@@ -5,13 +5,26 @@ description: 'Reconstruct a clean local ticket branch from an explicit base by e
 
 # Reconstruct Ticket Branch
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Owner
 
 Own only ticket-delta extraction and the resulting local branch. Release
 metadata, commits, tags, publication, and MR creation belong to their dedicated
 capabilities.
+
+## Operating Contract
+
+Reconstruct one clean local ticket branch from an explicit base by applying the
+ticket's accumulated net functional diff. Do not cherry-pick mixed commits: it
+can carry merge context, metadata, and unrelated paths that the ticket does not
+own.
+
+## Reference Loading
+
+Read
+[references/diff-extraction-contract.md](references/diff-extraction-contract.md)
+before selecting commits, classifying paths, or applying any diff. Its
+inclusion/exclusion table, ambiguity gate, net-effect rule, and verification
+commands are mandatory.
 
 ## Procedure
 

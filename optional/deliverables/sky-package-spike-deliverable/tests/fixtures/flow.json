@@ -1,0 +1,41 @@
+{
+  "title": "Publicación de orden",
+  "subtitle": "Flujo confirmado con resultado observable.",
+  "context": {
+    "finding": "El consumidor persiste antes de confirmar",
+    "evidence": "consumer/src/order-handler.ts"
+  },
+  "components": [
+    {
+      "id": "publisher",
+      "label": "publisher-service",
+      "type": "backend",
+      "description": "Publica la orden."
+    },
+    {
+      "id": "consumer",
+      "label": "consumer-service",
+      "type": "backend",
+      "description": "Persiste el cambio."
+    }
+  ],
+  "flows": [
+    {
+      "id": "publish-order",
+      "label": "Publicar orden",
+      "status": "EXISTING",
+      "evidence": "publisher/src/order.publisher.ts",
+      "summary": "El publisher emite una orden para el consumidor.",
+      "expectedBusinessResult": "La orden queda disponible para consulta.",
+      "risk": "Un rechazo sin DLQ pierde el cambio.",
+      "steps": [
+        {
+          "from": "publisher",
+          "to": "consumer",
+          "label": "Publica evento",
+          "payload": "orderId + status"
+        }
+      ]
+    }
+  ]
+}

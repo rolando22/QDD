@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Publish QA Evidence"
+  short_description: "Publica evidencia QA aprobada en Jira"
+  default_prompt: "Use $sky-publish-qa-evidence for this explicitly approved Jira evidence publication."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Implement Change"
+  short_description: "Implementa un cambio local autorizado"
+  default_prompt: "Use $sky-implement-change for this explicit local production-code change."
+policy:
+  allow_implicit_invocation: false

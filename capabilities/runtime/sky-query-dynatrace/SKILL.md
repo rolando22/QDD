@@ -1,77 +1,91 @@
 ---
 name: sky-query-dynatrace
-description: 'Generate or execute focused Dynatrace DQL for logs, traces, service errors, and time-correlated runtime signals. Use when the user asks for DQL, Dynatrace evidence, a trace_id query, PROD logs, or an observability cut. Do not diagnose the entire incident, mutate monitoring configuration, or claim unexecuted queries returned evidence.'
+description: 'Generate Dynatrace DQL and operational triage for Sky PROD errors: SABRE, timeouts, 503/504, send-receipt-ms, subscribers, intermittent failures. Use when the user asks for "DQL", "buscar errores en Dynatrace", "trace_id", or PROD logs.'
 ---
 
 # Query Dynatrace
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Reference Loading
 
-## Contract
+Read `references/dql-recipes.md` and `references/query-output-contract.md` completely before
+querying or reporting. Use the recipes as the canonical syntax source and preserve the exact compact
+output headings, ordered broad/specific cuts, window, filters, and next cut.
 
-Return one to five ordered DQL cuts. Discover and use a read-only Dynatrace MCP first. When the
-runtime has no Dynatrace MCP or it lacks DQL execution, record that limitation and use the configured
-read-only API or authenticated browser. A runtime without an executable route receives paste-ready
-queries marked `NOT_EXECUTED`. Never fabricate results.
 
-## Operational configuration
+## Dynatrace MCP
 
-Load runtime variables first, then `<workspace>/.sky-ai/qdd.env`. Use:
+Use the Dynatrace integration available in the current runtime. Resolve tenant, authentication, and
+tool availability from that integration or runtime configuration; never assume a personal config
+file, installation path, tenant URL, or cached identity. If direct execution is unavailable, return
+the exact DQL draft and mark it `NOT_EXECUTED`. Never print or persist tokens.
 
-- `SKY_DYNATRACE_BASE_URL` and `SKY_DYNATRACE_LOGS_PATH`;
-- `SKY_DYNATRACE_DEFAULT_WINDOW`;
-- `SKY_DYNATRACE_K8S_DEPLOYMENT_FIELD`;
-- the four `SKY_DYNATRACE_RABBIT_*_METRIC` values;
-- `SKY_DYNATRACE_RABBIT_QUEUE_DIMENSION`.
+---
 
-Missing tenant or required schema values return `BLOCKED_CONFIG`. Authentication is supplied by the
-MCP, runtime secret provider, API session, or authenticated browser and is never persisted.
+## Goal
 
-## Inputs
+Respond with queries ready to paste into Dynatrace and a short operational read: what the query confirms, what it rules out, and what the next cut is.
 
-- service/deployment or discovery keyword;
-- time window;
-- exact error/signature;
-- trace ID or business correlator;
-- environment and question to decide.
+## When to use
 
-## Query Order
+Use this skill before `/sky-investigate-issue` when the main request is observability:
 
-1. If a trace ID exists, start with the complete trace.
-2. Otherwise discover the actual service field/value before narrowing.
-3. Query the error/WARN/DLX/retry or behavior family.
-4. When the question crosses asynchronous hops, add correlator coverage and queue
-   `messages`, `messages_ready`, `messages_unacknowledged`, and `consumers` only after discovering
-   the tenant's actual metric keys. Prefer the configured values after a live discovery query proves
-   they still exist.
+- "dame DQL";
+- "busca errores de PROD";
+- "puede ser intermitencia de SABRE?";
+- "tengo este `trace_id`";
+- "este warn/error de Dynatrace, qué significa?";
+- "errores del último día".
 
-For Kubernetes/Grail logs, use the configured deployment field after a control query proves it is
-populated.
-Use `contains` for partial names; do not use wildcard strings with exact-match operators.
+If after the queries a concrete code bug appears, continue with `/sky-investigate-issue`.
 
-Read `references/dql-recipes.md` for generic shapes. Adapt fields to current observed schema.
+## Rules
 
-## Output
+- If the user requests PROD general, don't ask for PNR or environment.
+- Don't use `-cert` examples unless the user explicitly asks for CERT.
+- Start broad and narrow down: service/error family → trace_id → specific content.
+- Distinguish warnings from missing data, functional service errors, incomplete SABRE responses, and signals of external intermittency.
+- If the user brings a `trace_id`, give the full trace query first.
+- For Sky Kubernetes logs in Dynatrace/Grail, filter services by `k8s.deployment.name` first. `dt.entity.service.name` is often null in these logs; only use it after a control query proves it is populated.
 
-For each query provide:
+## Workflow
 
-- DQL;
-- `EXECUTED` or `NOT_EXECUTED`;
-- whether execution was attempted and the redacted failure class when unavailable, denied, or
-  timed out;
-- integration used; for fallback, MCP status `UNAVAILABLE | INSUFFICIENT` and the exact missing
-  capability;
-- returned evidence when executed;
-- what the result confirms or rules out;
-- the next narrower cut.
+1. Extract from the request: service, time window, exact error text, `trace_id`, and whether scope is general PROD or a specific case.
+2. Choose the first cut:
+   - `trace_id` present → full trace.
+   - service present → errors/warnings from the service.
+   - shared session/auth symptom → cross-service signature ranking, then the
+     bounded post-recovery cut only after an external recovery action.
+   - SABRE/general intermittency → general SABRE + ranking by service.
+   - network/timeouts → network error family.
+3. Deliver 1-3 queries, not a long list. The goal is for the dev to paste them in order.
+4. Below each query, explain what to look at and what conclusion it enables.
+5. Close with the next cut: widen the window, drill into trace, compare services, or move to `/sky-investigate-issue`.
 
-Separate warnings, functional failures, missing optional data, and network/provider signals.
-`EXECUTED` requires a usable query result; an unavailable tool, authentication failure, denial, or
-timeout before results remains `NOT_EXECUTED`. Query text and configured tenant values are not
-evidence until execution succeeds.
+## Validated DQL Syntax
 
-A missing queue or empty metric row before topology deployment is not failure evidence. After
-deployment, a queue row alone still does not prove delivery or loss: correlate publisher, binding,
-consumer, ACK/NACK, and side effect. If the tenant does not expose broker metrics, end with a bounded
-handoff recommending direct `sky-trace-rabbitmq`; do not invoke it or expand into an incident
-workflow.
+- Use `fetch logs, from: now()-24h` for time windows.
+- Use `matchesValue(k8s.deployment.name, "repo-*")` for Sky services in Kubernetes logs.
+- If a service query returns zero unexpectedly, immediately run a control query by `k8s.deployment.name` before concluding no data. Do not keep narrowing on `dt.entity.service.name` when it is null.
+- For levels: `loglevel == "ERROR" or loglevel == "FATAL"`; avoid `in [...]`.
+- For time-based ranking use `summarize ..., by: {bin(timestamp, 30m)}` only if the field exists in the environment; if it fails, remove the bin and group by service/level.
+
+## Base Queries
+
+Load the canonical full-trace, service-control, SABRE/SWS, ranking, and network/intermittency queries
+from `references/dql-recipes.md`. Substitute only the requested service, window, trace, and exact
+content filters. Do not maintain a second inline copy in this skill.
+
+## Quick Read
+
+| Signal | Reading |
+| --- | --- |
+| Many services with timeout/503/504 against SABRE in the same window | Probable external intermittency or shared degradation |
+| Single service with the same error repeated | Probable local bug, parsing or contract issue in that service |
+| `Email not found in Sabre reservation response` | Warning of missing data; check if the reservation response doesn't include email or if the parser is looking at the wrong path |
+| `ITINERARY REQUIRED TO COMPLETE TRANSACTION` | SABRE/incomplete reservation functional error; correlate with trace and previous request |
+| Isolated WARN with no subsequent error | Don't treat as outage; check business impact before escalating |
+
+## Expected Response
+
+Use `references/query-output-contract.md` as the only output format. Preserve its exact headings,
+query numbering, interpretation, and next cut.

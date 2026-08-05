@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Document Repository Architecture"
+  short_description: "Documenta un repo Sky en ARCHITECTURE.md"
+  default_prompt: "Use $sky-document-repository-architecture to document this selected Sky repository end to end."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Write Deploy Doc"
+  short_description: "Prepara documentación compleja de deploy"
+  default_prompt: "Use $sky-write-deploy-doc to prepare the approved complex deploy documentation."
+policy:
+  allow_implicit_invocation: false

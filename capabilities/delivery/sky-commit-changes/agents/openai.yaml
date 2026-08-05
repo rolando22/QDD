@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Commit Changes"
+  short_description: "Crea un commit Sky de alcance explícito"
+  default_prompt: "Use $sky-commit-changes for this explicit Sky commit operation."
+policy:
+  allow_implicit_invocation: false

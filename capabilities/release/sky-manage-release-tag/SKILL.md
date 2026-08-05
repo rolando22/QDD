@@ -5,13 +5,31 @@ description: 'Verify, create, publish, or explicitly rewrite one annotated Sky r
 
 # Manage Release Tag
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Owner
 
 Own the single-tag contract: `vX.Y.Z`, annotated object, changelog-derived
 message, exact release commit, peeled ref, backup for replacement, and remote
 verification.
+
+## Reference Loading
+
+1. Read `references/tag-operation-flow.md` completely before inspecting,
+   creating, publishing, replacing, renaming, or verifying one tag.
+2. Read `references/release-tag-contract.md` completely before creating,
+   replacing, or reporting a tag. Its changelog-derived annotated message and
+   MR-independent final report are exact output contracts.
+
+## When To Use
+
+Use this support capability whenever a parent workflow needs one annotated
+`vX.Y.Z` tag, a corrected tag message, a rename, a recreation, or exact tag
+verification. Do not replace the parent release or tag-chain workflow.
+
+## Required Inputs
+
+Require repository root, tag name, release commit, changelog file, version, and
+current remote evidence. A recreation/rewrite additionally requires a parent
+semantic-scope result and an approved backup/ref plan.
 
 ## Modes and authorization
 
@@ -39,12 +57,16 @@ verification.
 2. Read the changelog section from the exact release commit.
 3. Prove that commit changes only approved release metadata and matches the
    declared ticket scope.
-4. Build the annotated message verbatim from the version section: title, blank
-   line, release type, categories, and linked bullets.
+4. Build the annotated message verbatim from the version section according to
+   the exact message contract: title, blank line, release type, categories, and
+   linked bullets.
 5. For replacement, snapshot object and peeled refs and create/publish the backup
    before replacing the tag.
-6. Create or replace only the authorized tag.
+6. Preview the exact local or remote mutation. Create or replace only the
+   authorized tag, using `--cleanup=verbatim -F <message-file>`.
 7. Verify annotated object, peeled commit, subject/body, and fresh remote refs.
+   Return the exact compact report from the reference only to the user or
+   release handoff; never place tag mechanics in an MR description.
 
 Never tag a later `merge --no-ff` commit. Branch force-push and MR merge are out
 of scope.

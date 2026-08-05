@@ -36,6 +36,8 @@ Direct requests do not expand:
 "Ejecuta solo la validación local." → sky-run-local-validation
 "Crea el MR con esta rama."         → sky-create-mr
 "Traza este campo entre repos."     → sky-trace-contract
+"Prepara el Step regular de deploy." → sky-create-jira-deploy-step
+"Revisa el acceso npm de este repo."  → sky-check-npm-registry-auth
 ```
 
 ## Investigate an issue
@@ -88,9 +90,14 @@ Jira: NOT_REQUESTED | PENDING | DONE
 ```
 
 `DEPLOYED_MISMATCH` and `UNVERIFIED` block remote tests. An executed `FAIL`
-hands its evidence to `sky-investigate-issue`. A `BLOCKED` result returns to the
-missing precondition. After a fix, rerun the failed case and one targeted
-regression.
+with an unknown cause hands its evidence to `sky-investigate-issue`; a
+demonstrated actionable defect hands the QA iteration to
+`sky-fix-qa-findings`. That workflow delegates production implementation and
+focused test creation to separate capabilities, reviews and validates both,
+then returns `RETEST_READY` with the failed case and targeted regression set.
+`sky-verify-change` re-verifies the corrected candidate and executes that set.
+Another QA `FAIL` starts the next correction iteration. A `BLOCKED` result
+returns to the missing precondition.
 
 Direct capabilities:
 
@@ -140,3 +147,16 @@ the evidence already has a `PROVES` verdict. The publication:
 
 An ambiguous request such as "Adjúntalo donde corresponda" does not identify the
 target and content, so it returns `BLOCKED`.
+
+## Optional local deliverables
+
+These are standalone capabilities selected explicitly; no QDD workflow installs
+or activates them:
+
+```text
+"Crea un HTML autocontenido con este flujo."       → sky-create-html-explainer
+"Empaqueta los resultados de este spike."          → sky-package-spike-deliverable
+"Crea una presentación con esta evidencia."        → sky-create-presentation
+"Haz una explicación ilustrada de este proceso."   → sky-create-illustrated-explainer
+"Reconstruye esta cadena histórica de tags."       → sky-rebuild-tag-chain
+```

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Jira Release"
+  short_description: "Resuelve metadata de Jira Release"
+  default_prompt: "Use $sky-manage-jira-release to resolve Jira Release metadata for this explicit flow."
+policy:
+  allow_implicit_invocation: false

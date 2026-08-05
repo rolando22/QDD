@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Prepare Release"
+  short_description: "Prepara una release Sky explícita"
+  default_prompt: "Use $sky-prepare-release for this explicit Sky release preparation flow."
+policy:
+  allow_implicit_invocation: false

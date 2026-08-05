@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Check NPM Registry Auth"
+  short_description: "Valida o aplica configuración NPM explícita"
+  default_prompt: "Use $sky-check-npm-registry-auth for this explicit npm registry authentication operation."
+policy:
+  allow_implicit_invocation: false

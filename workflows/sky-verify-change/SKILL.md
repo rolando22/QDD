@@ -5,13 +5,18 @@ description: 'Verify a known candidate change with a risk-based local or QA/Stag
 
 # Verify Change
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Goal
 
 Prove expected behavior for an identified candidate without confusing test execution, evidence
 quality, Jira publication, or deployment health. Compose only the capabilities in
 `dependencies.txt`.
+
+## Reference Loading
+
+At workflow entry, read `references/verification-handoff.md` completely. It is the exact terminal
+handoff contract. Preserve its section order, labels, per-case table, state vocabularies, and
+aggregation rules. Carry each capability's contracted output forward without renaming fields or
+collapsing independent states.
 
 ## Gate 0 — Candidate Identity
 
@@ -40,8 +45,12 @@ PNR creation and Jira publication retain their explicit authority gates.
 
 ## Workflow
 
-1. Select the smallest sufficient strategy. Persist a test plan when the user asks for one or the
-   work is multi-repo, has contract risk, or needs a real handoff.
+1. Select the smallest sufficient strategy. Use `sky-plan-tests` and persist its
+   exact `test_plan.md` when the user asks for one or the work is multi-repo, has
+   contract risk, or needs a real handoff. Otherwise perform the same bounded
+   planning step in the workflow and pass the selected cases through the exact
+   composed execution envelope owned by `sky-run-tests`; do not omit planning
+   merely because no plan file is created.
 2. Classify each case by environment and side effect.
 3. If a PNR is required, use `sky-create-test-pnr` only when the original request explicitly
    authorizes creating that non-production state.
@@ -53,7 +62,7 @@ PNR creation and Jira publication retain their explicit authority gates.
    verification into incident diagnosis.
 6. For promotion-relevant QA/Stage cases, assess the captured evidence independently.
 7. Publish Jira evidence only after explicit approval and a current qualifying assessment.
-8. Produce the three independent state dimensions below.
+8. Produce every independent state dimension below and the exact loaded verification handoff.
 
 Readiness is internal. In automatic mode do not pause between safe checks, test selection, execution,
 and assessment already covered by the verification request. Block only for a material decision,
@@ -61,32 +70,56 @@ irreversible/shared effect, or indispensable access/evidence.
 
 ## State Dimensions
 
-Ejecución:
+Deployment:
+
+- `DEPLOYED_MATCH`, `DEPLOYED_MISMATCH`, `UNVERIFIED`, or `NOT_APPLICABLE` for local-only work.
+
+Normalized QDD execution:
 
 - `PASS`: executed result matches the expected result.
 - `FAIL`: executed result contradicts the expected result.
 - `BLOCKED`: the case did not execute because a prerequisite is missing.
 - `NOT_RUN`: the case was intentionally outside the selected scope.
 
-Evidencia:
+Detailed Sky execution:
+
+- `PASS`, `FAIL`, `OBSERVATION`, `PENDING MANUAL`, `BLOCKED`, `ERROR`, or
+  `OMITTED BY ENVIRONMENT`.
+
+Visual evidence:
+
+- `PRESENTE` or `PENDIENTE`.
+
+Evidence verdict:
 
 - `PROVES`, `PARTIAL`, `DOES_NOT_PROVE`, or `NOT_EVALUABLE`.
 
-Jira:
+Jira publication:
 
 - `NOT_REQUESTED`, `PENDING`, or `DONE`.
 
-Never infer one dimension from another.
+Never infer one dimension from another. Use the exact lossless execution mapping owned by
+`sky-run-tests`; retain both normalized QDD and detailed Sky states in every case row.
 
 ## Terminal State
 
-The workflow terminal state is the overall execution result: `PASS`, `FAIL`, or `BLOCKED`.
-`NOT_RUN` applies only to an individual case outside the selected scope and is never the overall
-terminal state. Evidence verdict and Jira publication status remain independent dimensions.
+The workflow terminal state is the overall normalized execution result: `PASS`, `FAIL`, or
+`BLOCKED`. `NOT_RUN` applies only to an individual case outside the selected scope and is never the
+overall terminal state. Apply the aggregation rules from the handoff contract: in particular,
+`OBSERVATION`, `PENDING MANUAL`, `ERROR`, deployment mismatch, and missing immutable deployment
+proof cannot aggregate to terminal `PASS`. Visual presence, evidence verdict, and Jira publication
+remain independent dimensions.
 
 ## Handoffs
 
-- `FAIL` → `sky-investigate-issue` with `references/verification-handoff.md`.
+- `FAIL` with a reproducible QA iteration and actionable defect evidence →
+  `sky-fix-qa-findings` with `references/verification-handoff.md`. That workflow
+  keeps implementation, test creation, review, validation, and focused QA
+  re-test preparation as separate operations. When it returns `RETEST_READY`,
+  resume this workflow at candidate identity verification and execute only the
+  failed cases plus targeted regression. Overall QA `PASS` remains owned here.
+- `FAIL` whose cause or failed boundary is still unknown →
+  `sky-investigate-issue`; diagnosis must not be mislabeled as a code fix.
 - `BLOCKED` → deployment, access, fixture, or environment prerequisite; do not diagnose code yet.
 - `PASS` with no blocking contract risk may suggest `sky-prepare-release`; never execute that
   workflow unless the user explicitly requested release preparation.

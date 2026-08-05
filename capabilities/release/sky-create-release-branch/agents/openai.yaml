@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Create Release Branch"
+  short_description: "Crea una rama release autorizada"
+  default_prompt: "Use $sky-create-release-branch for this explicit release-branch mutation."
+policy:
+  allow_implicit_invocation: false

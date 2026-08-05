@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Publish MR Review"
+  short_description: "Publica una revisión aprobada en el MR"
+  default_prompt: "Use $sky-publish-mr-review for this explicitly approved MR review publication."
+policy:
+  allow_implicit_invocation: false

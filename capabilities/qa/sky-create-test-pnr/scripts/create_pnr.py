@@ -129,9 +129,54 @@ class EnvironmentConfig:
         }
 
 
-def env_value(env: str, name: str) -> str | None:
-    value = os.getenv(f'SKY_TEST_PNR_{env}_{name}')
+def parse_env_file(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        raise ValueError(f'Configuration file does not exist: {path}')
+
+    values: dict[str, str] = {}
+    for line_number, raw_line in enumerate(path.read_text(encoding='utf-8').splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        if '=' not in line:
+            raise ValueError(f'Invalid configuration line {line_number} in {path}')
+        key, value = line.split('=', 1)
+        key = key.strip()
+        if not re.fullmatch(r'[A-Z][A-Z0-9_]*', key):
+            raise ValueError(f'Invalid configuration key on line {line_number} in {path}')
+        values[key] = value.strip()
+    return values
+
+
+def source_defaults_path() -> Path | None:
+    candidate = PACKAGE_ROOT.parents[2] / '.env.defaults'
+    return candidate if candidate.is_file() else None
+
+
+def load_settings(config_path: str | None) -> dict[str, str]:
+    values: dict[str, str] = {}
+    defaults_path = source_defaults_path()
+    if defaults_path is not None:
+        values.update(parse_env_file(defaults_path))
+    if config_path:
+        values.update(parse_env_file(Path(config_path).expanduser().resolve()))
+    values.update(
+        {
+            key: value
+            for key, value in os.environ.items()
+            if key.startswith('SKY_TEST_PNR_') and value.strip()
+        }
+    )
+    return values
+
+
+def setting_value(settings: dict[str, str], name: str) -> str | None:
+    value = settings.get(name)
     return value.strip() if value and value.strip() else None
+
+
+def env_value(settings: dict[str, str], env: str, name: str) -> str | None:
+    return setting_value(settings, f'SKY_TEST_PNR_{env}_{name}')
 
 
 def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
@@ -181,6 +226,17 @@ def validate_environment(config: EnvironmentConfig) -> None:
         raise ValueError(f'{config.env} host allowlist is required')
     if host not in config.allowed_hosts:
         raise ValueError(f'Base URL host is not allowlisted for {config.env}')
+    missing_defaults = [
+        name
+        for name, value in (
+            ('SKY_TEST_PNR_DEFAULT_HOMEMARKET', config.homemarket),
+            ('SKY_TEST_PNR_DEFAULT_CHANNEL', config.channel),
+            ('SKY_TEST_PNR_DEFAULT_POINT_OF_SALE', config.point_of_sale),
+        )
+        if not value
+    ]
+    if missing_defaults:
+        raise ValueError(f'Missing required configuration: {", ".join(missing_defaults)}')
 
 
 def parse_iso_date(value: str, field: str) -> date:
@@ -215,10 +271,14 @@ def validate_inputs(
     if search.origin == search.destination:
         raise ValueError('origin and destination must differ')
 
-    # The ported payload creates one ADT record. Reject unsupported mixes instead of creating
-    # an internally inconsistent registry.
-    if search.passengers != {'ADT': 1, 'CHD': 0, 'INF': 0}:
-        raise ValueError('This deterministic flow supports exactly 1 ADT, 0 CHD, and 0 INF')
+    if set(search.passengers) != {'ADT', 'CHD', 'INF'}:
+        raise ValueError('passengers must define ADT, CHD, and INF counts')
+    if any(not isinstance(count, int) or count < 0 for count in search.passengers.values()):
+        raise ValueError('passenger counts must be non-negative integers')
+    if search.passengers['ADT'] < 1:
+        raise ValueError('at least one ADT passenger is required')
+    if search.passengers['INF'] > search.passengers['ADT']:
+        raise ValueError('INF count cannot exceed ADT count')
 
     birth_date = parse_iso_date(passenger.date_of_birth, 'date_of_birth')
     if birth_date >= current_date:
@@ -328,6 +388,8 @@ def extract_cheapest_bundle(data: dict[str, Any], search: SearchParams) -> dict[
                     'arrivalDate': search.return_date,
                     'flightType': search.flight_type,
                     'ADT': str(search.passengers['ADT']),
+                    'CHD': str(search.passengers['CHD']),
+                    'INF': str(search.passengers['INF']),
                 },
                 'segmentInfo': {
                     'segments': cheapest_flight.get('segments', []),
@@ -365,37 +427,56 @@ def extract_cheapest_bundle(data: dict[str, Any], search: SearchParams) -> dict[
     }
 
 
-def build_passengers_payload(passenger: PassengerData) -> dict[str, Any]:
+def _synthetic_birth_date(passenger_type: str, *, today: date | None = None) -> str:
+    current_date = today or date.today()
+    age = {'ADT': 30, 'CHD': 8, 'INF': 1}[passenger_type]
+    return date(current_date.year - age, 1, 15).isoformat()
+
+
+def build_passengers_payload(
+    passenger: PassengerData,
+    passenger_counts: dict[str, int],
+) -> dict[str, Any]:
     phone = {'areaCode': passenger.phone_area_code, 'number': passenger.phone_number}
-    document = {
-        'documentNumber': passenger.document_number,
-        'documentType': passenger.document_type,
-        'nationality': passenger.nationality,
-        'issuingCountry': passenger.nationality,
-        'rawDocumentType': passenger.raw_document_type,
-    }
+    passengers: list[dict[str, Any]] = []
+    passenger_index = 1
+    for passenger_type in ('ADT', 'CHD', 'INF'):
+        for type_index in range(1, passenger_counts[passenger_type] + 1):
+            document_number = f'{passenger.document_number}-{passenger_index:02d}'
+            passengers.append(
+                {
+                    'passengerIndex': passenger_index,
+                    'orderManager': passenger_index == 1,
+                    'passengerDetails': {
+                        'firstName': f'{passenger.first_name}{type_index}',
+                        'lastName': passenger.last_name,
+                    },
+                    'documentInfo': {
+                        'documentNumber': document_number,
+                        'documentType': passenger.document_type,
+                        'nationality': passenger.nationality,
+                        'issuingCountry': passenger.nationality,
+                        'rawDocumentType': passenger.raw_document_type,
+                    },
+                    'passengerInfo': {
+                        'dateOfBirth': (
+                            passenger.date_of_birth
+                            if passenger_type == 'ADT' and type_index == 1
+                            else _synthetic_birth_date(passenger_type)
+                        ),
+                        'gender': passenger.gender,
+                        'type': passenger_type,
+                        'emails': [passenger.email],
+                        'phones': [phone],
+                        'country': passenger.country,
+                    },
+                    'visaInfo': {'documentNumber': document_number},
+                    'preferences': None,
+                }
+            )
+            passenger_index += 1
     return {
-        'passengers': [
-            {
-                'passengerIndex': 1,
-                'orderManager': True,
-                'passengerDetails': {
-                    'firstName': passenger.first_name,
-                    'lastName': passenger.last_name,
-                },
-                'documentInfo': document,
-                'passengerInfo': {
-                    'dateOfBirth': passenger.date_of_birth,
-                    'gender': passenger.gender,
-                    'type': 'ADT',
-                    'emails': [passenger.email],
-                    'phones': [phone],
-                    'country': passenger.country,
-                },
-                'visaInfo': {'documentNumber': passenger.document_number},
-                'preferences': None,
-            }
-        ],
+        'passengers': passengers,
         'contact': {
             'firstName': passenger.first_name,
             'lastName': passenger.last_name,
@@ -583,7 +664,7 @@ def run_flow(
         api_client.request(
             'PATCH',
             f'/registry-manager/v1/registry/{registry_id}/update-passengers',
-            build_passengers_payload(passenger),
+            build_passengers_payload(passenger, search.passengers),
             headers={
                 'homemarket': config.homemarket,
                 'pointofsale': config.point_of_sale,
@@ -635,17 +716,25 @@ def run_flow(
 
 def load_config(args: argparse.Namespace) -> EnvironmentConfig:
     env = args.env.upper()
+    settings = load_settings(args.config)
     config = EnvironmentConfig(
         env=env,
-        base_url=env_value(env, 'BASE_URL') or '',
-        allowed_hosts=parse_allowed_hosts(env_value(env, 'ALLOWED_HOSTS')),
+        base_url=env_value(settings, env, 'BASE_URL') or '',
+        allowed_hosts=parse_allowed_hosts(env_value(settings, env, 'ALLOWED_HOSTS')),
         api_keys={
-            name: env_value(env, env_name) for name, env_name in API_KEY_ENV_NAMES.items()
+            name: env_value(settings, env, env_name)
+            for name, env_name in API_KEY_ENV_NAMES.items()
         },
-        homemarket=args.homemarket,
-        channel=args.channel,
-        point_of_sale=args.point_of_sale,
-        turnstile_token=env_value(env, 'TURNSTILE_TOKEN'),
+        homemarket=args.homemarket
+        or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET')
+        or '',
+        channel=args.channel
+        or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_CHANNEL')
+        or '',
+        point_of_sale=args.point_of_sale
+        or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE')
+        or '',
+        turnstile_token=env_value(settings, env, 'TURNSTILE_TOKEN'),
     )
     validate_environment(config)
     return config
@@ -657,6 +746,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument('--env', choices=['QA', 'STAGE'], required=True)
     parser.add_argument(
+        '--config',
+        help='Path to the workspace .sky-ai/qdd.env file. Runtime variables override this file.',
+    )
+    parser.add_argument(
         '--execute',
         action='store_true',
         help='Call endpoints. Without this flag, emit only a redacted dry-run.',
@@ -665,23 +758,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--destination', required=True)
     parser.add_argument('--departure-date', required=True)
     parser.add_argument('--return-date')
-    parser.add_argument('--flight-type', choices=['OW', 'RT'], default='OW')
+    parser.add_argument('--flight-type', choices=['OW', 'RT'], default='RT')
     parser.add_argument('--adt', type=int, default=1)
     parser.add_argument('--chd', type=int, default=0)
     parser.add_argument('--inf', type=int, default=0)
     parser.add_argument('--cabin-class', default='Economy')
-    parser.add_argument(
-        '--homemarket',
-        default=os.getenv('SKY_TEST_PNR_DEFAULT_HOMEMARKET', 'CL'),
-    )
-    parser.add_argument(
-        '--channel',
-        default=os.getenv('SKY_TEST_PNR_DEFAULT_CHANNEL', 'retail'),
-    )
-    parser.add_argument(
-        '--point-of-sale',
-        default=os.getenv('SKY_TEST_PNR_DEFAULT_POINT_OF_SALE', 'CL'),
-    )
+    parser.add_argument('--homemarket')
+    parser.add_argument('--channel')
+    parser.add_argument('--point-of-sale')
     parser.add_argument('--max-attempts', type=int, default=15)
     parser.add_argument('--poll-interval', type=float, default=2.0)
     return parser

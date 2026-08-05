@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky SABRE Triage"
+  short_description: "Clasifica errores SABRE, SWS y host"
+  default_prompt: "Use $sky-triage-sabre to classify this Sky SABRE, SWS, or host error."
+policy:
+  allow_implicit_invocation: true

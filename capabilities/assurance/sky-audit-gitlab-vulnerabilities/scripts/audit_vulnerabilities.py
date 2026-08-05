@@ -7,6 +7,7 @@ import argparse
 import json
 import subprocess
 import sys
+from datetime import datetime, timezone
 from typing import Any, Iterable
 from urllib.parse import urlencode
 
@@ -142,8 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Read GitLab vulnerabilities and write JSON only to stdout."
     )
     parser.add_argument("--project", help="Numeric project ID or URL-encoded GitLab project path")
-    parser.add_argument("--report-type", choices=sorted(REPORT_TYPES), default="all")
-    parser.add_argument("--severity", choices=sorted(SEVERITIES), default="all")
+    parser.add_argument("--report-type", choices=sorted(REPORT_TYPES), default="sast")
+    parser.add_argument("--severity", choices=sorted(SEVERITIES), default="critical")
     parser.add_argument(
         "--state",
         action="append",
@@ -174,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
             "count": len(findings),
             "by_severity": summarize(findings),
             "findings": findings,
+            "report_timestamp": datetime.now(timezone.utc).isoformat(),
+            "scanner_coverage": "unknown",
+            "access_limitations": [],
         }
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0

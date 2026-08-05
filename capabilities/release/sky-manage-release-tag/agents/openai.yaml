@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Manage Release Tag"
+  short_description: "Gestiona un tag release autorizado"
+  default_prompt: "Use $sky-manage-release-tag for this explicit release-tag mutation."
+policy:
+  allow_implicit_invocation: false

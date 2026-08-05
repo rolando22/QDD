@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Write Code Tests"
+  short_description: "Escribe pruebas de código autorizadas"
+  default_prompt: "Use $sky-write-code-tests for this explicit local test-code change."
+policy:
+  allow_implicit_invocation: false

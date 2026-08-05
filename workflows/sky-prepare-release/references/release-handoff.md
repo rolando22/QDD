@@ -21,7 +21,12 @@ Commits/MRs fuente:
 Rama/tag preparado:
 Fuente y marca temporal de evidencia remota:
 Entrada de verificación:
+Entrada QA:
+- Estado de ejecución: PASS | FAIL | BLOCKED | NOT_RUN
+- Veredicto de evidencia: PROVES | PARTIAL | DOES_NOT_PROVE | NOT_EVALUABLE
+- Estado Jira: NOT_REQUESTED | PENDING | DONE
 Validaciones específicas de release:
+Step Jira de deploy: NOT_REQUIRED | DRAFT_READY | PENDING_APPROVAL | DONE | BLOCKED_CONFIG | BLOCKED_STATUS
 Etapa completada:
 Último salto confirmado:
 Primer salto fallido: ninguno confirmado | [salto y evidencia]
@@ -42,3 +47,9 @@ Mutaciones realizadas:
 ```
 
 `RELEASE_READY` means prepared for the declared next release action. It does not mean deployed.
+
+The three QA fields are consumed verbatim from the owning QA/verification
+handoff. Do not rename them, infer one from another, or collapse execution,
+evidence sufficiency, and Jira publication into one release state. This
+workflow does not redefine QA PASS/evidence criteria and does not execute or
+publish QA.

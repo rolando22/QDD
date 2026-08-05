@@ -18,6 +18,12 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AuditVulnerabilitiesTests(unittest.TestCase):
+    def test_cli_defaults_to_critical_sast_table_source(self) -> None:
+        args = MODULE.build_parser().parse_args([])
+
+        self.assertEqual(args.report_type, "sast")
+        self.assertEqual(args.severity, "critical")
+
     def test_filters_actionable_findings_and_sorts_by_severity(self) -> None:
         findings = [
             {"id": 2, "severity": "medium", "state": "detected", "report_type": "sast"},
@@ -60,6 +66,17 @@ class AuditVulnerabilitiesTests(unittest.TestCase):
         )
 
         self.assertEqual(json.loads(json.dumps(result))["location"]["package"], "library")
+
+    def test_output_contract_declares_stable_json_metadata(self) -> None:
+        contract = SCRIPT.parents[1] / "references" / "output-contract.md"
+        text = contract.read_text(encoding="utf-8")
+
+        for field in (
+            '"report_timestamp"',
+            '"scanner_coverage"',
+            '"access_limitations"',
+        ):
+            self.assertIn(field, text)
 
 
 if __name__ == "__main__":

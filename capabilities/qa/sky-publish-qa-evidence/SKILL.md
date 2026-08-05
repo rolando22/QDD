@@ -5,8 +5,6 @@ description: 'Publish qualifying QA evidence to the exact associated Jira User S
 
 # Publish QA Evidence
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
-
 ## Authorization Gate
 
 Jira is an external write. Require explicit approval naming the target issue and publication intent.
@@ -21,6 +19,13 @@ approval must cover that exact payload and destination. When the current user re
 the target and supplies or explicitly approves the final payload, reuse that approval without a
 second readiness prompt; otherwise stop for approval after the preview.
 
+## Reference Loading
+
+Before preparing the preview, validating an existing comment, or making any Jira write, read
+`references/jira-publication-contract.md` completely. Preserve its exact bold labels, order,
+multiline steps, result syntax, inline-media-only field, and nine-check DONE gate. The compact local
+evidence block is not the Jira publication format.
+
 ## Preconditions
 
 - target is the associated User Story or Bug/Error;
@@ -31,16 +36,15 @@ second readiness prompt; otherwise stop for approval after the preview.
 
 ## Publication
 
-Read `references/jira-publication-contract.md`. Use Atlassian MCP to publish the
-previewed comment containing only the required four fields and inline-rendered
-media. Do not add runtime IDs, paths, captions, implementation notes, or test
-summaries to Jira.
+Apply the loaded Jira publication contract. Use an available Jira integration to publish the
+previewed comment containing only the required four fields and inline-rendered media. Do not add
+runtime IDs, paths, captions, implementation notes, or test summaries to Jira.
 
-After writing, re-read the issue with Atlassian MCP. When the MCP cannot prove
-inline visual rendering, record `MCP status: INSUFFICIENT`, name that limitation,
-and use the browser only for field order and inline-render verification. Mark
-local state `DONE` only after the required read-back. When a workflow already
-has explicit publication approval and a current assessment, continue without a
-separate readiness prompt.
+After writing, re-read the issue with the available Jira integration. When it cannot prove inline
+visual rendering, record `integration read-back: INSUFFICIENT`, name that limitation, and use an
+authenticated Jira UI only for field order and inline-render verification. Mark local state `DONE`
+only after every required check passes. When a workflow already has explicit publication approval
+for the exact payload/destination and a current assessment, continue without a separate readiness
+prompt.
 
 Never transition Jira status.

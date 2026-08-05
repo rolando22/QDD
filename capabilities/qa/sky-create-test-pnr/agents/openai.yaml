@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Create Test PNR"
+  short_description: "Crea un PNR sintético no productivo"
+  default_prompt: "Use $sky-create-test-pnr for this explicit non-production test reservation operation."
+policy:
+  allow_implicit_invocation: false

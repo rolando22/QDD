@@ -1,0 +1,11 @@
+sky-consult-knowledge-source
+sky-find-gitlab-repo
+sky-clone-gitlab-repo
+sky-explore-code
+sky-implement-change
+sky-write-code-tests
+sky-run-local-validation
+sky-review-code-change
+sky-commit-changes
+sky-push-branch
+sky-trace-contract

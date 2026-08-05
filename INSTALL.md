@@ -5,7 +5,7 @@ skills are copied into a flat runtime directory.
 
 ## Selection
 
-- With no selection, install the core set: all four workflows and their complete dependency closure.
+- With no selection, install the core set: all five workflows and their complete dependency closure.
 - To install one common use case, select one workflow and its dependencies.
 - For a bounded operation, select one or more capabilities and their dependencies.
 - Install a package under `optional/` only when it is explicitly selected.
@@ -16,6 +16,36 @@ Typical destinations:
 - Codex project runtime: `<workspace>/.agents/skills`
 - Claude: the workspace skills directory configured for Claude
 
+### Claude invocation hints
+
+`argument-hint` is Claude runtime metadata, not part of the portable skill
+frontmatter contract. A source package that needs a structured invocation
+declares one exact line under its invocation metadata:
+
+```markdown
+- Argument hint: `<exact hint>`
+```
+
+When installing that package for Claude, add
+`argument-hint: <exact hint>` to the copied `SKILL.md` frontmatter. Preserve the
+declared value literally and read it back after copying. Never infer a hint from
+examples, prose, filenames, or previous installations. When the declaration is
+absent, omit `argument-hint`.
+
+For Codex and other runtimes, do not inject Claude-only frontmatter. Keep the
+portable declaration in the skill body so required invocation syntax remains
+available to every runtime.
+
+### Codex skill metadata
+
+When a selected package contains `agents/openai.yaml`, copy it with the complete
+package. It is Codex runtime metadata and must preserve `interface.display_name`,
+`interface.short_description`, `interface.default_prompt`, and
+`policy.allow_implicit_invocation` literally. Do not derive those values from
+the skill prose, rename `$skill-name` in the prompt, or turn an explicit
+mutating capability into an implicit invocation. Claude and other runtimes
+ignore this Codex-only file.
+
 The destination is flat:
 
 ```text
@@ -23,11 +53,24 @@ The destination is flat:
 ├── sky-take-ticket/
 ├── sky-refine-ticket/
 ├── sky-explore-code/
+├── _qdd-docs/
+│   └── knowledge-source/
+│       └── SkyDocs/
 └── ...
 ```
 
 The source containers `workflows/`, `capabilities/`, and `optional/` are not
 copied to the runtime.
+
+The versioned architecture knowledge tree is the exception to skill-package
+flattening: copy `docs/knowledge-source/` to
+`<runtime>/_qdd-docs/knowledge-source/`. Skills resolve it through the relative
+path `../_qdd-docs/knowledge-source/SkyDocs`; no absolute or user-specific
+knowledge path is configured.
+
+Versioned team standards follow the same portable rule: copy `docs/standards/`
+to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
+`../_qdd-docs/standards/`; do not replace them with personal preferences.
 
 ## Configuration
 
@@ -52,24 +95,36 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
 1. Read SOURCE/INSTALL.md and the target workspace rules. Detect the current Git
    root, Codex or Claude, and its flat skills runtime. If there is more than one
    possible destination, stop and show the exact choices.
-2. If SELECTION is empty, select all four packages under SOURCE/workflows.
+2. If SELECTION is empty, select all five packages under SOURCE/workflows.
    Otherwise select only the supplied names. Locate each SKILL.md and resolve
    dependencies.txt recursively.
 3. Show one table with source, destination, and NEW / UPDATE / UNCHANGED status.
    Include:
+   SOURCE/docs/knowledge-source -> RUNTIME/_qdd-docs/knowledge-source
+   SOURCE/docs/standards -> RUNTIME/_qdd-docs/standards
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
 4. Request one approval for the exact NEW/UPDATE destinations.
-5. Copy each complete skill package to RUNTIME/<skill-name>. Preserve executable
-   permissions, keep the runtime flat, and preserve unrelated skills.
+5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
+   versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
+   versioned team standards to RUNTIME/_qdd-docs/standards. Preserve
+   executable permissions, keep skill packages flat, and preserve unrelated
+   skills and documentation. For a Claude destination, materialize only an
+   exact `argument-hint` declared by the package as specified above; never
+   infer one. Do not inject Claude-only frontmatter into Codex packages. For a
+   Codex destination, preserve any package `agents/openai.yaml` exactly and
+   read back its implicit-invocation policy.
 6. If a selected skill contains agent/*/AGENT.md and the runtime supports
    specialized agents, materialize that contract in the runtime-native format
    with the same name and read-only mode. Do not copy placeholder templates or
    force a model.
 7. Copy the approved configuration and preferences. Sensitive qdd.env values
    remain empty.
-8. Read back the copied destinations. Report installed, updated, unchanged,
+8. Read back the copied destinations, including the knowledge-tree document
+   count, every Claude `argument-hint` materialized from a package declaration,
+   and every Codex `agents/openai.yaml` implicit-invocation policy. Report
+   installed, updated, unchanged,
    materialized agents, agents skipped because the runtime lacks support,
    omitted optional packages, and unresolved dependencies.
 9. Use available MCPs and native connectors first. Use CLI/API only for missing
@@ -96,5 +151,4 @@ capability applies the same contract inline.
 ## Updates
 
 Repeat installation with the same selection. Show the diff before replacement
-and preserve unrelated packages. Design changes, benchmarks, and improvement
-promotion belong to the external maintenance workflow.
+and preserve unrelated packages.

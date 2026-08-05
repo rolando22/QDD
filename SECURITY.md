@@ -14,4 +14,4 @@ passenger data.
 - Logs and evidence redact tokens, cookies, API keys, PII, and `BinarySecurityToken`.
 - Capabilities with external mutations define their exact authority gate.
 - Prod remains read-only unless a separate explicit procedure applies. This library never authorizes deployment, payment, or production mutation.
-- Before promotion, the external maintenance workflow checks personal paths, secrets, and non-portable dependencies.
+- Release validation checks personal paths, secrets, and non-portable dependencies before promotion.

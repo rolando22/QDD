@@ -1,41 +1,75 @@
 ---
 name: sky-audit-gitlab-vulnerabilities
-description: 'Read and summarize current actionable GitLab vulnerability records for an exact Sky project. Use when SAST, dependency, container, or secret-detection findings are requested by state or severity. Do not use to scan local code, mutate findings or pipelines, modify dependencies, or claim absence when access or coverage is incomplete.'
+description: 'Read and summarize current actionable GitLab vulnerability records for one exact Sky project. Use for SAST, dependency, container, or secret-detection findings by state or severity. Never scan local code, mutate findings/pipelines/dependencies, or claim absence when access or scanner coverage is incomplete.'
+disable-model-invocation: false
+allowed-tools: Bash(glab *), Bash(jq *), Bash(column *)
 ---
 
-# Audit GitLab Vulnerabilities
+# sky-audit-gitlab-vulnerabilities - GitLab Security Vulnerabilities
 
-Write user-facing responses and generated artifacts in neutral Spanish unless the user requests another language. Keep code, commands, identifiers, and exact system values unchanged.
+## Invocation Metadata
 
-## Owner
+- Argument hint: `<project-id-or-path> [report-type] [severity] [output]`
 
-Own the read-only GitLab vulnerability ledger view. Local remediation and code
-review belong elsewhere.
+Read-only GitLab ledger capability. Resolve the exact project from an explicit path/ID or the
+current repository remote. Local remediation and source-code review belong to other capabilities.
 
-## Procedure
+## Behavior
 
-1. Resolve exact GitLab project from explicit path or current remote.
-2. Use a GitLab MCP when it exposes the complete vulnerability ledger and
-   pagination required by the request. When that API is unavailable, record the
-   missing capability and use `scripts/audit_vulnerabilities.py` for a
-   deterministic paginated query:
+Query every page of the requested vulnerability report. Default to actionable states `detected`
+and `confirmed`; preserve an explicit state filter. Include finding ID/title, severity, state,
+report type/scanner, file or dependency, detected version, and GitLab URL when returned.
 
-   ```bash
-   python3 scripts/audit_vulnerabilities.py \
-     --project <project-id-or-encoded-path> \
-     --report-type <type> \
-     --severity <severity>
-   ```
+Use a GitLab integration when it exposes the complete paginated ledger. Otherwise run the packaged
+deterministic adapter and record the missing integration capability.
 
-3. Query all pages of the requested report type and severity.
-4. Default to actionable states (`detected`, `confirmed`) while retaining the
-   user's explicit state filter.
-5. Return table, count, or clean JSON as requested. JSON output must contain JSON
-   only.
-6. Include finding identity, severity, state, scanner/report type, location or
-   dependency, detected version, and URL when available.
-7. State report timestamp, access limitations, disabled/missing scanners, and
-   whether pipeline-specific evidence was requested.
+## Invocation
 
-No findings is confirmed only when the query succeeded and the relevant scanner
-coverage is known. Never mutate vulnerability state or pipeline configuration.
+```bash
+python3 -B scripts/audit_vulnerabilities.py \
+  --project <project-id-or-encoded-path> \
+  --report-type <type> \
+  --severity <severity>
+```
+
+## Parameters
+
+### `report_type` (default: `sast`)
+
+`all`, `sast`, `dependency_scanning`, `container_scanning`, or `secret_detection`.
+
+### `severity` (default: `critical`)
+
+`all`, `critical`, `high`, `medium`, `low`, `info`, or `unknown`.
+
+### `output` (default: `table`)
+
+`table`, `count`, or `json`. The script emits the stable normalized JSON source; render table/count
+from that object. JSON mode must contain one JSON object and no surrounding prose.
+
+## Examples
+
+```text
+sky-audit-gitlab-vulnerabilities                         # critical actionable SAST findings, table
+sky-audit-gitlab-vulnerabilities sast critical          # critical SAST findings
+sky-audit-gitlab-vulnerabilities dependency_scanning all
+sky-audit-gitlab-vulnerabilities all all count
+sky-audit-gitlab-vulnerabilities sast high json
+```
+
+## When to use
+
+Use for current GitLab security findings, scanner breakdown, severity counts, or an auditable
+project vulnerability snapshot. Do not substitute this for a local security/code review.
+
+## Requirements
+
+- authenticated read access to the exact GitLab project;
+- successful pagination for the requested scope;
+- current scanner coverage evidence before calling an empty result a confirmed zero.
+
+## Technical notes
+
+Read `references/output-contract.md` completely before rendering. Preserve the selected mode,
+labels, fields, ordering, timestamps, coverage, and access limitations. The packaged script never
+mutates GitLab. Never change finding state, pipeline configuration, dependencies, or lockfiles.

@@ -1,0 +1,94 @@
+# Local microfrontend override recipes
+
+These recipes are concrete but parameterized. Resolve every value from current
+repository evidence; never substitute a memorized port, hostname, storage key,
+bundle name, or application identity.
+
+## Required values
+
+| Placeholder | Resolve from |
+| --- | --- |
+| `<APP_NAME>` | single-spa registration and import-map key |
+| `<DEV_COMMAND>` | target MFE `package.json` scripts |
+| `<DEV_ORIGIN>` | dev-server configuration or command output |
+| `<BUNDLE_PATH>` | bundler output/public path and network evidence |
+| `<OVERRIDE_MECHANISM>` | root-config source or documented UI/plugin |
+| `<OVERRIDE_KEY>` | exact root-config override contract |
+| `<SHELL_ORIGIN>` | browser address-bar/document origin after loading the root-config |
+| `<API_ORIGIN>` | backend URL used by the mounted MFE |
+
+Stop when any value required for the requested operation remains unresolved.
+
+## Recipe A — start and prove the local bundle
+
+1. Run `<DEV_COMMAND>` from the target MFE repository.
+2. Request `<DEV_ORIGIN><BUNDLE_PATH>` directly.
+3. Require an HTTP success, JavaScript content type when configured, and the
+   expected emitted filename. A dev-server landing page is not bundle proof.
+4. Inspect the browser response headers. The root-config origin must be allowed
+   by `Access-Control-Allow-Origin`, or the repository must intentionally allow
+   the exact development origins it documents.
+
+For a repository-owned dev-server change, configure CORS in that dev server,
+not in application runtime code. Prefer its existing configuration shape. Do
+not use wildcard origins when credentials are involved. Verify with an OPTIONS
+or bundle request from the actual root-config origin.
+
+### QA shell with a localhost bundle
+
+Loading an MFE bundle from `http://localhost:<port>` through an override in a
+remote QA root-config does not make the browser page origin `localhost`. The
+document remains on `<SHELL_ORIGIN>` (the QA shell), so API requests normally
+send that QA shell value in the HTTP `Origin` header. The bundle URL and the
+request origin are separate facts.
+
+Before changing backend CORS:
+
+1. record the address-bar/document origin and the local bundle URL separately;
+2. inspect the failing browser request's actual `Origin` header;
+3. compare it with the backend's current allowlist and credential policy;
+4. change only the owner that is actually rejecting the request.
+
+Do not add `localhost` to backend CORS merely because JavaScript was downloaded
+from localhost. Add a local origin only when the application itself is opened
+as a local document/root-config and network evidence shows that exact origin.
+
+## Recipe B — choose HMR or deterministic watch/reload
+
+1. Inspect whether the bundler and single-spa adapter support HMR for the
+   lifecycle entrypoint.
+2. If the repository already wires HMR, keep that path and prove that one
+   source edit updates the mounted application without duplicate lifecycle or
+   shared-runtime errors.
+3. Otherwise use the repository's watch/build command, wait for the emitted
+   bundle to change, then reload the browser. State this as watch + reload, not
+   HMR.
+4. When the bundle changes but the browser remains stale, inspect cache headers,
+   service workers, and the exact override before changing application code.
+
+## Recipe C — apply and remove the import-map override
+
+1. Record the current resolved URL for `<APP_NAME>`.
+2. Through `<OVERRIDE_MECHANISM>`, set only `<OVERRIDE_KEY>` to
+   `<DEV_ORIGIN><BUNDLE_PATH>`.
+3. Reload using the mechanism required by that root-config.
+4. Prove in browser network evidence that `<APP_NAME>` resolves to the local
+   URL and reaches `MOUNTED`; also verify the intended route renders.
+   Confirm separately that the package name, layout `<application name>`,
+   single-spa registration, and import-map key remain identical.
+5. At the end, remove only `<OVERRIDE_KEY>`, reload, and prove resolution has
+   returned to the recorded environment URL.
+
+Do not edit a deployed import map to create a local override. Do not clear all
+browser storage or all overrides when one exact entry can be removed.
+
+## Failure interpretation
+
+| Observation | Next boundary to verify |
+| --- | --- |
+| Direct bundle request fails | dev command, origin, output filename |
+| Browser blocks bundle | CORS and protocol/mixed-content policy |
+| Local URL is not requested | override key/mechanism and cache |
+| Bundle loads, status not mounted | lifecycle exports and runtime error |
+| Changes require reload | verify whether watch + reload is the actual contract |
+| Duplicate framework/runtime | externals and shared dependency source |

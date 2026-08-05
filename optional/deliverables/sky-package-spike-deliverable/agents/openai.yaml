@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Package Spike Deliverable"
+  short_description: "Empaqueta un spike Sky ya investigado"
+  default_prompt: "Use $sky-package-spike-deliverable to package this completed Sky research or spike."
+policy:
+  allow_implicit_invocation: false

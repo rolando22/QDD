@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Take Ticket"
+  short_description: "Implementa un ticket o plan Sky seleccionado"
+  default_prompt: "Use $sky-take-ticket to execute this explicit Sky ticket or implementation plan."
+policy:
+  allow_implicit_invocation: false
