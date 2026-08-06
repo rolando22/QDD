@@ -5,7 +5,8 @@
 > `microfrontend-layout.html` (o `web-apps-layout.html`) que declara qué microfrontend (MFE)
 > se monta en cada ruta.
 >
-> Fuente: layouts reales en `/Users/adrian/qurable/sky/<root>/src/`. Última extracción: 06-08-2026.
+> Fuente: layouts reales en `<root>/src/` dentro del workspace de repos de Sky.
+> Última extracción: 06-08-2026.
 
 ---
 
@@ -14,7 +15,7 @@
 - **Ruta** — el path tal cual lo declara el layout single-spa. Casi todos los portales cuelgan
   de un prefijo `/:language/:homeMarket` (ej. `/es/chile`, `/es/peru`).
 - **MFE** — el nombre del paquete registrado en single-spa (`@skyairline/...`, `@sky/...`, `@skyin/...`).
-- **Repo** — la carpeta en `/Users/adrian/qurable/sky` cuyo `package.json` declara ese nombre.
+- **Repo** — la carpeta del workspace de Sky cuyo `package.json` declara ese nombre.
   `—` significa que el MFE no está clonado localmente.
 - El paquete se resuelve en runtime por **importmap** (`src/index.ejs`), con una URL por variable
   de entorno del despliegue. Un mismo nombre de paquete puede resolver a builds distintos según

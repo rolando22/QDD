@@ -92,7 +92,7 @@ y `@sky/app-retail-header|footer`.
   cualquier landing.
 - El bloque `/profile` es el mismo patrón compartido con Initial Sale, MMB y CDA.
 - Muchas landings **no están clonadas localmente** (`—`): sus repos existen en GitLab pero no en
-  `/Users/adrian/qurable/sky`.
+  el workspace local.
 - El contenido de varias landings viene de ButterCMS (`util-butter-cms`, repo compartido).
 
 ## Landings que existen como repo pero no tienen ruta en este layout
