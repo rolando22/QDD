@@ -1,1 +1,2 @@
 sky-consult-knowledge-source
+sky-check-npm-registry-auth

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Run Mobile App"
+  short_description: "Ejecuta escenarios declarados en la app móvil"
+  default_prompt: "Use $sky-run-mobile-app to run these declared scenarios on the Sky mobile app."
+policy:
+  allow_implicit_invocation: false

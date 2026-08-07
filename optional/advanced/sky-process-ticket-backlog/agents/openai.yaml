@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Process Ticket Backlog"
+  short_description: "Procesa un backlog multi-ticket con sky-take-ticket"
+  default_prompt: "Use $sky-process-ticket-backlog to implement this multi-ticket backlog."
+policy:
+  allow_implicit_invocation: false

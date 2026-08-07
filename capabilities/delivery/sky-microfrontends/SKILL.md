@@ -31,7 +31,11 @@ current repository code and configuration remain authoritative.
    export before proposing a fix.
 5. For shared dependencies, prove compatible versions and the runtime source;
    do not infer singleton safety from package names alone. Preserve SystemJS
-   output and prove every external has an import-map provider.
+   output and prove every external has an import-map provider. To validate a
+   shared-library change end to end (for example the design system), apply the
+   shared-library recipe: an isolated component workshop does not prove
+   instance detection or import-map resolution, and registry auth readiness is
+   verified with `sky-check-npm-registry-auth`.
 6. For local development, use repository-native commands and its actual import-
    map override mechanism. Apply the parameterized CORS, HMR/watch, and import-
    map recipe only after resolving every placeholder from repository evidence.

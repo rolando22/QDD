@@ -296,6 +296,26 @@
       "mode": "exact",
       "path": "workflows/sky-verify-change",
       "contracts": ["references/verification-handoff.md"]
+    },
+    "sky-implement-mobile-change": {
+      "mode": "none",
+      "path": "capabilities/delivery/sky-implement-mobile-change",
+      "contracts": []
+    },
+    "sky-iterate-local-findings": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-iterate-local-findings",
+      "contracts": ["references/local-iteration-contract.md"]
+    },
+    "sky-run-mobile-app": {
+      "mode": "none",
+      "path": "capabilities/qa/sky-run-mobile-app",
+      "contracts": []
+    },
+    "sky-process-ticket-backlog": {
+      "mode": "exact",
+      "path": "optional/advanced/sky-process-ticket-backlog",
+      "contracts": ["references/backlog-run-contract.md"]
     }
   }
 }
