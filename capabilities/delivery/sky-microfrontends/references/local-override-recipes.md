@@ -102,6 +102,32 @@ Additional required values, resolved from current repository evidence:
 | `<BRIDGE_BUNDLE_URL>` | the bridge dev-server origin plus its emitted bundle path |
 | `<TESTING_VERSION>` | the library's current version plus a throwaway pre-release suffix |
 
+### Publication rule for this recipe (explicit exception)
+
+The general rule of this capability — never publish without explicit scope and
+authority — has one declared exception here: when the user requests end-to-end
+validation of a shared-library change, that request authorizes publishing the
+throwaway `<TESTING_VERSION>` pre-release, because the bridge consumes the
+library from `<LIBRARY_REGISTRY>` and a purely local substitution would not
+prove registry consumption. Do not remove or "optimize away" this publication:
+it is a necessary part of the validation, not an accident of the flow.
+
+The exception is bounded:
+
+- **What it authorizes**: exactly one pre-release publication of
+  `<LIBRARY_PACKAGE>` at `<TESTING_VERSION>`, using the library repository's
+  own publish script against `<LIBRARY_REGISTRY>` — script, registry, version,
+  and dist-tag all resolved from the current repository, never memorized.
+- **Read-back confirmation**: after publishing, list the package's versions on
+  `<LIBRARY_REGISTRY>` and confirm `<TESTING_VERSION>` is present before
+  claiming the publish succeeded.
+- **Restoration**: at the end, revert the library's testing version bump and
+  the bridge's dependency/lockfile changes that pointed at
+  `<TESTING_VERSION>`, unless the real release version is being prepared.
+- **Still out of scope**: a stable/clean-semver release, moving the `latest`
+  dist-tag, publishing any other package, or any publication beyond the one
+  pre-release this validation requires.
+
 1. In the library repository, set `<TESTING_VERSION>` as a pre-release tag
    (for example `X.Y.Z-<context>-v1`). Never publish a clean semver for a
    test: it occupies the real version on the registry.

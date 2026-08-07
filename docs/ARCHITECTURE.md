@@ -111,6 +111,7 @@ Packaged agents:
 - `contract_trace_auditor`: challenges a completed contract trace
 - `qa_evidence_auditor`: decides whether promotion evidence is sufficient
 - `release_evidence_auditor`: challenges a fresh release-verification bundle
+- `mobile_evidence_auditor`: challenges a completed mobile run's evidence
 
 Invoke agents manually or through a declared assurance gate. They do not select
 themselves or repeat primary discovery. Owner capabilities work without

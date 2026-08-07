@@ -33,7 +33,9 @@ Never collapse `FAILED` into `BLOCKED` or promote either to a success state.
 Write these under `.sky-ai/artifacts/backlog/<run-id>/` using the ticket key
 in the filename. Create each note only when its trigger occurs.
 
-`alcance-<TICKET>.md` — every scope interpretation made without the user:
+`alcance-<TICKET>.md` — every scope interpretation made without the user
+(only non-material interpretations by default; material ones require
+`--autonomous`):
 
 ```markdown
 # Alcance interpretado — <TICKET>
@@ -51,7 +53,8 @@ in the filename. Create each note only when its trigger occurs.
 - Pregunta: <the exact question>
 - Opciones: <option A / option B ...>
 - Recomendación: <recommended option and why>
-- Default aplicado: <what the run did meanwhile>
+- Default aplicado: <the reversible default applied — only under `--autonomous`
+  — or `Ninguno; ticket BLOCKED pendiente de respuesta`>
 ```
 
 `verificacion-<TICKET>.md` — result of a `verify-only` ticket:
@@ -61,7 +64,7 @@ in the filename. Create each note only when its trigger occurs.
 
 | Criterio | Estado | Evidencia |
 | --- | --- | --- |
-| <criterion> | Cumplido | No cumplido | Parcial | <file:line or observed behavior> |
+| <criterion> | Cumplido / No cumplido / Parcial | <file:line or observed behavior> |
 ```
 
 Store each ticket's unmodified `sky-take-ticket` terminal report as
@@ -80,7 +83,7 @@ Close every run — including `BATCH_PARTIAL` and `BLOCKED` — with exactly:
 
 | Ticket | Repositorio | Rama | Estado terminal | Validación |
 | --- | --- | --- | --- | --- |
-| `<TICKET>` | `<repo>` | `<feature/ticket-...>` | MR_READY | VERIFIED | FAILED | BLOCKED | <exact validation result | No aplica> |
+| `<TICKET>` | `<repo>` | `<feature/ticket-...>` | MR_READY / VERIFIED / FAILED / BLOCKED | <exact validation result / No aplica> |
 
 ## Estados por ticket
 

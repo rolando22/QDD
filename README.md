@@ -180,8 +180,8 @@ sessions come from the runtime. See
 
 ## Agents
 
-`contract_trace_auditor`, `qa_evidence_auditor`, and
-`release_evidence_auditor` are packaged inside their owner capabilities. Invoke
+`contract_trace_auditor`, `qa_evidence_auditor`, `release_evidence_auditor`,
+and `mobile_evidence_auditor` are packaged inside their owner capabilities. Invoke
 them manually or through declared high-risk assurance gates. Capabilities also
 work without multi-agent support. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

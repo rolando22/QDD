@@ -26,6 +26,14 @@ installs simulators, emulators, SDKs, or packages.
 - Drive scenarios only through the mobile MCP and the recipes in
   `references/`. Distinguish app behavior from tooling artifacts and record
   them separately.
+- Classify every declared step before executing it: navigation and observation
+  are safe; a step that produces an external effect — a payment, a
+  cancellation, creating or modifying a reservation, consuming a shared
+  fixture — is a sensitive effect. Execute a sensitive effect only when the
+  declared scenario contains exact authorization for that effect. Without it,
+  mark that case `BLOCKED` (reached but unauthorized) or `NOT_RUN` and
+  continue with the safe scenarios; never block the whole run for one
+  unauthorized effect.
 - Report execution state per case using exactly `PASS | FAIL | BLOCKED |
   NOT_RUN`. Execution state is not an evidence verdict; this capability never
   declares evidence `PROVES`, ready, or certified.
@@ -68,7 +76,13 @@ placeholder from current repository evidence before running a command.
    install and confirm success; launch and confirm the app is actually
    foregrounded on the target (screenshot or app-state check). A failed hop
    marks dependent cases `BLOCKED` with the failing boundary.
-4. **Drive the declared scenarios.** Execute each declared scenario through
+4. **Classify sensitive effects, then drive the declared scenarios.** Before
+   executing, split each scenario's steps into navigation/observation versus
+   sensitive effects (payments, cancellations, reservation creation or
+   modification, shared-fixture consumption). Confirm exact authorization for
+   each sensitive effect; an unauthorized one leaves its case `BLOCKED` or
+   `NOT_RUN` with the reason, while the safe scenarios still run. Execute each
+   authorized scenario through
    the mobile MCP following `references/mobile-mcp-recipes.md`. Take a
    screenshot at every assertion point. Capture console output through the
    documented inspector attachment when a scenario needs runtime logs. Never

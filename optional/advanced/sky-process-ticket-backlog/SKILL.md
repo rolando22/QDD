@@ -22,11 +22,19 @@ by `sky-take-ticket` and the capabilities it composes.
   Git effects in each repository are exactly those `sky-take-ticket` authorizes
   for that ticket; no merge, deploy, release, or unapproved Jira/Confluence
   write is ever added at the batch level.
-- Run autonomously. Never pause mid-ticket for a question: record the scope
-  interpretation, the open question with options and a recommendation, or the
-  verify-only finding as a per-ticket note under
-  `.sky-ai/artifacts/backlog/<run-id>/`, apply the safest reversible default,
-  and continue.
+- Resolve doubts with evidence first — the ticket, the code, configuration,
+  history, and consumers. If the evidence does not determine the answer and
+  choosing an option changes scope, behavior, a contract, or an observable
+  effect, ask before modifying: that is the default for this shared package.
+  Never invent a default for a material decision unless the user explicitly
+  opted into autonomous mode.
+- A material open question does not stop the whole batch: record it as a
+  `pregunta` note under `.sky-ai/artifacts/backlog/<run-id>/`, leave that
+  ticket `BLOCKED` (pending the answer), and continue with the independent
+  tickets.
+- With `--autonomous` (explicit user opt-in), the run may apply the safest
+  reversible default instead of pausing, recording every applied default in
+  the per-ticket notes and the consolidated report.
 - A per-ticket failure does not abort the batch. Record that ticket as
   `FAILED` or `BLOCKED` with its evidence and continue with the remaining
   tickets.
@@ -37,7 +45,7 @@ by `sky-take-ticket` and the capabilities it composes.
 
 ## Invocation
 
-- Argument hint: `<backlog-path-or-ticket-list> [--dry-run] [--resume] [--solo KEY,...]`
+- Argument hint: `<backlog-path-or-ticket-list> [--dry-run] [--resume] [--solo KEY,...] [--autonomous]`
 
 The input is a backlog folder or file containing several ticket specs,
 possibly with reference images, or an explicit list of Jira keys.
@@ -48,6 +56,10 @@ possibly with reference images, or an explicit list of Jira keys.
   and dispatches only tickets without a demonstrated terminal state.
 - `--solo KEY,...` restricts the run to the listed ticket keys, keeping the
   sequencing rules among them.
+- `--autonomous` is the explicit opt-in for autonomous mode: instead of
+  leaving a materially ambiguous ticket pending, the run may apply the safest
+  reversible default and record it. Without this flag, material decisions are
+  asked, never defaulted.
 
 ## Reference Loading
 
@@ -78,8 +90,10 @@ possibly with reference images, or an explicit list of Jira keys.
    branches never stack; independent tickets run in parallel.
 4. With `--dry-run`, return the planned batch here and stop.
 5. Dispatch each ticket through one `sky-take-ticket` invocation in the
-   planned order, in autonomous mode. Record `alcance`, `pregunta`, and
-   `verificacion` notes per the run contract instead of pausing. Record each
+   planned order. Resolve each doubt from evidence first; when evidence does
+   not determine a material decision, ask (default) or — only with
+   `--autonomous` — apply the safest reversible default. Record `alcance`,
+   `pregunta`, and `verificacion` notes per the run contract, and record each
    ticket's terminal state (`MR_READY`, `VERIFIED`, `FAILED`, `BLOCKED`) and
    validation result.
 6. After all tickets finish, verify isolation: each ticket branch contains

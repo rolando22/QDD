@@ -38,7 +38,7 @@ class BacklogSkillContractTests(unittest.TestCase):
 
         self.assertIn(
             "- Argument hint: `<backlog-path-or-ticket-list> "
-            "[--dry-run] [--resume] [--solo KEY,...]`",
+            "[--dry-run] [--resume] [--solo KEY,...] [--autonomous]`",
             content,
         )
 
@@ -123,6 +123,43 @@ class BacklogSkillContractTests(unittest.TestCase):
             "sky-consult-knowledge-source",
         ):
             self.assertIn(marker, rules.replace("\n   ", " "))
+
+    def test_contract_table_rows_match_their_header_column_count(self) -> None:
+        contract = RUN_CONTRACT.read_text(encoding="utf-8")
+
+        lines = contract.splitlines()
+        tables: list[list[str]] = []
+        current: list[str] = []
+        for line in lines:
+            if line.lstrip().startswith("|"):
+                current.append(line.strip())
+            elif current:
+                tables.append(current)
+                current = []
+        if current:
+            tables.append(current)
+
+        self.assertTrue(tables, "the run contract must contain markdown tables")
+        for table in tables:
+            header_columns = table[0].count("|")
+            for row in table[1:]:
+                self.assertEqual(
+                    row.count("|"),
+                    header_columns,
+                    f"row has a different column count than its header: {row}",
+                )
+
+    def test_material_decisions_ask_by_default_with_autonomous_opt_in(self) -> None:
+        skill = SKILL.read_text(encoding="utf-8")
+        contract = RUN_CONTRACT.read_text(encoding="utf-8")
+
+        self.assertNotIn("Never pause mid-ticket", skill)
+        self.assertIn("ask before modifying", skill)
+        self.assertIn("`--autonomous`", skill)
+        self.assertIn("explicit", skill)
+        # An ambiguous ticket stays pending without stopping the batch.
+        self.assertIn("does not stop the whole batch", skill)
+        self.assertIn("--autonomous", contract)
 
     def test_openai_yaml_disallows_implicit_invocation(self) -> None:
         content = OPENAI_YAML.read_text(encoding="utf-8")

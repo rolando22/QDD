@@ -77,6 +77,16 @@ class MobileRunContractTests(unittest.TestCase):
         ):
             self.assertIn(section, agent)
 
+    def test_sensitive_effects_are_classified_and_gated(self) -> None:
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+
+        self.assertIn("sensitive effect", skill)
+        for effect in ("payment", "cancellation", "reservation", "fixture"):
+            self.assertIn(effect, skill)
+        self.assertIn("exact authorization", skill)
+        # An unauthorized effect blocks only its own case, not the safe scenarios.
+        self.assertIn("never block the whole run", skill)
+
     def test_boundaries_route_to_owning_capabilities(self) -> None:
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         for owner in ("sky-assess-qa-evidence", "sky-publish-qa-evidence"):

@@ -90,6 +90,23 @@ class IterationContractTests(unittest.TestCase):
             self.assertIn(state, skill)
             self.assertIn(state, contract)
 
+    def test_rebase_ritual_never_forces_the_local_base_branch(self) -> None:
+        content = RITUAL.read_text(encoding="utf-8")
+
+        # No executable step may move the local base pointer.
+        bash_blocks = re.findall(r"```bash\n(.*?)```", content, flags=re.DOTALL)
+        self.assertTrue(bash_blocks, "the ritual must keep its bash steps")
+        for block in bash_blocks:
+            self.assertNotIn("branch -f", block)
+            self.assertNotIn("branch --force", block)
+            self.assertNotIn("reset", block)
+            self.assertNotIn("push", block)
+
+        # The rebase target is the fetched remote ref, not the local branch.
+        self.assertIn("git fetch origin <DEFAULT_BRANCH>", content)
+        self.assertIn("Rebase `<TICKET_BRANCH>` onto `origin/<DEFAULT_BRANCH>`", content)
+        self.assertIn("never move the", content)
+
     def test_skill_contains_no_personal_absolute_path(self) -> None:
         # Pattern is concatenated so this file never contains the literal
         # forbidden path prefixes the repository-wide scanner rejects.

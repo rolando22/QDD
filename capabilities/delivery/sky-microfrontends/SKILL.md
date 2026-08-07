@@ -35,7 +35,13 @@ current repository code and configuration remain authoritative.
    shared-library change end to end (for example the design system), apply the
    shared-library recipe: an isolated component workshop does not prove
    instance detection or import-map resolution, and registry auth readiness is
-   verified with `sky-check-npm-registry-auth`.
+   verified with `sky-check-npm-registry-auth`. That recipe carries an explicit
+   publication exception: an end-to-end validation request authorizes
+   publishing the library's throwaway pre-release version, because the bridge
+   consumes the library from the registry and a local-only substitution would
+   not prove registry consumption. Its script, registry, version, and tag are
+   resolved from the current repository, the publish is confirmed by read-back,
+   and the testing changes are reverted afterward.
 6. For local development, use repository-native commands and its actual import-
    map override mechanism. Apply the parameterized CORS, HMR/watch, and import-
    map recipe only after resolving every placeholder from repository evidence.
@@ -53,4 +59,7 @@ current repository code and configuration remain authoritative.
 - Do not treat a successful bundle build as proof that root-config routing and
   runtime loading work.
 - Do not modify remote import maps, deploy, or publish without explicit scope
-  and authority.
+  and authority. The single declared exception is the shared-library recipe's
+  throwaway pre-release publication, which an end-to-end validation request
+  itself authorizes; anything beyond that one pre-release (a stable release,
+  another package, a `latest` tag move) remains out of scope.
