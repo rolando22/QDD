@@ -59,8 +59,8 @@ contract risk, a real handoff, or an explicit request.
 ### QA
 
 `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence`,
-`sky-publish-qa-evidence`, `sky-verify-deployment`, and
-`sky-create-test-pnr`.
+`sky-publish-qa-evidence`, `sky-verify-deployment`,
+`sky-create-test-pnr`, and `sky-mutation-test`.
 
 ### Runtime
 
@@ -77,7 +77,7 @@ contract risk, a real handoff, or an explicit request.
 
 ### Assurance and documentation
 
-`sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
+`sky-audit-day`, `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
 `sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-jira-report`, and
 `sky-write-postmortem`.

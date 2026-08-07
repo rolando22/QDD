@@ -139,6 +139,7 @@ Confluence sin aprobación.
 | `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario; no ejecuta el caso ni publica la evidencia. |
 | `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Solo posee la escritura aprobada y su read-back; no cambia el veredicto. |
 | `sky-create-test-pnr` | Crear una reserva sintética controlada en QA o Stage, sin pago y en un host permitido. | Requiere autorización para esa mutación no-PROD; devuelve el fixture al flujo de verificación. |
+| `sky-mutation-test` | Medir la calidad real de los tests de un microservicio Sky con mutation testing (StrykerJS) instalado y restaurado de forma efímera. | Es de solo lectura sobre el resultado final; nunca deja rastro de Stryker en git ni en el árbol commiteado. |
 
 Unit, component, HTTP/contract, browser, async, persistence y runtime son
 estrategias que `sky-plan-tests` selecciona y `sky-run-tests` ejecuta; no son
@@ -176,6 +177,7 @@ responsabilidad.
 
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
+| `sky-audit-day` | Ejecutar una doble pasada ciega (dos jueces independientes) sobre el diff de una feature, fix o hotfix con criterios del stack real de Sky. | Reemplaza a `judgment-day` para trabajo Sky; la corrección queda acotada a hallazgos confirmados por ambos jueces. |
 | `sky-audit-tech-debt` | Auditar deuda técnica local con evidencia y prioridad explícita. | Es de solo lectura; no implementa las mejoras. |
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |

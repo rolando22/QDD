@@ -6,6 +6,11 @@
       "path": "capabilities/assurance/sky-audit-gitlab-vulnerabilities",
       "contracts": ["references/output-contract.md"]
     },
+    "sky-audit-day": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-audit-day",
+      "contracts": ["references/prompts-and-formats.md"]
+    },
     "sky-audit-tech-debt": {
       "mode": "exact",
       "path": "capabilities/assurance/sky-audit-tech-debt",
@@ -135,6 +140,11 @@
       "mode": "exact",
       "path": "capabilities/qa/sky-create-test-pnr",
       "contracts": ["references/result-contract.md"]
+    },
+    "sky-mutation-test": {
+      "mode": "exact",
+      "path": "capabilities/qa/sky-mutation-test",
+      "contracts": ["templates/mutation-report.md"]
     },
     "sky-plan-tests": {
       "mode": "exact",

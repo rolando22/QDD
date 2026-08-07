@@ -76,7 +76,7 @@ class FormatContractRegistryTests(unittest.TestCase):
                 none_count += 1
                 self.assertEqual(entry["contracts"], [], f"{name}: none mode has contracts")
 
-        self.assertEqual(exact_count, 46)
+        self.assertEqual(exact_count, 48)
         self.assertEqual(none_count, 9)
 
     def test_catalog_names_every_registered_public_package(self) -> None:
