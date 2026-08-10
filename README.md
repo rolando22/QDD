@@ -60,7 +60,7 @@ contract risk, a real handoff, or an explicit request.
 
 `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence`,
 `sky-publish-qa-evidence`, `sky-verify-deployment`,
-`sky-create-test-pnr`, and `sky-mutation-test`.
+and `sky-create-test-pnr`.
 
 ### Runtime
 
@@ -77,7 +77,7 @@ contract risk, a real handoff, or an explicit request.
 
 ### Assurance and documentation
 
-`sky-audit-day`, `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
+`sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
 `sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-jira-report`, and
 `sky-write-postmortem`.
@@ -185,6 +185,8 @@ work without multi-agent support. See
 
 ## Optional packages
 
+- `sky-audit-day` under `optional/qa/`: blind double-pass review over a Sky feature/fix/hotfix diff.
+- `sky-mutation-test` under `optional/qa/`: ephemeral StrykerJS mutation testing for a Sky microservice.
 - `sky-rebuild-tag-chain` under `optional/advanced/`: explicit exceptional tag-chain reconstruction.
 - `sky-create-html-explainer` under `optional/html/`: local self-contained HTML only; no publication or video.
 - `sky-package-spike-deliverable` under `optional/deliverables/`: packaged spike handoff.

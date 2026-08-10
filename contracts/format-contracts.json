@@ -8,7 +8,7 @@
     },
     "sky-audit-day": {
       "mode": "exact",
-      "path": "capabilities/assurance/sky-audit-day",
+      "path": "optional/qa/sky-audit-day",
       "contracts": ["references/prompts-and-formats.md"]
     },
     "sky-audit-tech-debt": {
@@ -143,7 +143,7 @@
     },
     "sky-mutation-test": {
       "mode": "exact",
-      "path": "capabilities/qa/sky-mutation-test",
+      "path": "optional/qa/sky-mutation-test",
       "contracts": ["templates/mutation-report.md"]
     },
     "sky-plan-tests": {
