@@ -36,6 +36,11 @@ Read `templates/mutation-report.md` completely before generating the final
 report. Its heading order, stats table, and conditional sections are an
 exact output contract — do not maintain a second inline template.
 
+Use the bundled scripts under `scripts/` for every deterministic operation
+(context validation, suite gate, SUT resolution, config generation, the
+install/run/restore cycle, and report stats). Do not reimplement their logic
+inline — read a script before running it if its behavior is unclear.
+
 ---
 
 ## Ephemeral mode — temporary state and future approval
@@ -64,15 +69,14 @@ the ephemeral flow**.
 
 ## Step 1 — Detect repo and validate context
 
-Run from the MS root: `ls package.json src/ 2>/dev/null`
+```bash
+scripts/detect-context.sh
+```
 
-**Abort signals:**
-
-| Signal | Action |
-|---|---|
-| `package.json` contains `"vue"` or `"single-spa"` | Abort: "Este es un microfrontend. sky-mutation-test aplica solo a microservicios backend con specs Jest." |
-| No specs under `src/` | Abort: "No se encontraron specs en src/." |
-| No `package.json` in cwd | Abort: "Ejecutar desde la raíz del microservicio." |
+Run from the MS root. It exits non-zero and prints the exact reason on
+stderr if: the repo is a microfrontend (`"vue"`/`"single-spa"` in
+`package.json`), there are no specs under `src/`, `package.json` is missing,
+or `node_modules` is not gitignored. On `CONTEXT_OK`, continue.
 
 **Ticket for output paths:** always ask the dev:
 > "¿Dónde querés guardar los reportes? Ingresá el ticket (ej: VC-1234) o escribí `none` para usar la fecha de hoy."
@@ -82,102 +86,31 @@ Run from the MS root: `ls package.json src/ 2>/dev/null`
 If the dev already passed `--ticket <TICKET>` as an argument, use it
 directly without asking.
 
-**Verify `node_modules` is gitignored** (if not, warn and stop):
-`git check-ignore -q node_modules && echo "OK" || echo "ADVERTENCIA: node_modules NO está en .gitignore"`
-
 ---
 
 ## Step 2 — Verify a green suite (gate before installing)
 
 Stryker runs a full test pass before mutating; failing tests → it aborts
-with a cryptic error. Detect the config: `ls src/test/jest.config.ts 2>/dev/null && echo "CONFIG_FILE" || echo "INLINE"`
+with a cryptic error.
 
 ```bash
-# Separate config:
-npx jest --config=./src/test/jest.config.ts --runInBand --silent --passWithNoTests 2>&1 | tail -5
-# Inline config:
-npx jest --runInBand --silent --passWithNoTests 2>&1 | tail -5
-# --spec mode (scoped to the spec):
-npx jest <path-to-spec> --runInBand --silent 2>&1 | tail -5
+scripts/verify-suite.sh [--jest-config <path>] [--spec <path-to-spec>]
 ```
 
-If the scoped run fails on `globalSetup` (not the spec itself), warn and run
-the full suite as a fallback.
+It auto-detects `src/test/jest.config.ts` when `--jest-config` is omitted,
+runs the scoped `--spec` or the full suite, and falls back to a full-suite
+run if the scoped run fails on `globalSetup` rather than on the spec itself.
 
 | Signal | Action |
 |---|---|
-| Tests pass (exit 0) | Continue to Step 3 |
-| Tests fail | Abort: "Suite roja — N tests fallando. Corregir antes de correr mutation testing." |
-| No tests found | Abort: "No se encontraron specs." |
+| `SUITE_GREEN` (exit 0) | Continue to Step 3 |
+| Non-zero exit | Abort: "Suite roja — corregir antes de correr mutation testing." |
 
 ---
 
-## Step 3 — Back up `package.json` and `package-lock.json`
+## Step 3 — Resolve specs and SUTs
 
-**The repo is dirty when this runs** — the dev has uncommitted work. This is
-the reason for the textual backup strategy: `git checkout` on `package.json`
-or `package-lock.json` would destroy dependencies the dev may have added as
-part of their ticket.
-
-**Never use `git checkout -- package.json` or `git checkout -- package-lock.json` to restore. Always restore from the textual backup.**
-
-```bash
-STRYKER_BACKUP_DIR="/tmp/sky-stryker-backup-$$"
-mkdir -p "$STRYKER_BACKUP_DIR"
-cp package.json "$STRYKER_BACKUP_DIR/package.json.bak"
-cp package-lock.json "$STRYKER_BACKUP_DIR/package-lock.json.bak" 2>/dev/null || true
-git status --porcelain > "$STRYKER_BACKUP_DIR/git-status-before.txt"
-echo "Backup guardado en: $STRYKER_BACKUP_DIR"
-cat "$STRYKER_BACKUP_DIR/git-status-before.txt"
-```
-
-Note `$STRYKER_BACKUP_DIR` — it is reused in Steps 8 and 9.
-
----
-
-## Step 4 — Install Stryker
-
-**Verify Jest compatibility before installing:**
-
-```bash
-node -e "const p = require('./package.json'); const v = p.devDependencies?.jest || p.dependencies?.jest; console.log('jest:', v)"
-```
-
-| Jest version | Compatibility |
-|---|---|
-| `^29.x` | ✅ Compatible |
-| `^28.x` | ✅ Compatible |
-| `^27.x` | ⚠️ Verify `@stryker-mutator/jest-runner` ≥ 7.x |
-| `^26.x` or lower | ⚠️ May require an older runner version. Proceed with caution. |
-
-**Install Stryker** (the agent runs this directly — `node_modules/` is
-gitignored and the install is reverted in Step 8):
-
-```bash
-npm install --save-dev \
-  @stryker-mutator/core \
-  @stryker-mutator/jest-runner \
-  @stryker-mutator/typescript-checker
-```
-
-If the install fails with 401/403: invoke `sky-check-npm-registry-auth` to
-renew the registry token and retry.
-
-**Register an exit trap** to guarantee restoration on Ctrl-C or crash:
-
-```bash
-trap 'echo "Restaurando backup..."; \
-  cp "$STRYKER_BACKUP_DIR/package.json.bak" package.json; \
-  cp "$STRYKER_BACKUP_DIR/package-lock.json.bak" package-lock.json 2>/dev/null || true; \
-  rm -f stryker.config.json; \
-  echo "Restauración completada."' EXIT
-```
-
----
-
-## Step 5 — Resolve specs and SUTs
-
-*Applies only to `--ticket` and `--spec` modes. In `--full`, skip to Step 6.*
+*Applies only to `--ticket` and `--spec` modes. In `--full`, skip to Step 4.*
 
 **`--ticket` mode — get the list of changed specs:**
 
@@ -191,27 +124,14 @@ still nothing, report it and offer to switch to `--full`.
 
 **`--spec` mode:** the list is the path passed as the argument.
 
-### SUT resolution fallback chain for each spec
-
-**Fallback 1 — Sibling:** `SUT=$(echo "$spec_path" | sed 's/\.spec\.ts$/.ts/') && [ -f "$SUT" ] && echo "RESOLVED: $SUT" || echo "FALLBACK_1_MISS"`
-
-**Fallback 2 — Spec under `__tests__/`:**
-
 ```bash
-SUT="$(dirname "$spec_path")/../$(basename "$spec_path" .spec.ts).ts"
-[ -f "$SUT" ] && echo "RESOLVED: $SUT" || echo "FALLBACK_2_MISS"
+scripts/resolve-specs.sh <spec-path> [<spec-path> ...]
 ```
 
-**Fallback 3 — Parse the spec's imports** (resolve the relative path; if it
-points to `index.ts`, find the real symbol):
-
-```bash
-grep -E "^import .+ from ['\"](\./|\.\./)(?!.*mock|.*helper|.*fixture)" "$spec_path" | head -3
-grep -r "export" "$(dirname "$spec_path")/../index.ts" 2>/dev/null | head -5
-```
-
-**Fallback 4 — UNRESOLVED:** record it in the report's `UNRESOLVED` section.
-Do not abort — continue with the remaining specs.
+Prints one tab-separated line per spec — `RESOLVED|UNRESOLVED`, spec path,
+SUT path (or `-`), fallback used — walking sibling → `__tests__/` → import
+parsing → unresolved. `UNRESOLVED` does not abort the run; record it in the
+report's `UNRESOLVED` section and continue with the remaining specs.
 
 > **Key resolver property:** Stryker mutates at source-file (SUT) granularity.
 > Mutating a changed spec's SUT makes Stryker run ALL of that spec's tests
@@ -222,158 +142,96 @@ Do not abort — continue with the remaining specs.
 
 ---
 
-## Step 6 — Generate `stryker.config.json`
-
-Read the jest config (if the repo uses `src/test/jest.config.ts`, use that
-file; otherwise read the `jest` block from `package.json`):
+## Step 4 — Generate `stryker.config.json`
 
 ```bash
-node -e "
-const p = require('./package.json');
-const j = p.jest || {};
-console.log(JSON.stringify({
-  rootDir: j.rootDir, testRegex: j.testRegex, transform: j.transform,
-  moduleNameMapper: j.moduleNameMapper, testEnvironment: j.testEnvironment
-}, null, 2));
-"
-# If it uses jest.config.ts:
-node -e "
-try {
-  const config = require('./src/test/jest.config.ts');
-  console.log(JSON.stringify(config.default || config, null, 2));
-} catch(e) { console.error('Fallback a package.json:', e.message); }
-"
+node scripts/generate-stryker-config.js --ticket <TICKET> \
+  --mutate <SUT_1> --mutate <SUT_2> \
+  [--jest-config src/test/jest.config.ts]
+# --full mode:
+node scripts/generate-stryker-config.js --ticket <TICKET> --full [--incremental [--force]]
 ```
 
-`stryker.config.json` is written at the **MS root** (not `/tmp/`): Stryker
-resolves the `mutate`, `jest.config`, and `reporters` paths relative to the
-config's directory — an external config with paths relative to the repo
-produces resolution errors. **The file lives temporarily in the repo during
-execution and is always removed in Step 8.**
+Writes `stryker.config.json` at the **MS root** (not `/tmp/`) — Stryker
+resolves `mutate`, `jest.config`, and `reporters` paths relative to the
+config's directory, so an external config with repo-relative paths would
+fail resolution. The file lives in the repo only during execution; Step 5
+always removes it.
 
-**Template — fill in with the values read from `package.json`:**
-
-```json
-{
-  "testRunner": "jest",
-  "checkers": ["typescript"],
-  "cleanTempDir": "always",
-  "reporters": ["html", "json", "clear-text", "progress"],
-  "jest": {
-    "configFile": "<JEST_CONFIG_PATH_IF_EXISTS_OR_OMIT>",
-    "projectType": "custom",
-    "config": {
-      "rootDir": "<rootDir_from_package_json>",
-      "testRegex": "<testRegex_from_package_json>",
-      "testEnvironment": "<testEnvironment_from_package_json>",
-      "transform": { "^.+\\.(t|j)s$": "ts-jest" },
-      "moduleNameMapper": { "<key>": "<value>", "...": "..." }
-    }
-  },
-  "tsconfigFile": "tsconfig.json",
-  "mutate": ["<SUT_1>", "<SUT_2>"],
-  "htmlReporter": { "fileName": ".sky-qa/<TICKET>/mutation-report.html" },
-  "jsonReporter": { "fileName": ".sky-qa/<TICKET>/mutation-report.json" },
-  "incrementalFile": ".sky-qa/<TICKET>/stryker-incremental.json"
-}
-```
-
-**Construction rules:**
-- `mutate`: `--ticket`/`--spec` → SUTs from Step 5. `--full` → omit (Stryker
-  mutates everything with coverage).
-- `moduleNameMapper`: copy from `package.json`; if absent (PayPlus/Layout B
-  repos), omit.
-- `rootDir`: from `package.json`; if not present, omit.
-- `configFile` under `jest`: include if the repo uses
-  `src/test/jest.config.ts`; omit for inline config.
-- `checkers: ["typescript"]`: always include — filters mutants that don't
-  compile, avoiding false "survived" results from type errors.
-- **Do not include `thresholds.break`**: we always want to see the results,
-  never cut the run short for a low score.
-- `--full` with `--incremental`: add `"incremental": true`. To rebuild the
-  baseline from scratch, tell the dev to delete the `incrementalFile` or add
-  `"force": true`.
+It reads `rootDir`/`testRegex`/`testEnvironment`/`moduleNameMapper` from
+`package.json`'s `jest` block (or the given `--jest-config`, falling back to
+`package.json` if that file can't be `require`d), always sets
+`checkers: ["typescript"]` (filters mutants that don't compile, avoiding
+false "survived" results from type errors), and never sets
+`thresholds.break` — we always want to see the full results, never cut the
+run short for a low score. `--full` omits `mutate` (Stryker mutates
+everything with coverage); `moduleNameMapper`/`rootDir` are omitted when
+`package.json` doesn't declare them (PayPlus/Layout B repos).
 
 ---
 
-## Step 7 — Run Stryker
+## Step 5 — Install, run, and restore
+
+**Verify Jest compatibility** against the version the script prints before
+confirming:
+
+| Jest version | Compatibility |
+|---|---|
+| `^29.x` | ✅ Compatible |
+| `^28.x` | ✅ Compatible |
+| `^27.x` | ⚠️ Verify `@stryker-mutator/jest-runner` ≥ 7.x |
+| `^26.x` or lower | ⚠️ May require an older runner version. Proceed with caution. |
 
 Present the command, wait for confirmation ("listo", "sí", "ejecutar"), then
 run it:
 
 ```bash
-mkdir -p ".sky-qa/${TICKET}"
-# --ticket / --spec mode:
-npx stryker run 2>&1 | tee ".sky-qa/${TICKET}/stryker-stdout.log"
-# --full mode:
-npx stryker run --incremental 2>&1 | tee ".sky-qa/${TICKET}/stryker-stdout.log"
+scripts/run-mutation-test.sh --ticket <TICKET> [--incremental] [--prune]
 ```
 
-Stryker shows a progress bar. Do not interrupt it. On large repos it can
-take >10 minutes.
+This single script owns the whole risky window as one atomic operation —
+`node_modules/` is gitignored, so the agent runs it directly:
 
----
+1. Backs up `package.json`/`package-lock.json` **textually** (never
+   `git checkout`, which would destroy dependencies the dev added as
+   uncommitted ticket work) and snapshots `git status --porcelain`.
+2. Registers an exit trap that restores the backup on Ctrl-C or a crash.
+3. Installs `@stryker-mutator/core`, `@stryker-mutator/jest-runner`, and
+   `@stryker-mutator/typescript-checker`.
+4. Runs `npx stryker run` (`--incremental` for `--full` mode), streaming to
+   `.sky-qa/<TICKET>/stryker-stdout.log`. Do not interrupt it — on large
+   repos it can take >10 minutes.
+5. Restores the backup, removes `stryker.config.json` and `.stryker-tmp/`,
+   then disarms the trap.
+6. Diffs `git status --porcelain` before/after and prints `RESTORE_CLEAN` or
+   the exact diff.
 
-## Step 8 — Restore the repo's state
+If `npm install` fails with 401/403: invoke `sky-check-npm-registry-auth` to
+renew the registry token and rerun this script.
 
-**Always run this, regardless of whether Stryker succeeded or errored.**
-
-```bash
-# NEVER git checkout — it would destroy the dev's ticket dependencies
-cp "$STRYKER_BACKUP_DIR/package.json.bak" package.json
-cp "$STRYKER_BACKUP_DIR/package-lock.json.bak" package-lock.json 2>/dev/null || true
-rm -f stryker.config.json   # config generated by this skill
-rm -rf .stryker-tmp/        # cleanTempDir:"always" removes it; clean up in case of interruption
-echo "node_modules/ conserva @stryker-mutator/* (gitignoreado — git no lo ve)."
-```
-
-If `--prune` was passed, show `npm prune` to the dev for manual execution
-(removes devDependencies not declared in the now-restored `package.json`; no
-network access needed).
-
----
-
-## Step 9 — Verify the repo ended up clean
-
-```bash
-git status --porcelain > "$STRYKER_BACKUP_DIR/git-status-after.txt"
-diff "$STRYKER_BACKUP_DIR/git-status-before.txt" "$STRYKER_BACKUP_DIR/git-status-after.txt"
-```
-
-| Result | Action |
+| `run-mutation-test.sh` output | Action |
 |---|---|
-| No differences | ✅ Perfect restoration. Continue to Step 10. |
-| Extra files in "after" | ❌ List them for the dev and ask them to remove them manually before committing. |
-| Missing files in "after" | ⚠️ Incomplete backup. Verify with the dev. |
+| `RESTORE_CLEAN` | ✅ Perfect restoration. Continue to Step 6. |
+| `RESTORE_DIFF:` + extra files | ❌ List them for the dev and ask them to remove them manually before committing. |
+| `RESTORE_DIFF:` + missing files | ⚠️ Incomplete backup. Verify with the dev. |
 
-> The check compares against the initial git snapshot, not against a
-> "clean repo". The dev's uncommitted changes must still be present — it
-> only fails if files that were NOT there before appear.
+If `--prune` was passed, the script prints `PRUNE_PENDING` — show `npm
+prune` to the dev for manual execution (removes devDependencies not
+declared in the now-restored `package.json`; no network access needed).
 
 ---
 
-## Step 10 — Generate `mutation-report.md` (at `.sky-qa/<TICKET>/mutation-report.md`)
+## Step 6 — Generate `mutation-report.md` (at `.sky-qa/<TICKET>/mutation-report.md`)
 
 ```bash
-node -e "
-const r = require('./.sky-qa/${TICKET}/mutation-report.json');
-const files = r.files || {};
-const mutants = Object.entries(files).flatMap(([file, data]) =>
-  (data.mutants || []).map(m => ({ ...m, file }))
-);
-const killed     = mutants.filter(m => m.status === 'Killed').length;
-const survived   = mutants.filter(m => m.status === 'Survived').length;
-const noCoverage = mutants.filter(m => m.status === 'NoCoverage').length;
-const timeout    = mutants.filter(m => m.status === 'Timeout').length;
-const total2     = mutants.length;
-const score      = total2 > 0 ? ((killed + timeout) / total2 * 100).toFixed(1) : 'N/A';
-console.log(JSON.stringify({ score, killed, survived, noCoverage, timeout, total: total2, survivedList: mutants.filter(m => m.status === 'Survived') }, null, 2));
-"
+node scripts/compute-report-stats.js .sky-qa/<TICKET>/mutation-report.json
 ```
 
-Fill in `templates/mutation-report.md` with the collected stats and write it
-to `.sky-qa/<TICKET>/mutation-report.md`. Do not maintain a second inline
-copy of the report structure.
+Prints `score`, `killed`, `survived`, `noCoverage`, `timeout`, `total`, and
+the full `survivedList`/`noCoverageList` mutant objects (file, line,
+mutator, replacement). Fill in `templates/mutation-report.md` with these
+stats and write it to `.sky-qa/<TICKET>/mutation-report.md`. Do not maintain
+a second inline copy of the report structure.
 
 ---
 
