@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Guía rápida para decidir dónde ubicar un aporte dentro de QDD Sky."
+    />
+    <title>QDD - Aportes</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f6f3;
+        --surface: #ffffff;
+        --surface-soft: #eef1ec;
+        --border: #d8ddd5;
+        --border-strong: #aeb8ac;
+        --text: #172019;
+        --text-dim: #5e695f;
+        --accent: #2f6d50;
+        --accent-soft: #e3f0e8;
+        --proposal: #8a6420;
+        --proposal-soft: #f6ecd5;
+        --danger: #8a4036;
+        --code: #26322b;
+        --shadow: 0 12px 32px rgb(26 43 31 / 8%);
+        --radius: 0.8rem;
+        --sans: "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        line-height: 1.45;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a {
+        color: var(--accent);
+        text-underline-offset: 0.2em;
+      }
+
+      code {
+        font-family: var(--mono);
+      }
+
+      .skip-link {
+        position: fixed;
+        top: -4rem;
+        left: 1rem;
+        z-index: 50;
+        padding: 0.7rem 0.9rem;
+        border: 2px solid var(--accent);
+        border-radius: 0.5rem;
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .skip-link:focus {
+        top: 1rem;
+      }
+
+      .shell {
+        width: min(72rem, calc(100% - 2rem));
+        margin-inline: auto;
+      }
+
+      .site-header {
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .header-inner {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 3.8rem;
+      }
+
+      .brand {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 0.65rem;
+        color: var(--text);
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 2rem;
+        aspect-ratio: 1;
+        place-items: center;
+        border-radius: 0.45rem;
+        background: var(--text);
+        color: #fff;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+      }
+
+      nav {
+        display: flex;
+        gap: 0.3rem;
+      }
+
+      nav a {
+        padding: 0.45rem 0.65rem;
+        border-radius: 0.45rem;
+        color: var(--text-dim);
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      nav a:hover,
+      nav a:focus-visible {
+        background: var(--surface-soft);
+        color: var(--text);
+      }
+
+      main {
+        padding-block: 2rem 4rem;
+      }
+
+      .intro {
+        display: flex;
+        min-width: 0;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 1.2rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.8rem, 5vw, 2.6rem);
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+      }
+
+      .intro p {
+        max-width: 46rem;
+        margin: 0.45rem 0 0;
+        color: var(--text-dim);
+      }
+
+      .status {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.32rem 0.55rem;
+        border: 1px solid #d9c38e;
+        border-radius: 999px;
+        background: var(--proposal-soft);
+        color: var(--proposal);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .router {
+        display: grid;
+        grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.15fr);
+        min-height: 31rem;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .router-menu {
+        min-width: 0;
+        padding: 1rem;
+        border-right: 1px solid var(--border);
+        background: #fafbf9;
+      }
+
+      .search {
+        display: grid;
+        gap: 0.35rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .search label,
+      .menu-label,
+      .result-label,
+      .section-label {
+        color: var(--text-dim);
+        font-family: var(--mono);
+        font-size: 0.69rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .search input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.7rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .menu-label {
+        display: block;
+        margin: 1rem 0 0.45rem;
+      }
+
+      .option-list {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .route-option {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.7rem;
+        align-items: start;
+        width: 100%;
+        min-width: 0;
+        padding: 0.68rem;
+        border: 1px solid transparent;
+        border-radius: 0.55rem;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .route-option.level-1 {
+        width: calc(100% - 1.35rem);
+        margin-left: 1.35rem;
+      }
+
+      .route-option.level-2 {
+        width: calc(100% - 2.7rem);
+        margin-left: 2.7rem;
+      }
+
+      .route-option.level-1::before,
+      .route-option.level-2::before {
+        position: absolute;
+        top: -0.45rem;
+        left: -0.75rem;
+        width: 0.55rem;
+        height: 1.35rem;
+        border-bottom: 1px solid var(--border-strong);
+        border-left: 1px solid var(--border-strong);
+        content: "";
+        pointer-events: none;
+      }
+
+      .route-option:hover,
+      .route-option:focus-visible {
+        border-color: var(--border);
+        background: var(--surface);
+      }
+
+      .route-option[aria-pressed="true"] {
+        border-color: #a9c8b6;
+        background: var(--accent-soft);
+      }
+
+      .option-code {
+        display: grid;
+        width: 2.25rem;
+        min-height: 1.65rem;
+        place-items: center;
+        border: 1px solid var(--border);
+        border-radius: 0.4rem;
+        background: var(--surface);
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        font-weight: 800;
+      }
+
+      .route-option strong,
+      .route-option small {
+        display: block;
+        min-width: 0;
+      }
+
+      .route-option strong {
+        font-size: 0.94rem;
+      }
+
+      .route-option small {
+        margin-top: 0.15rem;
+        color: var(--text-dim);
+        font-size: 0.78rem;
+      }
+
+      .empty-state {
+        margin: 1rem 0 0;
+        color: var(--text-dim);
+        font-size: 0.85rem;
+      }
+
+      .router-result {
+        min-width: 0;
+        padding: clamp(1.3rem, 4vw, 2.2rem);
+      }
+
+      .result-topline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1.2rem;
+      }
+
+      .result-type {
+        padding: 0.28rem 0.5rem;
+        border-radius: 999px;
+        background: var(--surface-soft);
+        color: var(--text-dim);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .router-result h2 {
+        margin: 0;
+        font-size: clamp(1.35rem, 4vw, 2rem);
+        letter-spacing: -0.025em;
+      }
+
+      .path-box {
+        display: grid;
+        gap: 0.45rem;
+        margin: 1rem 0 1.25rem;
+        padding: 1rem;
+        border-radius: 0.65rem;
+        background: var(--code);
+        color: #f5f7f4;
+      }
+
+      .path-box span {
+        color: #b8c7bd;
+        font-family: var(--mono);
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .path-box code {
+        min-width: 0;
+        color: #ffffff;
+        font-size: clamp(0.82rem, 2vw, 1rem);
+        overflow-wrap: anywhere;
+      }
+
+      .result-summary {
+        max-width: 62ch;
+        margin: 0 0 1.2rem;
+        color: var(--text-dim);
+      }
+
+      .answer-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      .answer {
+        min-width: 0;
+        padding: 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+      }
+
+      .answer h3 {
+        margin: 0 0 0.35rem;
+        font-size: 0.85rem;
+      }
+
+      .answer p,
+      .answer ul {
+        margin: 0;
+        color: var(--text-dim);
+        font-size: 0.86rem;
+      }
+
+      .answer ul {
+        padding-left: 1.1rem;
+      }
+
+      .answer li + li {
+        margin-top: 0.25rem;
+      }
+
+      .rule-note {
+        margin-top: 0.75rem;
+        padding: 0.8rem 0.9rem;
+        border-left: 3px solid var(--proposal);
+        background: var(--proposal-soft);
+        color: #654b1d;
+        font-size: 0.84rem;
+      }
+
+      .section {
+        margin-top: 2.4rem;
+        scroll-margin-top: 1rem;
+      }
+
+      .package-tree {
+        padding: 1rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      .tree-root {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding: 0.75rem;
+        border-radius: 0.6rem;
+        background: var(--code);
+        color: #ffffff;
+      }
+
+      .tree-root strong {
+        font-size: 0.95rem;
+      }
+
+      .tree-root span {
+        color: #c6d1ca;
+        font-size: 0.8rem;
+      }
+
+      .tree-branches {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.7rem;
+        padding-top: 1.1rem;
+      }
+
+      .tree-branch {
+        position: relative;
+        min-width: 0;
+        padding: 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: #fafbf9;
+      }
+
+      .tree-branch::before {
+        position: absolute;
+        top: -1.15rem;
+        left: 50%;
+        height: 1.15rem;
+        border-left: 1px solid var(--border-strong);
+        content: "";
+      }
+
+      .tree-branch h3 {
+        margin: 0;
+        font-size: 0.92rem;
+      }
+
+      .tree-branch > p {
+        margin: 0.25rem 0 0.65rem;
+        color: var(--text-dim);
+        font-size: 0.8rem;
+      }
+
+      .package-file {
+        display: block;
+        padding: 0.45rem 0.55rem;
+        border-radius: 0.45rem;
+        background: var(--surface-soft);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        overflow-wrap: anywhere;
+      }
+
+      .package-parts {
+        display: grid;
+        gap: 0.3rem;
+        margin: 0.55rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .package-parts li {
+        padding-left: 0.75rem;
+        border-left: 2px solid var(--border);
+        color: var(--text-dim);
+        font-size: 0.78rem;
+      }
+
+      .package-parts code {
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.74rem;
+        font-weight: 800;
+      }
+
+      .hierarchy-note {
+        margin: 0.75rem 0 0;
+        color: var(--text-dim);
+        font-size: 0.82rem;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .section h2 {
+        margin: 0;
+        font-size: 1.2rem;
+      }
+
+      .section-header p {
+        margin: 0;
+        color: var(--text-dim);
+        font-size: 0.84rem;
+      }
+
+      .folder-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 0.72rem 0.8rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      th {
+        background: #fafbf9;
+        color: var(--text-dim);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      td {
+        font-size: 0.86rem;
+      }
+
+      .folder-button {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 0.83rem;
+        font-weight: 800;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        cursor: pointer;
+      }
+
+      .muted {
+        color: var(--text-dim);
+      }
+
+      .glossary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.55rem;
+      }
+
+      details {
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+      }
+
+      summary {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding: 0.85rem;
+        font-weight: 800;
+        cursor: pointer;
+        list-style: none;
+      }
+
+      summary::-webkit-details-marker {
+        display: none;
+      }
+
+      summary::after {
+        content: "+";
+        color: var(--accent);
+        font-family: var(--mono);
+      }
+
+      details[open] summary::after {
+        content: "−";
+      }
+
+      .definition {
+        padding: 0 0.85rem 0.85rem;
+        color: var(--text-dim);
+        font-size: 0.85rem;
+      }
+
+      .definition p {
+        margin: 0;
+      }
+
+      .definition p + p {
+        margin-top: 0.55rem;
+      }
+
+      .definition-example {
+        padding: 0.65rem;
+        border-radius: 0.5rem;
+        background: var(--surface-soft);
+        color: var(--text);
+      }
+
+      .definition-example strong {
+        color: var(--accent);
+      }
+
+      .definition-example.proposed {
+        background: var(--proposal-soft);
+      }
+
+      .definition-example.proposed strong {
+        color: var(--proposal);
+      }
+
+      .quick-rules {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.55rem;
+      }
+
+      .quick-rule {
+        min-width: 0;
+        padding: 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+      }
+
+      .quick-rule strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.88rem;
+      }
+
+      .quick-rule span {
+        display: block;
+        color: var(--text-dim);
+        font-size: 0.82rem;
+      }
+
+      .sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 1rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .sources a {
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      footer {
+        padding: 2rem 0;
+        color: var(--text-dim);
+        font-size: 0.78rem;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      :focus-visible {
+        outline: 3px solid #77a78b;
+        outline-offset: 2px;
+      }
+
+      @media (max-width: 800px) {
+        .router {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+
+        .router-menu {
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .option-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .glossary,
+        .quick-rules,
+        .tree-branches {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 560px) {
+        .shell {
+          width: min(100% - 1rem, 72rem);
+        }
+
+        .header-inner {
+          align-items: flex-start;
+          padding-block: 0.65rem;
+        }
+
+        nav {
+          overflow-x: auto;
+        }
+
+        nav a {
+          white-space: nowrap;
+        }
+
+        .brand span:last-child {
+          display: none;
+        }
+
+        main {
+          padding-top: 1.25rem;
+        }
+
+        .intro,
+        .section-header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .option-list,
+        .answer-grid,
+        .glossary,
+        .quick-rules,
+        .tree-branches {
+          grid-template-columns: 1fr;
+        }
+
+        .tree-branch::before {
+          left: 1.1rem;
+        }
+
+        .route-option small {
+          display: none;
+        }
+
+        .router-result {
+          padding: 1rem;
+        }
+
+        .folder-table-wrap {
+          overflow: visible;
+          border: 0;
+          background: transparent;
+        }
+
+        .folder-table-wrap table,
+        .folder-table-wrap tbody,
+        .folder-table-wrap tr,
+        .folder-table-wrap td {
+          display: block;
+          width: 100%;
+        }
+
+        .folder-table-wrap thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+        }
+
+        .folder-table-wrap tr {
+          margin-bottom: 0.45rem;
+          padding: 0.75rem;
+          border: 1px solid var(--border);
+          border-radius: 0.6rem;
+          background: var(--surface);
+        }
+
+        .folder-table-wrap td {
+          min-width: 0;
+          padding: 0;
+          border: 0;
+        }
+
+        .folder-table-wrap td + td {
+          margin-top: 0.25rem;
+        }
+
+        .folder-table-wrap td:nth-child(3)::before {
+          content: "Ejemplo: ";
+          color: var(--text);
+          font-weight: 800;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Ir al contenido</a>
+
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="#contenido" aria-label="Ir al selector de aportes">
+          <span class="brand-mark" aria-hidden="true">QDD</span>
+          <span>Guía para aportar</span>
+        </a>
+        <nav aria-label="Secciones">
+          <a href="#jerarquia">Jerarquía</a>
+          <a href="#carpetas">Carpetas</a>
+          <a href="#glosario">Glosario</a>
+          <a href="#reglas">Reglas</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell" id="contenido" tabindex="-1">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">QDD - Aportes</h1>
+          <p>Seleccione lo que desea agregar. La ruta recomendada aparece a la derecha.</p>
+        </div>
+        <span class="status">optional/beta · propuesta</span>
+      </section>
+
+      <section class="router" aria-label="Selector de ubicación">
+        <div class="router-menu">
+          <div class="search">
+            <label for="contribution-search">Buscar por intención</label>
+            <input
+              id="contribution-search"
+              type="search"
+              aria-label="Buscar un tipo de aporte"
+              placeholder="Ej.: agente, documentación, test…"
+              autocomplete="off"
+            />
+          </div>
+
+          <span class="menu-label">Paquetes y automatización</span>
+          <div class="option-list" data-group="code">
+            <button class="route-option" type="button" data-route="new-package" aria-pressed="true">
+              <span class="option-code">1</span>
+              <span><strong>Pieza pública nueva</strong><small>Comienza como paquete en optional/beta.</small></span>
+            </button>
+            <button class="route-option level-1" type="button" data-route="capability" aria-pressed="false">
+              <span class="option-code">1.1</span>
+              <span><strong>Capability nueva</strong><small>Paquete con SKILL.md para una operación acotada.</small></span>
+            </button>
+            <button class="route-option level-2" type="button" data-route="agent" aria-pressed="false">
+              <span class="option-code">1.1a</span>
+              <span><strong>Agente nuevo</strong><small>Se incluye dentro de la capability que audita.</small></span>
+            </button>
+            <button class="route-option level-1" type="button" data-route="workflow" aria-pressed="false">
+              <span class="option-code">1.2</span>
+              <span><strong>Workflow nuevo</strong><small>Paquete con SKILL.md para un resultado completo.</small></span>
+            </button>
+            <button class="route-option" type="button" data-route="existing" aria-pressed="false">
+              <span class="option-code">2</span>
+              <span><strong>Cambio a una pieza existente</strong><small>Fix, mejora, referencia, script o test.</small></span>
+            </button>
+          </div>
+
+          <span class="menu-label">Documentación</span>
+          <div class="option-list" data-group="docs">
+            <button class="route-option" type="button" data-route="knowledge" aria-pressed="false">
+              <span class="option-code">3</span>
+              <span><strong>Conocimiento para skills</strong><small>Información factual, portable y compartida.</small></span>
+            </button>
+            <button class="route-option level-1" type="button" data-route="architecture" data-keywords="arquitectura repositorio sky skydocs" aria-pressed="false">
+              <span class="option-code">3.1</span>
+              <span><strong>ARCHITECTURE.md</strong><small>Caso especial dentro de SkyDocs.</small></span>
+            </button>
+            <button class="route-option" type="button" data-route="standard" aria-pressed="false">
+              <span class="option-code">4</span>
+              <span><strong>Regla compartida</strong><small>Estándar normativo del equipo.</small></span>
+            </button>
+            <button class="route-option" type="button" data-route="format-contract" aria-pressed="false">
+              <span class="option-code">5</span>
+              <span><strong>Contrato de salida</strong><small>Formato exacto de un artefacto.</small></span>
+            </button>
+            <button class="route-option" type="button" data-route="human-doc" aria-pressed="false">
+              <span class="option-code">6</span>
+              <span><strong>Documento para humanos</strong><small>Guía, investigación o borrador.</small></span>
+            </button>
+          </div>
+          <p class="empty-state" id="search-status" aria-live="polite" hidden>No se encontró una opción. Pruebe con otra palabra.</p>
+        </div>
+
+        <aside class="router-result" aria-live="polite" aria-atomic="true">
+          <div class="result-topline">
+            <span class="result-label">Destino</span>
+            <span class="result-type" id="result-type">Política propuesta</span>
+          </div>
+          <h2 id="result-title">Incubación de una pieza pública nueva</h2>
+          <div class="path-box">
+            <span>Ruta</span>
+            <code id="result-path">optional/beta/&lt;nombre-del-paquete&gt;/</code>
+          </div>
+          <p class="result-summary" id="result-summary">
+            Use esta ruta para validar responsabilidad, límites, portabilidad, dependencias y mantenimiento antes de incorporar la pieza al core.
+          </p>
+          <div class="answer-grid">
+            <section class="answer">
+              <h3>Incluir</h3>
+              <ul id="result-include">
+                <li>SKILL.md con comportamiento y límite.</li>
+                <li>Referencias, scripts y tests necesarios.</li>
+              </ul>
+            </section>
+            <section class="answer">
+              <h3>No utilizar para</h3>
+              <p id="result-not-for">Corregir o mejorar una pieza que ya existe.</p>
+            </section>
+          </div>
+          <p class="rule-note" id="result-note">
+            `optional/beta/` es una política propuesta en esta rama. El core no puede depender de `optional/`.
+          </p>
+        </aside>
+      </section>
+
+      <section class="section" id="jerarquia" aria-labelledby="hierarchy-title">
+        <div class="section-header">
+          <h2 id="hierarchy-title">Jerarquía de las piezas</h2>
+        </div>
+        <div class="package-tree">
+          <div class="tree-root">
+            <strong>Paquetes de QDD</strong>
+            <span>Un paquete con `SKILL.md` se instala como skill en el runtime.</span>
+          </div>
+          <div class="tree-branches">
+            <article class="tree-branch">
+              <h3>Workflow</h3>
+              <p>Resultado completo que compone capabilities.</p>
+              <code class="package-file">workflows/&lt;nombre&gt;/SKILL.md</code>
+              <ul class="package-parts">
+                <li>dependencies.txt</li>
+                <li>references, templates o tests propios</li>
+              </ul>
+            </article>
+            <article class="tree-branch">
+              <h3>Capability</h3>
+              <p>Una operación acotada. También se instala como skill.</p>
+              <code class="package-file">capabilities/&lt;dominio&gt;/&lt;nombre&gt;/SKILL.md</code>
+              <ul class="package-parts">
+                <li><code>agent/</code> revisión independiente y de solo lectura</li>
+                <li><code>references/</code> conocimiento y contratos que debe respetar</li>
+                <li><code>templates/</code> estructuras reutilizables para sus artefactos</li>
+                <li><code>scripts/</code> automatización auxiliar y determinística</li>
+                <li><code>tests/</code> comprobaciones del comportamiento y sus contratos</li>
+              </ul>
+            </article>
+            <article class="tree-branch">
+              <h3>Optional package</h3>
+              <p>Misma forma de paquete, pero requiere selección explícita.</p>
+              <code class="package-file">optional/&lt;categoría&gt;/&lt;nombre&gt;/SKILL.md</code>
+              <ul class="package-parts">
+                <li>beta para incubación propuesta</li>
+                <li>advanced, html, visual y otros</li>
+              </ul>
+            </article>
+          </div>
+          <p class="hierarchy-note">
+            `Skill` describe cómo se instala e invoca el paquete. `Workflow` y `capability`
+            describen qué responsabilidad tiene. Un agente o tool no reemplaza a la capability:
+            permanece dentro de su paquete dueño.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="carpetas" aria-labelledby="folders-title">
+        <div class="section-header">
+          <h2 id="folders-title">Glosario de carpetas</h2>
+          <p>Seleccione una ruta para verla en el panel superior.</p>
+        </div>
+        <div class="folder-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ruta</th>
+                <th scope="col">Qué va aquí</th>
+                <th scope="col">Ejemplo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="workflows-folder">workflows/</button></td>
+                <td>Resultados completos y frecuentes.</td>
+                <td class="muted">Tomar un ticket hasta MR_READY.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="capabilities-folder">capabilities/</button></td>
+                <td>Una operación acotada, agrupada por dominio.</td>
+                <td class="muted">Ejecutar tests o crear un MR.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="optional-folder">optional/</button></td>
+                <td>Incubación y paquetes de selección explícita.</td>
+                <td class="muted">Beta, advanced, HTML, visual.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="docs-folder">docs/</button></td>
+                <td>Documentación transversal y conocimiento.</td>
+                <td class="muted">Catálogo, SkyDocs, standards.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="contracts-folder">contracts/</button></td>
+                <td>Registro global de formatos públicos.</td>
+                <td class="muted">format-contracts.json.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="scripts-folder">scripts/</button></td>
+                <td>Automatización de todo el repositorio.</td>
+                <td class="muted">Ejecutor global de tests.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="templates-folder">templates/</button></td>
+                <td>Plantillas globales de instalación.</td>
+                <td class="muted">Preferencias del workspace.</td>
+              </tr>
+              <tr>
+                <td><button class="folder-button" type="button" data-route="tests-folder">tests/</button></td>
+                <td>Validaciones transversales del repositorio.</td>
+                <td class="muted">Estructura, contratos y portabilidad.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="glosario" aria-labelledby="glossary-title">
+        <div class="section-header">
+          <h2 id="glossary-title">Glosario</h2>
+        </div>
+        <div class="glossary">
+          <details>
+            <summary>Dueño</summary>
+            <div class="definition">
+              <p>Capability o workflow responsable de producir y mantener un comportamiento, contrato o artefacto. También responde por sus referencias, scripts y tests.</p>
+              <p>No tiene que ser una persona. El equipo mantenedor puede definirse por separado.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> `sky-run-tests` es dueño de ejecutar y registrar pruebas; no evalúa si la evidencia es suficiente.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Agente</summary>
+            <div class="definition">
+              <p>Revisor de solo lectura dentro de su capability dueña. Señala brechas; no corrige, publica ni agrega autoridad.</p>
+              <p class="definition-example proposed"><strong>Ejemplo posible:</strong> `contribution_structure_auditor` podría revisar si un aporte fue ubicado correctamente sin mover archivos.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Skill</summary>
+            <div class="definition">
+              <p>Unidad que el runtime instala e invoca a partir de un `SKILL.md`. Puede implementar un workflow, una capability o un paquete optional.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> `capabilities/qa/sky-run-tests/SKILL.md` se instala como la skill `sky-run-tests`.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Capability</summary>
+            <div class="definition">
+              <p>Responsabilidad pública acotada: realiza una sola operación verificable y termina. Su paquete contiene `SKILL.md` y puede incluir agente, scripts/tools, referencias, plantillas y tests.</p>
+              <p class="definition-example proposed"><strong>Ejemplo posible:</strong> `sky-classify-contribution` podría recibir una descripción y devolver una única ruta recomendada.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Workflow</summary>
+            <div class="definition">
+              <p>Resultado completo y frecuente que coordina varias capabilities. Es responsable de continuar hasta un estado terminal o un bloqueo explícito.</p>
+              <p class="definition-example proposed"><strong>Ejemplo posible:</strong> `sky-onboard-contribution` podría clasificar el aporte, validar la estructura y entregar un paquete listo para revisión.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Core</summary>
+            <div class="definition">
+              <p>Los workflows promovidos y su cierre completo de dependencias. Nunca depende de `optional/`.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> instalar sin selección incluye los workflows promovidos y todas las capabilities que necesitan.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Optional</summary>
+            <div class="definition">
+              <p>Paquete que requiere selección explícita. Puede estar en incubación o ser estable pero especializado.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> `sky-create-html-explainer` permanece en `optional/html/` porque no es necesario para completar los workflows core.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Reference</summary>
+            <div class="definition">
+              <p>Conocimiento o regla que una capability debe cargar. Si tiene un solo dueño, permanece dentro de ese paquete.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> el contrato de evidencia QA vive dentro de `sky-assess-qa-evidence/references/`.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Contrato exacto</summary>
+            <div class="definition">
+              <p>Formato público cuyo orden, títulos, campos, tablas o estados no pueden cambiarse incidentalmente.</p>
+              <p class="definition-example"><strong>Ejemplo actual:</strong> el cuerpo de un MR conserva sus encabezados y el enlace a Jira en el orden declarado.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Promoción</summary>
+            <div class="definition">
+              <p>Mover una pieza validada desde beta a una categoría optional estable o a capabilities. Un workflow nuevo la compone; no la reemplaza.</p>
+              <p class="definition-example proposed"><strong>Ejemplo posible:</strong> `sky-classify-contribution` podría pasar de `optional/beta/` a `capabilities/assurance/` después de validar uso, límites y tests.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section" id="reglas" aria-labelledby="rules-title">
+        <div class="section-header">
+          <h2 id="rules-title">Tres reglas antes del PR</h2>
+        </div>
+        <div class="quick-rules">
+          <article class="quick-rule">
+            <strong>Modifique el paquete dueño existente</strong>
+            <span>`optional/beta/` es para piezas públicas nuevas, no para cada cambio.</span>
+          </article>
+          <article class="quick-rule">
+            <strong>Mantenga junto lo que cambia junto</strong>
+            <span>References, scripts, templates, agentes y tests viajan con su capability.</span>
+          </article>
+          <article class="quick-rule">
+            <strong>Actualice lo que debe ser visible</strong>
+            <span>Si cambia un nombre, paquete o responsabilidad pública, actualice README y CATALOG.</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sources-title">
+        <div class="section-header">
+          <h2 id="sources-title">Fuentes</h2>
+        </div>
+        <ul class="sources">
+          <li><a href="https://github.com/qurable/QDD-Sky/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a></li>
+          <li><a href="https://github.com/qurable/QDD-Sky/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a></li>
+          <li><a href="https://github.com/qurable/QDD-Sky/blob/main/docs/CATALOG.md">docs/CATALOG.md</a></li>
+          <li><a href="https://github.com/qurable/QDD-Sky/blob/main/docs/knowledge-source/README.md">knowledge-source/README.md</a></li>
+          <li><a href="https://github.com/qurable/QDD-Sky/blob/main/INSTALL.md">INSTALL.md</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="shell">Guía local. No carga recursos remotos ni realiza escrituras.</footer>
+
+    <script>
+      const routes = {
+        "new-package": {
+          type: "Política propuesta",
+          title: "Incubación de una pieza pública nueva",
+          path: "optional/beta/<nombre-del-paquete>/",
+          summary: "Use esta ruta para validar responsabilidad, límites, portabilidad, dependencias y mantenimiento antes de incorporar la pieza al core.",
+          include: ["SKILL.md con comportamiento y límite.", "Referencias, scripts y tests necesarios."],
+          notFor: "Corregir o mejorar una pieza que ya existe.",
+          note: "optional/beta/ es una política propuesta en esta rama. El core no puede depender de optional/."
+        },
+        capability: {
+          type: "Tipo de paquete",
+          title: "Capability nueva",
+          path: "optional/beta/<nombre>/ → capabilities/<dominio>/<nombre>/",
+          summary: "Una capability representa una operación pública acotada. Se implementa como un paquete con SKILL.md y puede incluir agente, scripts/tools, referencias, plantillas y tests.",
+          include: ["SKILL.md con una sola responsabilidad y estado final.", "Archivos auxiliares dentro del mismo paquete dueño."],
+          notFor: "Coordinar un resultado completo compuesto por varias operaciones.",
+          note: "La ruta a capabilities corresponde a la promoción. La incubación inicial en optional/beta es una política propuesta."
+        },
+        existing: {
+          type: "Regla actual",
+          title: "Modifique el paquete dueño existente",
+          path: "workflows/<nombre>/, capabilities/<dominio>/<nombre>/ u optional/<categoría>/<nombre>/",
+          summary: "Busque el SKILL.md que ya es responsable del comportamiento. El cambio y sus archivos relacionados permanecen dentro de ese paquete.",
+          include: ["Código o instrucciones modificadas.", "References, scripts, templates y tests afectados."],
+          notFor: "Crear una copia del paquete en optional/beta.",
+          note: "Un fix o mejora de una pieza existente no pasa por beta."
+        },
+        agent: {
+          type: "Regla actual",
+          title: "Dentro de la capability que audita",
+          path: "<capability-dueña>/agent/<nombre-del-agente>/AGENT.md",
+          summary: "El agente revisa un resultado producido por su capability dueña. No es un paquete público independiente.",
+          include: ["Contrato de revisión de solo lectura.", "Entrada, veredictos y límites explícitos."],
+          notFor: "Ejecutar operaciones, modificar código o publicar resultados.",
+          note: "Si la capability dueña también es nueva, el paquete completo comienza en optional/beta/."
+        },
+        workflow: {
+          type: "Requiere justificación",
+          title: "Workflow para un resultado completo y frecuente",
+          path: "optional/beta/<nombre>/ → workflows/<nombre>/",
+          summary: "Cree un workflow solamente cuando deba coordinar varias capabilities hasta un estado terminal claro.",
+          include: ["SKILL.md con recorrido y estado terminal.", "dependencies.txt con las capabilities que compone."],
+          notFor: "Una operación puntual; en ese caso corresponde una capability.",
+          note: "Una capability no se convierte en workflow. El workflow la compone."
+        },
+        architecture: {
+          type: "Regla actual",
+          title: "Arquitectura de un repositorio Sky",
+          path: "docs/knowledge-source/SkyDocs/<ruta-completa-gitlab>/ARCHITECTURE.md",
+          summary: "SkyDocs es exclusivo para ARCHITECTURE.md y conserva la jerarquía completa que identifica al repositorio.",
+          include: ["Un ARCHITECTURE.md por repositorio.", "Trazabilidad y evidencia directa."],
+          notFor: "Guías generales, borradores u otros nombres de archivo.",
+          note: "No se usa solamente el nombre corto porque puede haber colisiones."
+        },
+        knowledge: {
+          type: "Regla propuesta",
+          title: "Conocimiento factual compartido",
+          path: "docs/knowledge-source/<fuente-o-dominio>/",
+          summary: "Use esta ruta cuando una o más skills consuman explícitamente información factual, portable y versionada.",
+          include: ["Fuente y trazabilidad.", "Consumidores y criterio de vigencia."],
+          notFor: "Una referencia utilizada por una sola capability.",
+          note: "SkyDocs y sus ARCHITECTURE.md son un caso especializado dentro de este conocimiento. Si existe un único consumidor, el contenido debe vivir dentro del paquete dueño."
+        },
+        standard: {
+          type: "Regla actual",
+          title: "Estándar normativo compartido",
+          path: "docs/standards/<nombre-del-estándar>.md",
+          summary: "Use esta ruta para convenciones o destinos organizacionales que deban aplicar varias skills.",
+          include: ["Regla normativa verificable.", "Qué hacer cuando la configuración real contradice el estándar."],
+          notFor: "Preferencias personales o conocimiento descriptivo de un repositorio.",
+          note: "Los standards también se copian al runtime como documentación portable."
+        },
+        "human-doc": {
+          type: "Regla propuesta",
+          title: "Documentación de lectura humana",
+          path: "docs/<dominio>/",
+          summary: "Use esta ruta para guías, investigaciones o contenido temporal que ninguna skill cargue como fuente.",
+          include: ["Propósito y audiencia.", "Fecha o vigencia cuando sea temporal."],
+          notFor: "Contenido que una skill necesita para ejecutar correctamente.",
+          note: "Si luego alimenta una skill, se mueve junto con su referencia y validaciones."
+        },
+        "format-contract": {
+          type: "Regla actual",
+          title: "Contrato dentro de la capability dueña",
+          path: "<capability-dueña>/references/ o <capability-dueña>/templates/",
+          summary: "El formato vive junto a la operación que produce el artefacto y se registra de forma global.",
+          include: ["Template o reference exacto.", "Entrada en contracts/format-contracts.json y tests."],
+          notFor: "Una descripción general de campos sin el formato real.",
+          note: "Un workflow transporta el formato; no lo renombra ni lo reemplaza."
+        },
+        "workflows-folder": {
+          type: "Carpeta actual",
+          title: "Resultados completos",
+          path: "workflows/<nombre>/",
+          summary: "Cada paquete coordina capabilities y responde por un estado terminal observable.",
+          include: ["SKILL.md del flujo.", "Dependencias y contratos propios del workflow."],
+          notFor: "Operaciones acotadas o utilidades independientes.",
+          note: "Ejemplos actuales: sky-take-ticket, sky-verify-change y sky-prepare-release."
+        },
+        "capabilities-folder": {
+          type: "Carpeta actual",
+          title: "Operaciones acotadas por dominio",
+          path: "capabilities/<delivery|qa|runtime|release|assurance>/<nombre>/",
+          summary: "Cada capability hace una operación verificable y se detiene.",
+          include: ["SKILL.md.", "Archivos exclusivos de la operación."],
+          notFor: "Un recorrido completo que coordina varias operaciones.",
+          note: "Durante la instalación, los paquetes se copian a un runtime plano."
+        },
+        "optional-folder": {
+          type: "Carpeta actual + propuesta",
+          title: "Selección explícita e incubación",
+          path: "optional/<beta|advanced|html|deliverables|presentations|visual>/<nombre>/",
+          summary: "Contiene piezas fuera del cierre core. Pueden ser experimentales o estables pero especializadas.",
+          include: ["Paquete completo y autocontenido.", "Tests y dependencias propias."],
+          notFor: "Una dependencia requerida por el core.",
+          note: "optional no significa menor calidad; significa selección explícita."
+        },
+        "docs-folder": {
+          type: "Carpeta actual",
+          title: "Documentación transversal",
+          path: "docs/",
+          summary: "Contiene documentación del producto QDD, fuentes factuales, estándares y guías humanas.",
+          include: ["Arquitectura y catálogo.", "knowledge-source, standards y dominios humanos."],
+          notFor: "References o templates exclusivos de una capability.",
+          note: "Seleccione la subcarpeta según quién consume el contenido."
+        },
+        "contracts-folder": {
+          type: "Carpeta actual",
+          title: "Registro global de contratos",
+          path: "contracts/format-contracts.json",
+          summary: "Declara qué paquetes tienen salida exacta y dónde vive el contrato dueño.",
+          include: ["Nombre y path del paquete.", "Modo exact o none y referencias declaradas."],
+          notFor: "Guardar aquí el template perteneciente a una capability.",
+          note: "El contenido exacto permanece con su dueño."
+        },
+        "scripts-folder": {
+          type: "Carpeta actual",
+          title: "Scripts de alcance global",
+          path: "scripts/",
+          summary: "Reservado para automatización que mantiene o valida el repositorio completo.",
+          include: ["Herramienta transversal.", "Comportamiento determinístico."],
+          notFor: "Un script usado solamente por una capability.",
+          note: "Los scripts específicos viajan dentro de su paquete dueño."
+        },
+        "templates-folder": {
+          type: "Carpeta actual",
+          title: "Plantillas globales",
+          path: "templates/",
+          summary: "Reservado para configuración global de instalación o preferencias.",
+          include: ["Plantillas compartidas por la distribución."],
+          notFor: "Templates de artefactos generados por una capability.",
+          note: "Una plantilla de salida vive con la capability que la produce."
+        },
+        "tests-folder": {
+          type: "Carpeta actual",
+          title: "Tests transversales",
+          path: "tests/",
+          summary: "Valida estructura, contratos, portabilidad y fidelidad del repositorio completo.",
+          include: ["Invariantes globales.", "Registro y composición de paquetes."],
+          notFor: "Un test que solamente verifica una capability.",
+          note: "Los tests específicos pueden vivir dentro del paquete dueño."
+        }
+      };
+
+      const options = [...document.querySelectorAll(".route-option")];
+      const allRouteTriggers = [...document.querySelectorAll("[data-route]")];
+      const search = document.querySelector("#contribution-search");
+      const searchStatus = document.querySelector("#search-status");
+      const resultType = document.querySelector("#result-type");
+      const resultTitle = document.querySelector("#result-title");
+      const resultPath = document.querySelector("#result-path");
+      const resultSummary = document.querySelector("#result-summary");
+      const resultInclude = document.querySelector("#result-include");
+      const resultNotFor = document.querySelector("#result-not-for");
+      const resultNote = document.querySelector("#result-note");
+
+      function selectRoute(routeId, shouldScroll = false) {
+        const route = routes[routeId];
+        if (!route) return;
+
+        options.forEach((option) => {
+          option.setAttribute("aria-pressed", String(option.dataset.route === routeId));
+        });
+
+        resultType.textContent = route.type;
+        resultTitle.textContent = route.title;
+        resultPath.textContent = route.path;
+        resultSummary.textContent = route.summary;
+        resultNotFor.textContent = route.notFor;
+        resultNote.textContent = route.note;
+        resultInclude.replaceChildren(
+          ...route.include.map((item) => {
+            const listItem = document.createElement("li");
+            listItem.textContent = item;
+            return listItem;
+          })
+        );
+
+        history.replaceState(null, "", `#aporte=${routeId}`);
+        if (shouldScroll) document.querySelector(".router-result").scrollIntoView({ block: "start" });
+      }
+
+      allRouteTriggers.forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const compactViewport = window.matchMedia("(max-width: 800px)").matches;
+          selectRoute(
+            trigger.dataset.route,
+            trigger.classList.contains("folder-button") || compactViewport
+          );
+        });
+      });
+
+      search.addEventListener("input", () => {
+        const query = search.value.trim().toLocaleLowerCase("es");
+        let visible = 0;
+        options.forEach((option) => {
+          const searchableText = `${option.textContent} ${option.dataset.keywords ?? ""}`;
+          const matches = !query || searchableText.toLocaleLowerCase("es").includes(query);
+          option.hidden = !matches;
+          if (matches) visible += 1;
+        });
+        document.querySelectorAll(".option-list").forEach((group) => {
+          group.hidden = ![...group.children].some((child) => !child.hidden);
+        });
+        document.querySelectorAll(".menu-label").forEach((label) => {
+          const group = label.nextElementSibling;
+          label.hidden = group?.hidden ?? false;
+        });
+        searchStatus.hidden = visible !== 0;
+      });
+
+      const initialRoute = location.hash.startsWith("#aporte=")
+        ? location.hash.replace("#aporte=", "")
+        : "new-package";
+      selectRoute(routes[initialRoute] ? initialRoute : "new-package");
+    </script>
+  </body>
+</html>
