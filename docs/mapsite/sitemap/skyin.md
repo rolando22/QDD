@@ -60,8 +60,10 @@ Backoffice de uso interno de Sky. A diferencia de los portales públicos, usa el
         │   ├── /business-management ..... @skyin/app-skyin-business-management
         │   └── /profiles ................ @SkyIn/app-skyplus-profiles
         │
-        └── WALLET
-            └── /sky-wallet .............. @skyin/app-skyin-wallet-report
+        ├── WALLET
+        │   └── /sky-wallet .............. @skyin/app-skyin-wallet-report
+        │
+        └── /payment-link ................ @skyin/app-skyin-payment-link   · repo no clonado
 ```
 
 ---

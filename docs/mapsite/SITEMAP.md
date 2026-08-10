@@ -63,7 +63,7 @@ Estos se montan en varios portales, casi siempre fuera de cualquier `<route>` (s
 | `@skyairline/app-shopping-cart` | `app-shopping-cart` | Initial Sale, MMB, Mercado Público IS |
 | `@skyairline/util-chatbot-sdk` | `util-chatbot-sdk` | Retail, MMB, CDA, Chat |
 | `@skyairline/app-retail-sidebar` | — | Retail, Initial Sale, MMB, CDA, Payment Link, Mercado Público IS (bloque `/profile`) |
-| `@skyairline/app-retail-payment-process` | `app-retail-payment-process` | Initial Sale, MMB, Corporativo, Payment Link, Mercado Público IS |
+| `@skyairline/app-retail-payment-process` | `app-retail-payment-process` | Initial Sale, MMB, Corporativo, Payment Link |
 | `@skyairline/purchase-confirmation-mfe` | `app-reservation-order` | Initial Sale, Corporativo, Mercado Público (ambos roots) |
 | `@skyairline/app-page-error` | `error-page-hive` | Initial Sale, Corporativo, Mercado Público IS, Retail |
 

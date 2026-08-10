@@ -19,7 +19,7 @@ idioma y mercado, y comparten header, login, header corporativo y footer siempre
 │   ├── @sky/app-retail-header ............................ app-retail-header
 │   ├── @skyairline/app-sky-login ........................ app-sky-login
 │   ├── @skyairline/app-business-header .................. app-business-header
-│   └── @sky/app-retail-footer (props: isInitialSale) .... —
+│   └── @sky/app-retail-footer (props: useFlatVersion) ... —
 │
 ├── (default) ── PASO 1 · Búsqueda y selección de vuelo
 │   ├── col.1 @skyairline/flight-box ..................... flight-box

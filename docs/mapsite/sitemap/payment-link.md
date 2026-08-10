@@ -30,7 +30,9 @@ call center, kiosco, corporativo). Cada rama es un tipo de link distinto.
 │   │     ├── @skyairline/kiosk-success ............ —
 │   │     └── @sky/app-retail-footer ............... —
 │   └── /success/:id ── Confirmación de pago por link
-│         └── @skyairline/app-retail-confirmation-payment-link  app-confirmation-payment-link
+│         ├── @sky/app-retail-header ............... app-retail-header
+│         ├── @skyairline/app-retail-confirmation-payment-link  app-confirmation-payment-link
+│         └── @sky/app-retail-footer ............... —
 │
 ├── /corpo/reservation/:id (exact) ── VARIANTE CORPORATIVA
 │   ├── [header sticky] @skyairline/app-business-header  app-business-header
@@ -53,8 +55,7 @@ call center, kiosco, corporativo). Cada rama es un tipo de link distinto.
 
 - **`/corpo/reservation/:id` monta el login, no el pago**: la variante corporativa exige
   autenticarse antes; el pago propiamente dicho ocurre después, en el flujo corporativo.
-- `/payment/success/:id` se monta **sin header ni footer**: es una pantalla de retorno, pensada
-  para verse dentro del contexto del que vino (kiosco, app, redirección de pasarela).
+- `/payment/success/:id` monta header y footer de retail alrededor de la confirmación.
 - El header/footer **no son globales acá**: cada rama declara los suyos. Es el único portal
   donde el chrome se decide por ruta.
 - El carrito está comentado en `/reservation/:id` (`landing-payment-link__shopping-cart`).
