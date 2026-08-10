@@ -23,9 +23,11 @@ resolve_one() {
     return
   fi
 
-  # Fallback 3 — parse the spec's relative imports (excluding mock/helper/fixture)
+  # Fallback 3 — parse the spec's relative imports (excluding mock/helper/fixture).
+  # POSIX ERE has no negative lookahead; filter with a second grep instead.
   local import_line
-  import_line=$(grep -E "^import .+ from ['\"](\./|\.\./)(?!.*mock|.*helper|.*fixture)" "$spec_path" 2>/dev/null | head -3 || true)
+  import_line=$(grep -E "^import .+ from ['\"](\./|\.\./)" "$spec_path" 2>/dev/null \
+    | grep -viE 'mock|helper|fixture' | head -3 || true)
   if [[ -n $import_line ]]; then
     printf 'UNRESOLVED\t%s\t-\timports-need-review\n' "$spec_path"
     return

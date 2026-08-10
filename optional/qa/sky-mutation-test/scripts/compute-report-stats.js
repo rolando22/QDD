@@ -22,8 +22,17 @@ const killed = mutants.filter((m) => m.status === 'Killed').length;
 const survived = mutants.filter((m) => m.status === 'Survived').length;
 const noCoverage = mutants.filter((m) => m.status === 'NoCoverage').length;
 const timeout = mutants.filter((m) => m.status === 'Timeout').length;
+const compileError = mutants.filter((m) => m.status === 'CompileError').length;
+const runtimeError = mutants.filter((m) => m.status === 'RuntimeError').length;
+const ignored = mutants.filter((m) => m.status === 'Ignored').length;
+const pending = mutants.filter((m) => m.status === 'Pending').length;
 const total = mutants.length;
-const score = total > 0 ? ((killed + timeout) / total * 100).toFixed(1) : 'N/A';
+
+// Stryker's mutation score is detected / valid, where valid excludes
+// CompileError, RuntimeError, Ignored, and Pending — not detected / total.
+// See https://stryker-mutator.io mutation-testing-metrics definitions.
+const valid = killed + survived + noCoverage + timeout;
+const score = valid > 0 ? ((killed + timeout) / valid * 100).toFixed(1) : 'N/A';
 
 console.log(
   JSON.stringify(
@@ -33,7 +42,12 @@ console.log(
       survived,
       noCoverage,
       timeout,
+      valid,
       total,
+      compileError,
+      runtimeError,
+      ignored,
+      pending,
       survivedList: mutants.filter((m) => m.status === 'Survived'),
       noCoverageList: mutants.filter((m) => m.status === 'NoCoverage'),
     },

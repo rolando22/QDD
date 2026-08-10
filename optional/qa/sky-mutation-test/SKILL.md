@@ -159,8 +159,12 @@ fail resolution. The file lives in the repo only during execution; Step 5
 always removes it.
 
 It reads `rootDir`/`testRegex`/`testEnvironment`/`moduleNameMapper` from
-`package.json`'s `jest` block (or the given `--jest-config`, falling back to
-`package.json` if that file can't be `require`d), always sets
+`package.json`'s `jest` block, then merges in the given `--jest-config` file's
+exported config on top (falling back to the `package.json` subset alone if
+that file can't be `require`d) — the merged object is the **only** thing
+written to `jest.config`; `configFile` is never also set, because Stryker's
+jest-runner replaces file-based config entirely once `config` is present,
+which would silently drop the merge. It always sets
 `checkers: ["typescript"]` (filters mutants that don't compile, avoiding
 false "survived" results from type errors), and never sets
 `thresholds.break` — we always want to see the full results, never cut the
@@ -182,6 +186,15 @@ confirming:
 | `^27.x` | ⚠️ Verify `@stryker-mutator/jest-runner` ≥ 7.x |
 | `^26.x` or lower | ⚠️ May require an older runner version. Proceed with caution. |
 
+This is a **Jest**-vs-**Stryker-runner** check; the script separately
+validates **Node**-vs-**Stryker-core**, since Stryker's Node requirement
+moves with its major version (Stryker 9.x needs Node ≥22, and several Sky
+MSs still run Node 18) — installing `latest` blind would pull an
+incompatible version. It compares `.nvmrc` (declared) against `node -v`
+(effective, the one that actually runs `npm install`) and picks a pinned
+version range for the effective major; an unmapped Node major aborts
+instead of guessing.
+
 Present the command, wait for confirmation ("listo", "sí", "ejecutar"), then
 run it:
 
@@ -192,19 +205,28 @@ scripts/run-mutation-test.sh --ticket <TICKET> [--incremental] [--prune]
 This single script owns the whole risky window as one atomic operation —
 `node_modules/` is gitignored, so the agent runs it directly:
 
-1. Backs up `package.json`/`package-lock.json` **textually** (never
-   `git checkout`, which would destroy dependencies the dev added as
-   uncommitted ticket work) and snapshots `git status --porcelain`.
-2. Registers an exit trap that restores the backup on Ctrl-C or a crash.
-3. Installs `@stryker-mutator/core`, `@stryker-mutator/jest-runner`, and
-   `@stryker-mutator/typescript-checker`.
+1. Resolves a Stryker version range for the effective Node major (aborts on
+   an unmapped major) and backs up `package.json`/`package-lock.json`
+   **textually** (never `git checkout`, which would destroy dependencies the
+   dev added as uncommitted ticket work) — tracking whether a lockfile
+   existed originally, so restore can delete one npm creates rather than
+   leave it behind. Snapshots `git status --porcelain`.
+2. Registers an exit trap that restores the backup on Ctrl-C or a crash —
+   registered **before** `npm install`, so a failed or interrupted install
+   (401/403, network) is rolled back too, not just a failed Stryker run.
+3. Installs the three `@stryker-mutator/*` packages pinned to the resolved
+   range.
 4. Runs `npx stryker run` (`--incremental` for `--full` mode), streaming to
    `.sky-qa/<TICKET>/stryker-stdout.log`. Do not interrupt it — on large
-   repos it can take >10 minutes.
+   repos it can take >10 minutes. `set -euo pipefail` ensures a failing
+   `stryker run` still fails the script even though its output is piped
+   through `tee`.
 5. Restores the backup, removes `stryker.config.json` and `.stryker-tmp/`,
    then disarms the trap.
-6. Diffs `git status --porcelain` before/after and prints `RESTORE_CLEAN` or
-   the exact diff.
+6. Diffs `git status --porcelain` before/after, **excluding
+   `.sky-qa/<TICKET>/`** (this run's own report artifacts — expected new
+   files that Step 6 needs, not pollution), and prints `RESTORE_CLEAN` or
+   the exact diff of anything else that changed.
 
 If `npm install` fails with 401/403: invoke `sky-check-npm-registry-auth` to
 renew the registry token and rerun this script.
@@ -212,7 +234,7 @@ renew the registry token and rerun this script.
 | `run-mutation-test.sh` output | Action |
 |---|---|
 | `RESTORE_CLEAN` | ✅ Perfect restoration. Continue to Step 6. |
-| `RESTORE_DIFF:` + extra files | ❌ List them for the dev and ask them to remove them manually before committing. |
+| `RESTORE_DIFF:` + extra files (outside `.sky-qa/<TICKET>/`) | ❌ List them for the dev and ask them to remove them manually before committing. |
 | `RESTORE_DIFF:` + missing files | ⚠️ Incomplete backup. Verify with the dev. |
 
 If `--prune` was passed, the script prints `PRUNE_PENDING` — show `npm

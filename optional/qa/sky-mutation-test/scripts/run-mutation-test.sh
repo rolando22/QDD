@@ -27,32 +27,64 @@ done
 
 node -e "const p=require('./package.json'); console.log('jest:', p.devDependencies?.jest || p.dependencies?.jest || 'not found')"
 
+# Stryker's Node requirement moves with its major version (Stryker 9.x needs
+# Node >=22; several Sky MSs still run Node 18 per .nvmrc). Pin a range known
+# to work with the *effective* Node running this script — not just the
+# declared .nvmrc — and abort rather than silently installing an
+# incompatible `latest`.
+declared_node=""
+[[ -f .nvmrc ]] && declared_node=$(<.nvmrc)
+effective_node=$(node -v)
+node_major=${effective_node#v}
+node_major=${node_major%%.*}
+if [[ -n $declared_node && $declared_node != "$effective_node"* && $declared_node != "v$node_major"* ]]; then
+  echo "ADVERTENCIA: .nvmrc declara $declared_node pero Node efectivo es $effective_node." >&2
+fi
+
+case "$node_major" in
+  22|23|24) stryker_range="^9" ;;
+  18|20) stryker_range="^8" ;;
+  *)
+    echo "ABORT: Node $effective_node sin rango de Stryker validado. Verificar compatibilidad en https://stryker-mutator.io antes de continuar." >&2
+    exit 5
+    ;;
+esac
+
 # The repo is dirty when this runs (uncommitted ticket work). A textual
 # backup — not `git checkout` — is the only way to restore package.json
 # without destroying dependencies the dev added as part of their ticket.
 STRYKER_BACKUP_DIR="/tmp/sky-stryker-backup-$$"
 mkdir -p "$STRYKER_BACKUP_DIR"
+had_lockfile=false
 cp package.json "$STRYKER_BACKUP_DIR/package.json.bak"
-cp package-lock.json "$STRYKER_BACKUP_DIR/package-lock.json.bak" 2>/dev/null || true
+if [[ -f package-lock.json ]]; then
+  had_lockfile=true
+  cp package-lock.json "$STRYKER_BACKUP_DIR/package-lock.json.bak"
+fi
 git status --porcelain >"$STRYKER_BACKUP_DIR/git-status-before.txt"
 echo "Backup guardado en: $STRYKER_BACKUP_DIR"
 
 restore() {
   echo "Restaurando backup..."
   cp "$STRYKER_BACKUP_DIR/package.json.bak" package.json
-  cp "$STRYKER_BACKUP_DIR/package-lock.json.bak" package-lock.json 2>/dev/null || true
+  if $had_lockfile; then
+    cp "$STRYKER_BACKUP_DIR/package-lock.json.bak" package-lock.json
+  else
+    rm -f package-lock.json
+  fi
   rm -f stryker.config.json
   rm -rf .stryker-tmp/
   echo "Restauración completada."
 }
 # Safety net for Ctrl-C or a Stryker crash; the primary restore below
-# disarms it once it has already run.
+# disarms it once it has already run. Registered before `npm install` so an
+# interrupted or failed install (401/403, network) is also rolled back.
 trap restore EXIT
 
 npm install --save-dev \
-  @stryker-mutator/core \
-  @stryker-mutator/jest-runner \
-  @stryker-mutator/typescript-checker
+  "@stryker-mutator/core@${stryker_range}" \
+  "@stryker-mutator/jest-runner@${stryker_range}" \
+  "@stryker-mutator/typescript-checker@${stryker_range}"
 
 mkdir -p ".sky-qa/${ticket}"
 if $incremental; then
@@ -64,12 +96,17 @@ fi
 restore
 trap - EXIT
 
+# .sky-qa/<ticket>/ holds this run's own report artifacts (expected new
+# untracked files, needed by Step 6) — exclude it so the check only flags
+# genuinely unexpected drift, not the deliverable it just produced.
 git status --porcelain >"$STRYKER_BACKUP_DIR/git-status-after.txt"
-if diff -q "$STRYKER_BACKUP_DIR/git-status-before.txt" "$STRYKER_BACKUP_DIR/git-status-after.txt" >/dev/null; then
+grep -vF ".sky-qa/${ticket}/" "$STRYKER_BACKUP_DIR/git-status-before.txt" >"$STRYKER_BACKUP_DIR/before-filtered.txt" || true
+grep -vF ".sky-qa/${ticket}/" "$STRYKER_BACKUP_DIR/git-status-after.txt" >"$STRYKER_BACKUP_DIR/after-filtered.txt" || true
+if diff -q "$STRYKER_BACKUP_DIR/before-filtered.txt" "$STRYKER_BACKUP_DIR/after-filtered.txt" >/dev/null; then
   echo "RESTORE_CLEAN"
 else
   echo "RESTORE_DIFF:" >&2
-  diff "$STRYKER_BACKUP_DIR/git-status-before.txt" "$STRYKER_BACKUP_DIR/git-status-after.txt" >&2 || true
+  diff "$STRYKER_BACKUP_DIR/before-filtered.txt" "$STRYKER_BACKUP_DIR/after-filtered.txt" >&2 || true
 fi
 
 echo "node_modules/ conserva @stryker-mutator/* (gitignoreado — git no lo ve)."

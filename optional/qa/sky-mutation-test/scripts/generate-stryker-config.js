@@ -74,8 +74,11 @@ const config = {
   checkers: ['typescript'], // filters mutants that don't compile, avoids false "survived" from type errors
   cleanTempDir: 'always',
   reporters: ['html', 'json', 'clear-text', 'progress'],
+  // Stryker's jest-runner replaces file-based config entirely when `config`
+  // is set, so `configFile` and `config` are never combined here — the
+  // external config's fields are merged into `jestConfig` above instead,
+  // and `config` alone (with projectType "custom") carries them.
   jest: {
-    ...(args.jestConfigFile ? { configFile: args.jestConfigFile } : {}),
     projectType: 'custom',
     config: jestConfig,
   },
