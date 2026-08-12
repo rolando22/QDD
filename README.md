@@ -132,7 +132,7 @@ workspace preferences, and installs packaged agents when supported.
 
 For a prebuilt installation instead, `scripts/build_plugins.py` applies the same
 flattening rules mechanically and publishes the result to the `release` branch,
-installable by Claude Code, Codex, Cursor, Kimi, and OpenCode from one root.
+installable by Claude Code, Codex, and OpenCode from one root.
 
 ## Requirements
 

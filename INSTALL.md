@@ -7,7 +7,7 @@ There are two ways to install it. This document describes the granular path:
 select packages and copy them into a runtime yourself, or have Codex or Claude
 do it. For a prebuilt package instead, install the plugin —
 `scripts/build_plugins.py` applies these same rules mechanically and publishes a
-root that Claude Code, Codex, Cursor, Kimi, and OpenCode can each install.
+root that Claude Code, Codex, and OpenCode can each install.
 
 ## Selection
 
@@ -42,10 +42,10 @@ For Codex and other runtimes, do not inject Claude-only frontmatter. Keep the
 portable declaration in the skill body so required invocation syntax remains
 available to every runtime.
 
-The published plugin is the one exception, and a deliberate one. Codex, Cursor,
-Kimi, and OpenCode install a repository root rather than a per-runtime
-directory, so those runtimes necessarily share one `skills/` tree with Claude
-and it carries `argument-hint` for all of them. Runtimes that do not read the
+The published plugin is the one exception, and a deliberate one. Codex and
+OpenCode resolve a repository root rather than a per-runtime directory, so those
+runtimes necessarily share one `skills/` tree with Claude and it carries
+`argument-hint` for all of them. Runtimes that do not read the
 field ignore it, and the portable declaration still stays in the skill body. The
 rule above is unchanged for this granular install path, where each runtime gets
 its own destination and the field costs nothing to omit.

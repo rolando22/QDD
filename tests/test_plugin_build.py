@@ -74,8 +74,8 @@ class PluginBuildTests(unittest.TestCase):
     # -- layout -----------------------------------------------------------
 
     def test_the_output_root_is_the_core_plugin(self) -> None:
-        # Codex, Cursor, Kimi, and OpenCode install a repository root at a ref
-        # rather than a subdirectory, so the core plugin has to be the root.
+        # Codex resolves its catalog from a cloned repository root and OpenCode
+        # loads a package entry point from one, so the core plugin is the root.
         self.assertTrue((self.out / "skills").is_dir())
         self.assertTrue((self.out / ".claude-plugin" / "plugin.json").is_file())
         self.assertEqual(
@@ -235,16 +235,20 @@ class PluginBuildTests(unittest.TestCase):
     def test_every_runtime_manifest_is_emitted_for_every_plugin(self) -> None:
         for spec in self.specs:
             plugin_dir = self.plugin_dir(spec)
-            for runtime in ("claude", "codex", "cursor", "kimi"):
+            for runtime in ("claude", "codex"):
                 manifest_path = plugin_dir / f".{runtime}-plugin" / "plugin.json"
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 self.assertEqual(manifest["name"], spec.name, f"{runtime}/{spec.name}")
                 self.assertEqual(manifest["version"], VERSION, f"{runtime}/{spec.name}")
                 self.assertEqual(manifest["description"], spec.description)
-                if runtime != "claude":
-                    # Claude discovers `skills/` by convention; the others
-                    # resolve it through an explicit manifest field.
+                if runtime == "codex":
+                    # Claude discovers `skills/` by convention; Codex resolves
+                    # it through an explicit manifest field.
                     self.assertEqual(manifest["skills"], "./skills/")
+
+            # A runtime whose schema was never verified must not ship a manifest.
+            for dropped in (".cursor-plugin", ".kimi-plugin"):
+                self.assertFalse((plugin_dir / dropped).exists(), f"{spec.name}/{dropped}")
 
     def test_every_manifest_points_at_a_real_skills_directory(self) -> None:
         for spec in self.specs:
@@ -285,6 +289,29 @@ class PluginBuildTests(unittest.TestCase):
                 (self.out / entry["source"].lstrip("./")).resolve(),
                 self.plugin_dir(spec).resolve(),
             )
+
+    def test_codex_marketplace_lists_every_plugin_at_its_built_path(self) -> None:
+        # This catalog is what makes `codex plugin marketplace add` reach the
+        # branch without registering anything in the official Codex marketplace.
+        marketplace = json.loads(
+            (self.out / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8")
+        )
+        entries = {entry["name"]: entry for entry in marketplace["plugins"]}
+        self.assertEqual(set(entries), {spec.name for spec in self.specs})
+
+        for spec in self.specs:
+            source = entries[spec.name]["source"]
+            # `url` would make Codex clone the root; `local` resolves a path
+            # relative to the marketplace, which is where the plugins already are.
+            self.assertEqual(source["source"], "local", spec.name)
+            self.assertEqual(
+                (self.out / source["path"]).resolve(), self.plugin_dir(spec).resolve()
+            )
+            policy = entries[spec.name]["policy"]
+            self.assertEqual(policy["installation"], "AVAILABLE")
+            # The CLI rejects any other value; skills take credentials from the
+            # runtime when they run, never at install time.
+            self.assertIn(policy["authentication"], {"ON_INSTALL", "ON_USE"})
 
     def test_catalog_declares_exactly_one_core_plugin(self) -> None:
         self.assertEqual(len([spec for spec in self.specs if spec.is_core]), 1)

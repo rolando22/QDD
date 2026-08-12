@@ -7,17 +7,16 @@ skills directory, exactly as `INSTALL.md` describes for a manual install. This
 script performs that same flattening deterministically so CI can publish the
 result instead of asking an agent to copy files by hand.
 
-The output root *is* the core plugin. Codex, Cursor, Kimi, and OpenCode install
-a repository root at a ref rather than a subdirectory, so every runtime manifest
-sits side by side over one shared `skills/` directory. Optional packages are
-self-contained plugins under `optional/`, reachable by marketplaces that accept
-a path.
+The output root *is* the core plugin. Codex resolves its catalog from a cloned
+repository root and OpenCode loads a package entry point from one, so every
+runtime manifest sits side by side over one shared `skills/` directory. Optional
+packages are self-contained plugins under `optional/`, reachable through the
+catalogs by path.
 
     build/
     ├── .claude-plugin/{plugin.json,marketplace.json}
+    ├── .agents/plugins/marketplace.json # Codex catalog for `marketplace add`
     ├── .codex-plugin/plugin.json
-    ├── .cursor-plugin/plugin.json
-    ├── .kimi-plugin/plugin.json
     ├── .opencode/plugins/<name>.js
     ├── package.json                     # OpenCode git install entry point
     ├── skills/
@@ -69,10 +68,10 @@ AGENT_DISALLOWED_TOOLS = "Write, Edit, Bash"
 
 SKIP_NAMES = {"__pycache__", ".DS_Store", ".pytest_cache"}
 
-# Manifest shapes are modelled on the files `obra/superpowers` actually ships
-# for each runtime, not on a guessed schema. All of them point at the same
-# flattened `skills/` directory.
-RUNTIMES = ("claude", "codex", "cursor", "kimi", "opencode")
+# All three point at the same flattened `skills/` directory. Adding a runtime is
+# a manifest, not a second build — but only add one whose schema has been read
+# from that tool's own documentation or exercised against its CLI.
+RUNTIMES = ("claude", "codex", "opencode")
 
 
 class BuildError(Exception):
@@ -397,20 +396,12 @@ def write_runtime_manifests(plugin_dir: Path, spec: PluginSpec, version: str,
     # Claude discovers `skills/`, `agents/`, and `hooks/` by convention.
     dump(plugin_dir / ".claude-plugin" / "plugin.json", base_manifest(spec, version, catalog))
 
+    # Codex resolves skills through an explicit manifest field rather than by
+    # scanning a conventional directory.
     codex = base_manifest(spec, version, catalog)
     codex["skills"] = "./skills/"
     codex["interface"] = interface_block(spec, catalog)
     dump(plugin_dir / ".codex-plugin" / "plugin.json", codex)
-
-    cursor = base_manifest(spec, version, catalog)
-    cursor["displayName"] = spec.display_name
-    cursor["skills"] = "./skills/"
-    dump(plugin_dir / ".cursor-plugin" / "plugin.json", cursor)
-
-    kimi = base_manifest(spec, version, catalog)
-    kimi["skills"] = "./skills/"
-    kimi["interface"] = interface_block(spec, catalog)
-    dump(plugin_dir / ".kimi-plugin" / "plugin.json", kimi)
 
     write_opencode(plugin_dir, spec, version, catalog)
 
@@ -492,8 +483,8 @@ def resolve_include(pattern: str) -> list[Path]:
 
 
 def build_plugin(spec: PluginSpec, version: str, catalog: dict, out: Path) -> Report:
-    # The core plugin is the output root itself, because Codex, Cursor, Kimi,
-    # and OpenCode install a repository root rather than a subdirectory.
+    # The core plugin is the output root itself, because Codex resolves its
+    # catalog from a cloned repository root and OpenCode loads `main` from one.
     plugin_dir = out if spec.is_core else out / "optional" / spec.name
     skills_dir = plugin_dir / "skills"
     skills_dir.mkdir(parents=True)
@@ -534,12 +525,18 @@ def build_plugin(spec: PluginSpec, version: str, catalog: dict, out: Path) -> Re
 
 def write_marketplace(out: Path, specs: list[PluginSpec], version: str,
                       catalog: dict) -> None:
-    """Emit a marketplace catalog so the published branch is directly installable.
+    """Emit one marketplace catalog per runtime that has the concept.
 
-    The core plugin's source is the marketplace root; optional packages are
-    subdirectories. `qurable/claude-code-plugins` points its own entries at the
-    same locations.
+    Both make the published branch directly installable without registering
+    anything upstream. The core plugin's source is the marketplace root;
+    optional packages are subdirectories.
     """
+    write_claude_marketplace(out, specs, version, catalog)
+    write_codex_marketplace(out, specs)
+
+
+def write_claude_marketplace(out: Path, specs: list[PluginSpec], version: str,
+                             catalog: dict) -> None:
     marketplace = {
         "name": "qdd-sky",
         "owner": catalog["author"],
@@ -555,6 +552,40 @@ def write_marketplace(out: Path, specs: list[PluginSpec], version: str,
         ],
     }
     target = out / ".claude-plugin"
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "marketplace.json").write_text(
+        json.dumps(marketplace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def write_codex_marketplace(out: Path, specs: list[PluginSpec]) -> None:
+    """Emit the Codex catalog, so `codex plugin marketplace add` reaches the branch.
+
+    `source: local` resolves a path relative to the marketplace root, which is
+    what this is — the catalog ships inside the same tree as the plugins. The
+    `url` source type would make Codex clone the root instead.
+
+    `authentication` accepts only `ON_INSTALL` or `ON_USE`; the skills take
+    credentials from the runtime or an MCP when they actually run, never at
+    install time.
+    """
+    marketplace = {
+        "name": "qdd-sky",
+        "interface": {"displayName": "QDD Sky"},
+        "plugins": [
+            {
+                "name": spec.name,
+                "source": {
+                    "source": "local",
+                    "path": "./" if spec.is_core else f"./optional/{spec.name}",
+                },
+                "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"},
+                "category": "Developer Tools",
+            }
+            for spec in specs
+        ],
+    }
+    target = out / ".agents" / "plugins"
     target.mkdir(parents=True, exist_ok=True)
     (target / "marketplace.json").write_text(
         json.dumps(marketplace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -599,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", default=None, help="semver stamped into every manifest")
     parser.add_argument("--out", default=str(ROOT / "build"), type=Path)
     parser.add_argument("--no-marketplace", action="store_true",
-                        help="skip .claude-plugin/marketplace.json at the output root")
+                        help="skip the Claude and Codex marketplace catalogs")
     args = parser.parse_args(argv)
 
     version = args.version or detect_version()
