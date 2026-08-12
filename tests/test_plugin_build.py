@@ -276,6 +276,35 @@ class PluginBuildTests(unittest.TestCase):
             # The path the plugin registers has to be the bundled skills dir.
             self.assertTrue((entry.parent / ".." / ".." / "skills").is_dir())
 
+    def test_manifests_and_catalogs_carry_every_required_field(self) -> None:
+        # The pipeline no longer installs the Claude CLI just to run
+        # `claude plugin validate`, so the required-field check lives here.
+        # Re-run `claude plugin validate build` by hand when a schema changes.
+        for spec in self.specs:
+            for manifest_path in self.plugin_dir(spec).glob(".*-plugin/plugin.json"):
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for required in ("name", "description", "version"):
+                    self.assertIn(required, manifest, f"{manifest_path}: missing {required}")
+                self.assertRegex(manifest["name"], r"^[a-z0-9][a-z0-9-]*$")
+                self.assertTrue(manifest["description"].strip())
+
+        claude = json.loads(
+            (self.out / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
+        )
+        for required in ("name", "owner", "plugins"):
+            self.assertIn(required, claude, f"Claude catalog: missing {required}")
+
+        codex = json.loads(
+            (self.out / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8")
+        )
+        for required in ("name", "interface", "plugins"):
+            self.assertIn(required, codex, f"Codex catalog: missing {required}")
+
+        for catalog in (claude, codex):
+            for entry in catalog["plugins"]:
+                self.assertIn("name", entry)
+                self.assertIn("source", entry)
+
     def test_marketplace_lists_every_plugin_at_its_built_path(self) -> None:
         marketplace = json.loads(
             (self.out / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")

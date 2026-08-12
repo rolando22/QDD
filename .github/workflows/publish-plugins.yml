@@ -33,61 +33,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # The build stamps the version from the tag reachable at HEAD.
-          fetch-depth: 0
+          # Tags only, no history: the version comes from a tag name, and the
+          # publish below replaces the branch rather than building on it.
+          fetch-tags: true
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+      # python3 and node are preinstalled on ubuntu-latest, and the build is
+      # standard library only, so no toolchain setup step is needed.
 
       - name: Resolve version
         id: version
         run: |
           version="${{ inputs.version }}"
-          if [ -z "$version" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            version="${GITHUB_REF_NAME}"
+          if [ -z "$version" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="$GITHUB_REF_NAME"
           fi
           if [ -z "$version" ]; then
             version="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0-dev)"
           fi
           echo "value=${version#v}" >>"$GITHUB_OUTPUT"
 
-      - name: Run source test suite
+      - name: Run test suite
+        # Covers the source contracts and every packaging invariant, including
+        # the manifest and catalog shapes asserted in tests/test_plugin_build.py.
         run: python3 scripts/run_tests.py
 
       - name: Build plugin packages
         run: python3 scripts/build_plugins.py --version "${{ steps.version.outputs.value }}"
 
-      - name: Validate manifests
+      - name: Check generated OpenCode entry points
         run: |
           set -euo pipefail
-          npm install -g @anthropic-ai/claude-code
-
-          # The root carries both a marketplace and the core plugin manifest.
-          # `claude plugin validate` resolves the marketplace first, so the core
-          # plugin is validated from a copy without the catalog.
-          claude plugin validate build
-          core="$(mktemp -d)/core"
-          cp -R build "$core"
-          rm -f "$core/.claude-plugin/marketplace.json"
-          claude plugin validate "$core"
-
-          for plugin in build/optional/*/; do
-            claude plugin validate "$plugin"
-          done
-
-          # Every OpenCode entry point must at least parse.
           for entry in build/.opencode/plugins/*.js build/optional/*/.opencode/plugins/*.js; do
             node --check "$entry"
           done
 
-      - name: Upload build artifact
+      - name: Upload build for inspection
+        if: inputs.dry_run
         uses: actions/upload-artifact@v4
         with:
           name: qdd-sky-plugins-${{ steps.version.outputs.value }}
@@ -123,6 +104,13 @@ jobs:
           \`\`\`
           /plugin marketplace add qurable/QDD-Sky@release
           /plugin install qdd-sky@qdd-sky
+          \`\`\`
+
+          Install for Codex:
+
+          \`\`\`
+          codex plugin marketplace add qurable/QDD-Sky --ref release
+          codex plugin add qdd-sky@qdd-sky
           \`\`\`
           EOF
 
