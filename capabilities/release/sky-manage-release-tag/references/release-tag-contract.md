@@ -25,21 +25,23 @@ Contract:
 - Preserve the linked ticket bullets verbatim.
 - Do not add rebuild notes, validation lines, backup refs, MR data, unlinked
   ticket text, or prose absent from the changelog section.
-- The tag is annotated and peels to the exact metadata-only release commit, not
-  a later merge commit.
+- The tag is annotated and peels to the exact release commit, not a later merge
+  commit. Normal releases use a metadata-only commit; an explicitly verified
+  `sky-rebuild-tag-chain` one-commit rebuild may include allowlisted functional
+  paths.
 
-The release commit subject is exactly one of:
+The release commit subject is exactly:
 
 ```text
-🔖 chore: release vX.Y.Z with VC-123
-🔖 chore: release vX.Y.Z with VC-123 and VC-456
+🏷️ vX.Y.Z
 ```
 
-It changes only the repository's changelog/version/lockfile release metadata.
-Functional code belongs in the immediately preceding commit. Every ticket in
-the subject appears as a linked bullet in the version section, and every linked
-ticket in that section appears in the subject. Reject duplicate version
-sections or a ticket-scope mismatch before tag creation.
+For a normal release it changes only changelog/version/lockfile metadata and
+functional code belongs in the immediately preceding commit. In a verified
+one-commit tag-chain rebuild it may also contain only the functional paths
+classified by the parent semantic manifest. Ticket detail remains in the
+version section and annotated tag message. Reject duplicate version sections
+or unclassified scope before tag creation.
 
 ## Replacement backup
 

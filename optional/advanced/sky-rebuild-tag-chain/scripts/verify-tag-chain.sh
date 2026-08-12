@@ -4,25 +4,43 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  verify-tag-chain.sh [--remote] [--strict] <repo-path> <base-ref> <next-ref> [<next-ref> ...]
+  verify-tag-chain.sh [--remote] [--strict] [--single-commit] <repo-path> <base-ref> <next-ref> [<next-ref> ...]
 
 Examples:
   verify-tag-chain.sh /workspace/repo v2.9.6 v3.0.1 v3.1.1 HEAD
   verify-tag-chain.sh --remote /workspace/repo v2.9.6 v3.0.1 v3.1.1
+  verify-tag-chain.sh --strict --single-commit /workspace/repo v3.1.0 v3.1.1 v3.2.0 HEAD
 
 Validates ancestry with peeled commits, so annotated tag object hashes do not
 produce false positives or false failures. With --strict, validates the
-release-commit/tag/merge shape required by hotfix rebuild MRs.
+release-commit/tag/merge shape required by hotfix rebuild MRs. Add
+--single-commit when every rebuilt tag must be exactly one combined release
+commit after its predecessor; otherwise strict mode requires the explicitly
+requested split two-commit shape.
 EOF
 }
 
 REMOTE=false
 STRICT=false
-while [[ "${1:-}" == "--remote" || "${1:-}" == "--strict" ]]; do
-  if [[ "$1" == "--remote" ]]; then REMOTE=true; fi
-  if [[ "$1" == "--strict" ]]; then STRICT=true; fi
+SINGLE_COMMIT=false
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --remote) REMOTE=true ;;
+    --strict) STRICT=true ;;
+    --single-commit) SINGLE_COMMIT=true ;;
+    *)
+      echo "FAIL: unknown option: $1" >&2
+      usage
+      exit 2
+      ;;
+  esac
   shift
 done
+
+if $SINGLE_COMMIT && ! $STRICT; then
+  echo "FAIL: --single-commit requires --strict" >&2
+  exit 2
+fi
 
 if [[ $# -lt 3 ]]; then
   usage
@@ -48,6 +66,25 @@ peel_ref() {
 
 object_ref() {
   git rev-parse --verify "$1" 2>/dev/null
+}
+
+json_version_at_ref() {
+  local ref="$1"
+  local path="$2"
+  local mode="${3:-package}"
+
+  git show "$ref:$path" 2>/dev/null | node -e '
+    const mode = process.argv[1];
+    let input = "";
+    process.stdin.on("data", chunk => input += chunk);
+    process.stdin.on("end", () => {
+      const value = JSON.parse(input);
+      const version = mode === "lock"
+        ? `${value.version ?? ""}|${value.packages?.[""]?.version ?? ""}`
+        : (value.version ?? "");
+      process.stdout.write(String(version));
+    });
+  ' "$mode"
 }
 
 echo "== Ref report =="
@@ -98,12 +135,15 @@ if $STRICT; then
   echo "== Strict release-history checks =="
 
   # refs[0] is the previous release. Every following ref until the final merge
-  # must be an annotated tag whose peeled commit is metadata-only.
+  # must be an annotated tag. Strict mode also enforces the selected number of
+  # first-parent commits between consecutive releases.
   for ((i = 1; i < ${#refs[@]} - 1; i++)); do
     tag="${refs[$i]}"
+    previous_ref="${refs[$((i - 1))]}"
     version="${tag#v}"
     tag_type="$(git cat-file -t "$tag" 2>/dev/null || true)"
     release_commit="$(peel_ref "$tag" || true)"
+    previous_commit="$(peel_ref "$previous_ref" || true)"
 
     if [[ "$tag_type" != "tag" ]]; then
       echo "FAIL $tag: rebuilt releases must use annotated tags"
@@ -111,30 +151,73 @@ if $STRICT; then
       continue
     fi
 
+    interval_count="$(git rev-list --first-parent --count "$previous_commit..$release_commit" 2>/dev/null || true)"
+    expected_interval_count=2
+    if $SINGLE_COMMIT; then
+      expected_interval_count=1
+    fi
+    if [[ "$interval_count" != "$expected_interval_count" ]]; then
+      echo "FAIL $tag: expected $expected_interval_count first-parent commit(s) after $previous_ref, found ${interval_count:-unknown}"
+      fail=1
+    else
+      echo "OK   $tag: $interval_count first-parent commit(s) after $previous_ref"
+    fi
+
     subject="$(git log -1 --format=%s "$release_commit")"
-    prefix="🔖 chore: release $tag with "
-    if [[ "$subject" != "$prefix"* ]]; then
-      echo "FAIL $tag: release subject must start '$prefix'"
+    expected_subject="🏷️ $tag"
+    if [[ "$subject" != "$expected_subject" ]]; then
+      echo "FAIL $tag: release subject must be exactly '$expected_subject'"
       fail=1
     fi
 
-    tickets="${subject#"$prefix"}"
-    if ! printf '%s\n' "$tickets" | grep -Eq '^[A-Z]+-[0-9]+( and [A-Z]+-[0-9]+)*$'; then
-      echo "FAIL $tag: release subject must list ticket(s) as 'VC-123 [and VC-456]'"
-      fail=1
+    if ! $SINGLE_COMMIT; then
+      parent="$(git rev-parse "${release_commit}^" 2>/dev/null || true)"
+      if [[ -n "$parent" ]]; then
+        while IFS= read -r changed_path; do
+          case "$changed_path" in
+            changelog.md|CHANGELOG.md|package.json|package-lock.json|yarn.lock|pnpm-lock.yaml|npm-shrinkwrap.json) ;;
+            *)
+              echo "FAIL $tag: release bump mixes functional path $changed_path"
+              fail=1
+              ;;
+          esac
+        done < <(git diff-tree --no-commit-id --name-only -r "$parent" "$release_commit")
+      fi
     fi
 
-    parent="$(git rev-parse "${release_commit}^" 2>/dev/null || true)"
-    if [[ -n "$parent" ]]; then
-      while IFS= read -r changed_path; do
-        case "$changed_path" in
-          changelog.md|CHANGELOG.md|package.json|package-lock.json|yarn.lock|pnpm-lock.yaml|npm-shrinkwrap.json) ;;
-          *)
-            echo "FAIL $tag: release bump mixes functional path $changed_path"
-            fail=1
-            ;;
-        esac
-      done < <(git diff-tree --no-commit-id --name-only -r "$parent" "$release_commit")
+    if git cat-file -e "$release_commit:package.json" 2>/dev/null; then
+      package_version="$(json_version_at_ref "$release_commit" package.json || true)"
+      if [[ "$package_version" != "$version" ]]; then
+        echo "FAIL $tag: package.json version is '$package_version', expected '$version'"
+        fail=1
+      fi
+
+      lockfile=""
+      for candidate in package-lock.json npm-shrinkwrap.json; do
+        if git cat-file -e "$release_commit:$candidate" 2>/dev/null; then
+          lockfile="$candidate"
+          break
+        fi
+      done
+      if [[ -n "$lockfile" ]]; then
+        lock_versions="$(json_version_at_ref "$release_commit" "$lockfile" lock || true)"
+        IFS='|' read -r lock_top_version lock_root_version <<< "$lock_versions"
+        lock_mismatch=0
+        for lock_version in "$lock_top_version" "$lock_root_version"; do
+          if [[ -n "$lock_version" && "$lock_version" != "$version" ]]; then
+            lock_mismatch=1
+          fi
+        done
+        if [[ -z "$lock_top_version" && -z "$lock_root_version" ]]; then
+          echo "FAIL $tag: $lockfile does not declare a package version"
+          fail=1
+        elif [[ "$lock_mismatch" -ne 0 ]]; then
+          echo "FAIL $tag: $lockfile versions are '$lock_versions', expected '$version'"
+          fail=1
+        else
+          echo "OK   $tag: package.json and $lockfile version are $version"
+        fi
+      fi
     fi
 
     tag_body="$(git for-each-ref "refs/tags/$tag" --format='%(contents)')"
@@ -142,20 +225,6 @@ if $STRICT; then
       echo "FAIL $tag: tag message needs Type: PROD or Type: HOTFIX"
       fail=1
     fi
-    for ticket in $tickets; do
-      [[ "$ticket" == "and" ]] && continue
-      if ! printf '%s\n' "$tag_body" | grep -qw "$ticket"; then
-        echo "FAIL $tag: ticket $ticket is absent from annotated tag message"
-        fail=1
-      fi
-    done
-    while IFS= read -r ticket; do
-      [[ -z "$ticket" ]] && continue
-      if ! printf '%s\n' "$tickets" | grep -qw "$ticket"; then
-        echo "FAIL $tag: tag ticket $ticket is absent from release subject"
-        fail=1
-      fi
-    done < <(printf '%s\n' "$tag_body" | grep -oE '[A-Z]+-[0-9]+' | sort -u || true)
   done
 
   final_ref="${refs[$((${#refs[@]} - 1))]}"

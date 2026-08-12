@@ -9,7 +9,8 @@
 - Do not use squash merge for the MR. Squash destroys the ancestry this flow exists to preserve.
 - Do not create a second `*-squash` or presentation branch for the MR. The same rebuilt branch must contain the hotfix, every release bump/tag, and the final `merge --no-ff` commit.
 - Do not treat a zero diff against `origin/main` as failure. For this flow the MR may exist only to join history back into `main`.
-- Do not include release metadata (`changelog.md`, `CHANGELOG.md`, `package.json`, lockfiles) in feature/delta commits. Put version/changelog changes in the bump commit for each tag.
+- In one-commit mode, combine the reconstructed historical delta, every correction intentionally folded into that existing tag, and the tag's release metadata. Unclassified functional drift is forbidden.
+- In explicitly requested split mode, do not include release metadata (`changelog.md`, `CHANGELOG.md`, `package.json`, lockfiles) in the functional/delta commit. Put version/changelog changes in the release commit.
 - Do not leave a code/test fix above a later tag. If one is found, rebuild from the previous release and fold it into the earliest tag that must contain it.
 
 ---
@@ -124,10 +125,14 @@ If protected files overlap with old source changes, preserve the base hotfix unl
 
 ## Step 4: Rebuild each target tag in order
 
-For each target tag, create two commits:
+Use the strategy confirmed by the outcome gate:
 
-1. Feature/delta commit: code state for that historical tag, excluding release metadata.
-2. Bump commit: version/changelog/lockfile for that tag.
+- `one commit per tag` is the default for rebuilt existing tags. Stage the
+  historical delta, explicitly allowlisted corrections that belong to that
+  tag, and release metadata together.
+- `two commits per tag` is allowed only when the user explicitly requests the
+  split. Create the functional/delta commit first and the metadata-only release
+  commit second.
 
 ### First target tag
 
@@ -152,7 +157,7 @@ unreleased or unrelated change into the release. A later `merge --no-ff
 origin/main` is the only permitted point to incorporate main wholesale, and it
 must remain after the final tag.
 
-Commit:
+In explicitly requested split mode, commit the functional delta now:
 
 ```bash
 git commit -m "<gitmoji> <type>(<ticket>): aplicar delta historico <target-tag> sobre <base-tag>"
@@ -170,7 +175,7 @@ git diff <previous-source-ref> <current-source-ref> -- <selected-feature-files> 
 
 Review any protected path overlap before committing.
 
-Commit:
+In explicitly requested split mode, commit the functional delta now:
 
 ```bash
 git commit -m "<gitmoji> <type>(<ticket>): aplicar delta historico <target-tag> sobre <previous-target-tag>"
@@ -184,16 +189,23 @@ After each feature/delta commit, update only the release metadata for that targe
 
 - `changelog.md` or `CHANGELOG.md`
 - `package.json` version, if present
-- lockfile only if dependency changes require it
+- the required lockfile version metadata whenever that lockfile exists
 
-Commit:
+In one-commit mode, stage the historical delta, allowlisted correction, and
+release metadata together. In split mode, stage only the release metadata.
+
+Commit exactly:
 
 ```bash
-git add <changelog-file> package.json <lockfile-if-needed>
-git commit -m "🔖 chore: release <target-tag> with VC-123"
+git add <selected-feature-files-if-single> <changelog-file> package.json <lockfile>
+git commit -m "🏷️ <target-tag>"
 ```
 
-The release subject must mention every ticket in that release section, for example `with VC-1303 and VC-1215`. This is mandatory review/pipeline metadata. The bump commit may modify only changelog, version, and lockfile files; its parent contains the functional delta.
+Keep the release subject exactly `🏷️ <target-tag>`, for example `🏷️ v2.24.0`.
+Ticket and scope detail belongs in the changelog and annotated tag message. Do
+not repeat tickets or add `chore: release` in the subject. In one-commit mode,
+the release commit may contain the reconstructed historical delta and
+allowlisted correction. In split mode, it remains metadata-only.
 
 Create or recreate the annotated tag on the bump commit:
 
@@ -202,8 +214,9 @@ git tag -d <target-tag> 2>/dev/null || true
 ```
 
 Then use `/sky-manage-release-tag` with `<target-tag>`, `HEAD`, and the annotated
-message built from that tag's changelog section at the bump commit. Do not reuse
-a stale tag message blindly.
+message built from that tag's changelog section at the release commit. Pass the
+selected commit strategy and, in one-commit mode, the semantic-manifest result
+that classifies every functional path. Do not reuse a stale tag message blindly.
 
 Validate immediately:
 

@@ -49,8 +49,11 @@ The final MR may show no file changes. That is acceptable when its purpose is to
 Use the helper:
 
 ```bash
-<skill-dir>/scripts/verify-tag-chain.sh --strict <repo-path> <previous-release-tag> <hotfix-tag> <target-tag-1> <target-tag-2> ... HEAD
+<skill-dir>/scripts/verify-tag-chain.sh --strict --single-commit <repo-path> <previous-release-tag> <hotfix-tag> <target-tag-1> <target-tag-2> ... HEAD
 ```
+
+Use `--single-commit` for the default rebuilt-existing-tag strategy. Omit it
+only when the user explicitly requested the split strategy.
 
 It must prove:
 
@@ -58,7 +61,8 @@ It must prove:
 - every target tag is ancestor of the next target tag.
 - the last target tag is ancestor of `HEAD`.
 - local refs are reported as object and peeled commits.
-- every rebuilt tag is annotated, points to a metadata-only release commit, and carries the same ticket(s) in its release subject and tag message.
+- every rebuilt tag is annotated, its release subject is exactly `🏷️ <tag>`, and it is exactly one first-parent commit after its predecessor in `--single-commit` mode or exactly two in explicitly requested split mode;
+- split-mode tags point to metadata-only release commits; one-commit tags rely on the already-passed semantic source-drift gate for allowlisted functional paths;
 - `HEAD` is a two-parent merge with the last tag as first parent and the exact generic merge subject.
 
 The helper does not validate semantic scope. When a semantic manifest exists,

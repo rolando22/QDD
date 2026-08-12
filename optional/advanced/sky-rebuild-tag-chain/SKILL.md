@@ -43,9 +43,11 @@ replaces, the semantic manifest and required build/test gates.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
 5. Create and verify backup refs before replacing any target.
-6. Rebuild functional commits and metadata commits in order. Use the single-tag
-   contract for each target; do not duplicate or relax it.
-7. Prove semantic inclusion/exclusion, metadata-only release commits, strict
+6. Rebuild one combined release commit per existing target tag by default. Fold
+   the preserved historical delta, every explicitly allowlisted correction that
+   belongs to that tag, and its release metadata into that commit. Use a split
+   functional/metadata shape only when the user explicitly requests it.
+7. Prove semantic inclusion/exclusion, the selected commit strategy, strict
    first-parent ancestry, exact tag messages, required builds/tests, and final
    branch shape with the restored verification procedure and script.
 8. Before remote publication, emit the exact publication-batch preview with

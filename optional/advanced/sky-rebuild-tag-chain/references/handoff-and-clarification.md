@@ -50,6 +50,7 @@ Interpretacion:
 - Exceptions: <tickets to exclude, tickets to add from Unreleased, duplicate cleanup>
 - Semantic scope by tag: <for each tag: required ticket/delta, paths or content signatures, changelog entries, and explicit exclusions with a falsifiable check>
 - Version files: <package.json/package-lock only | dependencies change>
+- Commit strategy: <one combined commit per rebuilt existing tag (default, including allowlisted corrections folded into that tag) | explicit split requested by user>
 - Branch: <branch name>
 - Post-tag merge: <merge --no-ff origin/main | no merge>
 - MR expectation: <create after publication and merge without squash | no MR>
@@ -97,6 +98,24 @@ Required inputs:
 | `changelog_strategy` | Whether to move/copy source changelog sections, preserve categories, force `Added`, remove old sections, or add a single deploy bullet | explicit user wording; otherwise ask |
 | `exceptions` | Tickets/entries to add, remove, deduplicate, or keep in `Unreleased` | explicit user wording; otherwise ask if the source changelog has duplicates or unrelated entries |
 | `semantic_scope` | Per-target inclusions and exclusions with evidence that can be tested on the rebuilt tag | mandatory when the request names ticket/change scope, paths, assets, changelog entries, or exclusions |
+| `commit_strategy` | One combined release commit per rebuilt tag or an explicitly requested functional/release split | default to one commit per rebuilt existing tag; a correction authored during the rebuild does not imply a split |
+
+### Commit-strategy gate
+
+Default to `one commit per tag` when every target tag already exists, its
+original peeled commit was recorded, and every functional difference from that
+source is protected by the semantic manifest. This includes a correction
+authored during the rebuild when that correction intentionally belongs to the
+existing tag.
+
+Do not select two commits merely to make a newly authored correction visible.
+The recorded source, semantic manifest, and explicit source-drift allowlist own
+that provenance. Use a split functional/release shape only when the user asks
+for it. If a change belongs after the existing tag, stop and confirm whether it
+is a normal new release or hotfix instead of forcing it into this rebuild.
+
+Example: removing bindings introduced incorrectly in `v4.0.0` and rebuilding
+that tag plus later tags means one combined commit for each rebuilt tag.
 
 Ask at most these questions, only when needed:
 
