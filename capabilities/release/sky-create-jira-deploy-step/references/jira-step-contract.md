@@ -36,6 +36,17 @@ Select `Criticidad` deterministically:
 - `Crítica` (`10907`) or `Baja` (`10910`): only with evidence in the exact
   request/draft.
 
+Build `relatedTicketKeys` before rendering the draft:
+
+- include ticket keys explicitly named by the user;
+- include tickets confirmed by the release tag/changelog or release manifest;
+- deduplicate keys;
+- exclude the configured QA parent, the Step itself, tickets merely inherited
+  from an older tag, and keys inferred only from unrelated ancestry, branch
+  names, or nearby Jira work.
+
+An unconfirmed key is missing evidence, not Related Work scope.
+
 ## Exact draft
 
 Render exactly:
@@ -53,6 +64,8 @@ Destino:
 
 Summary: [<VERTICAL>] <descripción del ticket>
 
+Related work (Relates): <VC-123, VC-456 | none>
+
 Description:
 | Repo | Tag para ticket <VC-XXX or initiative> |
 | --- | --- |
@@ -62,8 +75,8 @@ Description:
 ¿Creo este Step exacto en Jira?
 ```
 
-The `Destino`, `Summary`, separator, and approval question are outside the Jira
-description. Send only the table as the Jira description.
+The `Destino`, `Summary`, `Related work`, separator, and approval question are
+outside the Jira description. Send only the table as the Jira description.
 
 ## Table contract
 
@@ -86,7 +99,10 @@ description. Send only the table as the Jira description.
 ## Authorization and Backlog invariant
 
 Approval is valid only for the exact rendered project, parent, issue type,
-owner, required fields, summary, description, and create/update intent.
+owner, required fields, summary, description, Related Work keys, and
+create/update intent. The same approval covers creation of the listed
+idempotent `Relates` links after the Step exists; it covers no other Jira
+mutation.
 
 Before creating a `Paso regular`, prove through create metadata or a read-only
 equivalent that it starts in `Backlog`. If that cannot be guaranteed, return
@@ -96,6 +112,31 @@ After create, read the issue. If a `Paso regular` status is not exactly
 `Backlog`, return `BLOCKED_STATUS`; report the actual status and do not
 transition, update, or otherwise correct it. For `Paso Urgente` and `Paso
 Hotfix`, report the configured/read-back initial status without transitioning.
+
+## Related Work contract
+
+After Step creation/read-back, process every non-empty `relatedTicketKeys` set:
+
+1. Call `getIssueLinkTypes` and select the symmetric type named `Relates`, with
+   inward and outward descriptions both equal to `relates to`. Do not
+   substitute `Blocks`, `Parent-Child`, remote links, description text, or
+   comments.
+2. Read the Step with `getJiraIssue(fields=["issuelinks", "status"])`. Skip
+   keys already linked through `Relates` so retries remain idempotent.
+3. For each missing key, call `createIssueLink` with the Step as
+   `outwardIssue`, the ticket as `inwardIssue`, and `type = "Relates"`.
+4. Read `issuelinks` again and verify that every confirmed key is present
+   through the selected link type.
+
+Related Work is separate from the Step status invariant. Attempt the links
+after the first status read even when a status mismatch must be reported,
+unless Step creation itself failed. A link failure does not authorize deleting
+or recreating the Step, changing its status, or fabricating equivalent text.
+
+Report `COMPLETE` only after final read-back proves every requested link.
+Report `PARTIAL` when only some keys are verified, `BLOCKED` when none can be
+verified because of connector/auth/permission/link-type failure, and
+`NOT_REQUESTED` for an empty key set. Always list exact linked and missing keys.
 
 ## Final report
 
@@ -116,12 +157,18 @@ Description:
 - Yellow: <count>
 - Contract: OK | BLOCKED
 
+Related work:
+- Requested: <VC-123, VC-456 | none>
+- Linked: <VC-123, VC-456 | none>
+- Missing: <VC-123, VC-456 | none>
+- State: COMPLETE | PARTIAL | BLOCKED | NOT_REQUESTED
+
 Mutation:
 - Intent: create | update | draft only
 - State: DONE | PENDING_APPROVAL | BLOCKED_CONFIG | BLOCKED_STANDARD_DRIFT | BLOCKED_STATUS | FAILED
 - Read-back: OK | unavailable | not applicable
 ```
 
-`DONE` requires exact live read-back; for `Paso regular`, it also requires
-`Backlog`. A successful create response without compliant read-back remains
-blocked.
+`DONE` requires exact live Step read-back; for `Paso regular`, it also requires
+`Backlog`. Related Work has its own state and cannot hide a Step status failure.
+A successful create response without compliant read-back remains blocked.

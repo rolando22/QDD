@@ -1,6 +1,6 @@
 ---
 name: sky-create-jira-deploy-step
-description: 'Draft, create, or narrowly refresh the standard Jira deploy Step containing only the exact repository/tag table. Use when a release needs a Paso regular, Paso Urgente, or Paso Hotfix in the configured Sky deploy project. Do not use for QA evidence, a complex deploy document, status transitions, or any Jira write without approval of the exact draft and destination.'
+description: 'Draft, create, or narrowly refresh the standard Jira deploy Step containing only the exact repository/tag table, then link confirmed in-scope tickets through Jira Relates work. Use when a release needs a Paso regular, Paso Urgente, or Paso Hotfix in the configured Sky deploy project. Do not use for QA evidence, a complex deploy document, status transitions, or any Jira write without approval of the exact draft, related tickets, and destination.'
 ---
 
 # Create Jira Deploy Step
@@ -9,15 +9,17 @@ description: 'Draft, create, or narrowly refresh the standard Jira deploy Step c
 
 Own the standard Jira deploy Step artifact: resolved destination/owner,
 summary, one repository/tag table, initial `Backlog` invariant, exact approval,
-write, and read-back. `sky-write-deploy-doc` owns complex deploy documents; QA
-capabilities own test execution and evidence.
+write, read-back, and idempotent `Relates` links to confirmed in-scope tickets.
+`sky-write-deploy-doc` owns complex deploy documents; QA capabilities own test
+execution and evidence.
 
 ## Reference Loading
 
 Read `references/jira-step-contract.md` completely before drafting, creating,
 or updating a Step. Its draft envelope, description table, links, icons,
 approval boundary, owner/config resolution, `Backlog` invariant, and final
-report are mandatory.
+report are mandatory. Its Related Work resolution, idempotency, and read-back
+rules are also mandatory.
 
 Also read the first existing shared standard relative to this package:
 
@@ -55,12 +57,15 @@ It owns the Jira site, project, default parent, supported issue types, and
    marking it green.
 2. Read the target Jira configuration and any existing Step. Detect duplicates
    before proposing create.
-3. Render the exact local draft from the reference. The Jira description is
-   only the contracted table; destination, summary, and approval question stay
-   outside it.
+3. Build `relatedTicketKeys` from keys explicitly named by the user and tickets
+   confirmed by the release tag/changelog or release manifest. Apply the
+   exclusions in the reference, then render the exact local draft. The Jira
+   description is only the contracted table; destination, summary, Related
+   Work preview, and approval question stay outside it.
 4. Obtain explicit approval for the exact summary, table, project, parent,
-   issue type, owner, required fields, and create/update intent. A general
-   release, tag, MR, or Confluence approval does not authorize this Jira write.
+   issue type, owner, required fields, Related Work keys, and create/update
+   intent. A general release, tag, MR, or Confluence approval does not
+   authorize these Jira writes.
 5. For `Paso regular`, create only when Jira metadata proves it will start in
    `Backlog`. Do not use a transition or follow-up status edit to force it. For
    urgent/hotfix Steps, preserve the currently configured initial workflow
@@ -71,7 +76,11 @@ It owns the Jira site, project, default parent, supported issue types, and
 7. Re-read the issue. Verify key, summary, description, parent, issue type,
    owner, required fields, and exact configured initial status. For a
    `Paso regular`, that status must be `Backlog`.
-8. Return the reference's final report. If a regular Step was created in any
+8. When `relatedTicketKeys` is non-empty, resolve the symmetric Jira link type
+   `Relates`, skip existing links, create only the missing links, and re-read
+   `issuelinks` to verify the final set. Attempt this after the status read even
+   when the status itself is noncompliant; never change status as a workaround.
+9. Return the reference's final report. If a regular Step was created in any
    status other than `Backlog`, report `BLOCKED_STATUS` and its actual status
    without modifying it.
 
@@ -81,5 +90,7 @@ It owns the Jira site, project, default parent, supported issue types, and
   dependencies, rollback, notes, Confluence links, or prose to the description.
 - Do not transition, relabel, comment on, or otherwise broaden the Jira
   mutation.
+- Do not replace `Relates` links with another link type, description text,
+  comments, remote links, or parent/child relationships.
 - A draft is local output. Jira creation/update always requires approval of the
-  exact rendered artifact and destination.
+  exact rendered artifact, Related Work set, and destination.
