@@ -33,6 +33,31 @@ class MicrofrontendContractTests(unittest.TestCase):
         self.assertIn("does not make the browser page origin `localhost`", recipes)
         self.assertIn("Do not add `localhost` to backend CORS", recipes)
 
+    def test_recipe_d_declares_the_design_system_publication_exception(self) -> None:
+        recipes = (ROOT / "references" / "local-override-recipes.md").read_text(
+            encoding="utf-8"
+        )
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+
+        self.assertIn("Publication rule for this recipe (explicit exception)", recipes)
+        # When the request authorizes the publication.
+        self.assertIn("end-to-end", recipes)
+        self.assertIn("prove registry consumption", recipes)
+        # What may be published and where the values come from.
+        self.assertIn("pre-release publication of", recipes)
+        self.assertIn("script, registry, version,", recipes)
+        # Read-back confirmation.
+        self.assertIn("Read-back confirmation", recipes)
+        # Restoration of local testing changes.
+        self.assertIn("Restoration", recipes)
+        # Explicit out-of-scope actions.
+        self.assertIn("Still out of scope", recipes)
+        self.assertIn("stable/clean-semver release", recipes)
+
+        # The owner contract acknowledges the same exception.
+        self.assertIn("publication exception", skill)
+        self.assertIn("confirmed by read-back", skill)
+
 
 if __name__ == "__main__":
     unittest.main()

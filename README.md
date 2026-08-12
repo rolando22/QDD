@@ -51,6 +51,7 @@ contract risk, a real handoff, or an explicit request.
 `sky-refine-ticket`, `sky-plan-change`, `sky-generate-technical-spec`,
 `sky-microfrontends`, `sky-create-ticket-branch`,
 `sky-reconstruct-ticket-branch`, `sky-implement-change`,
+`sky-implement-mobile-change`, `sky-iterate-local-findings`,
 `sky-write-code-tests`, `sky-run-local-validation`,
 `sky-review-code-change`, `sky-publish-mr-review`, `sky-explore-code`, `sky-trace-contract`,
 `sky-find-gitlab-repo`, `sky-clone-gitlab-repo`, `sky-commit-changes`,
@@ -58,9 +59,9 @@ contract risk, a real handoff, or an explicit request.
 
 ### QA
 
-`sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence`,
-`sky-publish-qa-evidence`, `sky-verify-deployment`, and
-`sky-create-test-pnr`.
+`sky-plan-tests`, `sky-run-tests`, `sky-run-mobile-app`,
+`sky-assess-qa-evidence`, `sky-publish-qa-evidence`,
+`sky-verify-deployment`, and `sky-create-test-pnr`.
 
 ### Runtime
 
@@ -144,7 +145,9 @@ sessions come from the runtime. See
 | `sky-refine-ticket`, `sky-jira-report` | Read-only Atlassian MCP |
 | `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
 | `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
-| `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
+| `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-implement-mobile-change`, `sky-iterate-local-findings`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
+| `sky-run-mobile-app` | Mobile app checkout, platform simulator/emulator tooling, and a mobile-automation MCP; non-Prod app environments only |
+| `sky-process-ticket-backlog` (optional advanced) | Everything `sky-take-ticket` requires, applied per backlog item |
 | `sky-create-ticket-branch`, `sky-commit-changes`, `sky-reconstruct-ticket-branch`, `sky-create-release-branch`, `sky-update-release-metadata`, `sky-write-release-notes`, `sky-write-deploy-doc`, `sky-write-postmortem` | Local Git; Python 3 for deterministic metadata tools |
 | `sky-find-gitlab-repo` | GitLab MCP; `glab`/API and `jq` fallback |
 | `sky-clone-gitlab-repo`, `sky-push-branch`, `sky-create-mr`, `sky-publish-mr-review` | Remote Git; GitLab MCP or `glab` for MR operations; exact approval before MR comment publication |
@@ -177,8 +180,8 @@ sessions come from the runtime. See
 
 ## Agents
 
-`contract_trace_auditor`, `qa_evidence_auditor`, and
-`release_evidence_auditor` are packaged inside their owner capabilities. Invoke
+`contract_trace_auditor`, `qa_evidence_auditor`, `release_evidence_auditor`,
+and `mobile_evidence_auditor` are packaged inside their owner capabilities. Invoke
 them manually or through declared high-risk assurance gates. Capabilities also
 work without multi-agent support. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -190,6 +193,7 @@ work without multi-agent support. See
 - `sky-package-spike-deliverable` under `optional/deliverables/`: packaged spike handoff.
 - `sky-create-presentation` under `optional/presentations/`: local presentation deliverable.
 - `sky-create-illustrated-explainer` under `optional/visual/`: illustrated local explainer.
+- `sky-process-ticket-backlog` under `optional/advanced/`: iterate a supplied multi-ticket backlog through `sky-take-ticket` with isolation verification and one consolidated report.
 
 ## Documentation
 

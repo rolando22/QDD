@@ -143,6 +143,7 @@ Agent contracts live inside their owner capability:
 - `sky-trace-contract/agent/contract-trace-auditor`
 - `sky-assess-qa-evidence/agent/qa-evidence-auditor`
 - `sky-verify-release/agent/release-evidence-auditor`
+- `sky-run-mobile-app/agent/mobile-evidence-auditor`
 
 The installer reads the single `AGENT.md` and generates the native Codex or
 Claude profile. The runtime selects the model. Without agent support, the
