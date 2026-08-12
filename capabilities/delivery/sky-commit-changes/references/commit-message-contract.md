@@ -32,7 +32,7 @@ DB-Change: true | false
 | `refactor` | ♻️ | Refactoring without behavior change |
 | `test` | ✅ | Add or modify tests |
 | `chore` | 🔧 | Configuration, dependencies, or build |
-| `release` | 🏷️ | Version or release metadata; the release owner may require the compact `🏷️ vX.Y.Z` subject without type/scope |
+| `release` | 🏷️ | Version or release metadata; the release owner may require `🏷️ vX.Y.Z with VC-123[ and VC-456]` without type/scope |
 | `docs` | 📝 | Documentation only |
 | `perf` | ⚡ | Performance improvement |
 | `style` | 🎨 | Formatting without logic change |

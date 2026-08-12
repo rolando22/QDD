@@ -430,8 +430,8 @@ class ExactFormatRestorationTests(unittest.TestCase):
                 "Type: PROD",
                 "### Added",
                 "- [VC-123](<jira-base-url>/browse/VC-123)",
-                "🏷️ vX.Y.Z",
-                "do not repeat it in the commit subject",
+                "🏷️ vX.Y.Z with VC-123",
+                "🏷️ vX.Y.Z with VC-123 and VC-456",
             ],
         )
 
@@ -870,14 +870,14 @@ class TagChainRestorationTests(unittest.TestCase):
                 encoding="utf-8",
             )
             git("add", "CHANGELOG.md")
-            git("commit", "-q", "-m", "🏷️ v1.1.0")
+            git("commit", "-q", "-m", "🏷️ v1.1.0 with VC-123")
             release_commit = git("rev-parse", "HEAD").stdout.strip()
             git(
                 "tag",
                 "-a",
                 "v1.1.0",
                 "-m",
-                "Type: PROD\n\nVC-123 Restored behavior",
+                "Type: PROD\n\n- [VC-123](https://jira.invalid/browse/VC-123) Restored behavior",
             )
 
             git("switch", "-q", "-c", "integration-source", base_commit)
@@ -966,7 +966,8 @@ class TagChainRestorationTests(unittest.TestCase):
 
             (repo / "service.txt").write_text("base\nfixed\n", encoding="utf-8")
             (repo / "CHANGELOG.md").write_text(
-                "# Changelog\n\n## [1.1.0]\nType: HOTFIX\n- VC-123 fixed\n",
+                "# Changelog\n\n## [1.1.0]\nType: HOTFIX\n"
+                "- VC-123 fixed\n- VC-456 covered\n",
                 encoding="utf-8",
             )
             (repo / "package.json").write_text(
@@ -980,13 +981,15 @@ class TagChainRestorationTests(unittest.TestCase):
                 encoding="utf-8",
             )
             git("add", ".")
-            git("commit", "-q", "-m", "🏷️ v1.1.0")
+            git("commit", "-q", "-m", "🏷️ v1.1.0 with VC-123 and VC-456")
             git(
                 "tag",
                 "-a",
                 "v1.1.0",
                 "-m",
-                "Type: HOTFIX\n\nVC-123 Fixed behavior",
+                "Type: HOTFIX\n\n"
+                "- [VC-123](https://jira.invalid/browse/VC-123) Fixed behavior\n"
+                "- [VC-456](https://jira.invalid/browse/VC-456) Covered behavior",
             )
 
             git("switch", "-q", "-c", "integration-source", base_commit)
@@ -1022,6 +1025,36 @@ class TagChainRestorationTests(unittest.TestCase):
             self.assertIn(
                 "package.json and package-lock.json version are 1.1.0",
                 valid.stdout,
+            )
+
+            git("tag", "-d", "v1.1.0")
+            git(
+                "tag",
+                "-a",
+                "v1.1.0",
+                "-m",
+                "Type: HOTFIX\n\n"
+                "- [VC-999](https://jira.invalid/browse/VC-999) Wrong ticket",
+            )
+            mismatched_ticket = subprocess.run(
+                [
+                    "bash",
+                    str(script),
+                    "--strict",
+                    "--single-commit",
+                    str(repo),
+                    "v1.0.0",
+                    "v1.1.0",
+                    "HEAD",
+                ],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertNotEqual(mismatched_ticket.returncode, 0)
+            self.assertIn(
+                "subject tickets and annotated-tag tickets must match exactly and in order",
+                mismatched_ticket.stdout,
             )
 
             invalid_mode = subprocess.run(

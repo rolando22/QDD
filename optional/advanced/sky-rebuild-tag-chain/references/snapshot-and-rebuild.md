@@ -198,14 +198,15 @@ Commit exactly:
 
 ```bash
 git add <selected-feature-files-if-single> <changelog-file> package.json <lockfile>
-git commit -m "🏷️ <target-tag>"
+git commit -m "🏷️ <target-tag> with VC-123[ and VC-456]"
 ```
 
-Keep the release subject exactly `🏷️ <target-tag>`, for example `🏷️ v2.24.0`.
-Ticket and scope detail belongs in the changelog and annotated tag message. Do
-not repeat tickets or add `chore: release` in the subject. In one-commit mode,
-the release commit may contain the reconstructed historical delta and
-allowlisted correction. In split mode, it remains metadata-only.
+Keep the tag first and list every linked release ticket once, preserving
+release-section order and joining multiple keys with ` and `. For example:
+`🏷️ v2.24.0 with VC-1576 and VC-1618`. A confirmed no-ticket release may use
+`🏷️ v2.24.0`. Do not add `chore: release`. In one-commit mode, the release
+commit may contain the reconstructed historical delta and allowlisted
+correction. In split mode, it remains metadata-only.
 
 Create or recreate the annotated tag on the bump commit:
 

@@ -62,7 +62,9 @@ git -C <repo-root> diff-tree --no-commit-id --name-only -r \
 
 Require:
 
-- subject exactly `🏷️ vX.Y.Z`;
+- subject exactly `🏷️ vX.Y.Z with VC-123[ and VC-456]`, with exact ticket
+  parity against the linked version bullets; a confirmed no-ticket release may
+  use `🏷️ vX.Y.Z` only when the version section also has no ticket key;
 - one version section with matching version/date/type;
 - only changelog, package version, and required lockfile metadata in the
   release commit by default;

@@ -126,13 +126,14 @@ Use the commit owner and the exact subject from
 `sky-update-release-metadata`:
 
 ```text
-🏷️ vX.Y.Z
+🏷️ vX.Y.Z with VC-123
+🏷️ vX.Y.Z with VC-123 and VC-456
 ```
 
 Stage only the repository changelog, package version, and required lockfile
-metadata. Verify staged paths before committing. Ticket scope remains in the
-changelog, Jira Release record, and applicable trailers; do not repeat it in
-the compact release subject.
+metadata. Verify staged paths before committing. Every linked release ticket
+must appear once in the subject and every subject ticket must be a linked
+release bullet. Use `🏷️ vX.Y.Z` only for a confirmed no-ticket release.
 
 ## Step 7: Push and tag only within authority
 

@@ -30,18 +30,20 @@ Contract:
   `sky-rebuild-tag-chain` one-commit rebuild may include allowlisted functional
   paths.
 
-The release commit subject is exactly:
+The release commit subject matches one of these forms:
 
 ```text
-🏷️ vX.Y.Z
+🏷️ vX.Y.Z with VC-123
+🏷️ vX.Y.Z with VC-123 and VC-456
 ```
 
 For a normal release it changes only changelog/version/lockfile metadata and
 functional code belongs in the immediately preceding commit. In a verified
 one-commit tag-chain rebuild it may also contain only the functional paths
-classified by the parent semantic manifest. Ticket detail remains in the
-version section and annotated tag message. Reject duplicate version sections
-or unclassified scope before tag creation.
+classified by the parent semantic manifest. Require exact ticket parity between
+the commit subject and linked bullets in the version section/tag message. A
+confirmed no-ticket release uses `🏷️ vX.Y.Z`. Reject duplicate version sections,
+ticket mismatch, or unclassified scope before tag creation.
 
 ## Replacement backup
 

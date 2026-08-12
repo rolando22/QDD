@@ -104,7 +104,7 @@ class ReleaseFormatContractTests(unittest.TestCase):
         expected_markers = {
             "sky-update-release-metadata/references/release-metadata-contract.md": [
                 "## [X.Y.Z] - YYYY-MM-DD",
-                "🏷️ vX.Y.Z",
+                "🏷️ vX.Y.Z with VC-123",
                 "Release metadata:",
             ],
             "sky-write-release-notes/references/release-notes-contract.md": [

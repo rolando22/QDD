@@ -164,9 +164,18 @@ if $STRICT; then
     fi
 
     subject="$(git log -1 --format=%s "$release_commit")"
-    expected_subject="🏷️ $tag"
-    if [[ "$subject" != "$expected_subject" ]]; then
-      echo "FAIL $tag: release subject must be exactly '$expected_subject'"
+    subject_prefix="🏷️ $tag"
+    subject_tickets=""
+    if [[ "$subject" == "$subject_prefix" ]]; then
+      :
+    elif [[ "$subject" == "$subject_prefix with "* ]]; then
+      subject_tickets="${subject#"$subject_prefix with "}"
+      if ! printf '%s\n' "$subject_tickets" | grep -Eq '^[A-Z]+-[0-9]+( and [A-Z]+-[0-9]+)*$'; then
+        echo "FAIL $tag: release tickets must use 'VC-123 [and VC-456]'"
+        fail=1
+      fi
+    else
+      echo "FAIL $tag: release subject must be '$subject_prefix with VC-123[ and VC-456]' or '$subject_prefix' for a no-ticket release"
       fail=1
     fi
 
@@ -223,6 +232,18 @@ if $STRICT; then
     tag_body="$(git for-each-ref "refs/tags/$tag" --format='%(contents)')"
     if ! printf '%s\n' "$tag_body" | grep -Eq '^Type: (PROD|HOTFIX)$'; then
       echo "FAIL $tag: tag message needs Type: PROD or Type: HOTFIX"
+      fail=1
+    fi
+
+    tag_tickets="$(
+      printf '%s\n' "$tag_body" \
+        | sed -nE 's/^- \[([A-Z]+-[0-9]+)\]\([^)]*\) .*/\1/p' \
+        | awk '!seen[$0]++ { tickets = tickets (tickets ? " and " : "") $0 } END { print tickets }'
+    )"
+    if [[ "$subject_tickets" != "$tag_tickets" ]]; then
+      echo "FAIL $tag: subject tickets and annotated-tag tickets must match exactly and in order"
+      echo "  subject: ${subject_tickets:-<none>}"
+      echo "  tag: ${tag_tickets:-<none>}"
       fail=1
     fi
   done

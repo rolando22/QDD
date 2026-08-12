@@ -61,7 +61,7 @@ It must prove:
 - every target tag is ancestor of the next target tag.
 - the last target tag is ancestor of `HEAD`.
 - local refs are reported as object and peeled commits.
-- every rebuilt tag is annotated, its release subject is exactly `🏷️ <tag>`, and it is exactly one first-parent commit after its predecessor in `--single-commit` mode or exactly two in explicitly requested split mode;
+- every rebuilt tag is annotated, its release subject starts with `🏷️ <tag>` and has exact ticket parity with its annotated message, and it is exactly one first-parent commit after its predecessor in `--single-commit` mode or exactly two in explicitly requested split mode;
 - split-mode tags point to metadata-only release commits; one-commit tags rely on the already-passed semantic source-drift gate for allowlisted functional paths;
 - `HEAD` is a two-parent merge with the last tag as first parent and the exact generic merge subject.
 
