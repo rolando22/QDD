@@ -15,6 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Generated plugin packages under `build/` duplicate the source packages.
+IGNORED_PARTS = {".git", "build", "__pycache__"}
+
+
+def is_source(path: Path) -> bool:
+    return IGNORED_PARTS.isdisjoint(path.parts)
+
 
 def read(relative_path: str) -> str:
     return (ROOT / relative_path).read_text(encoding="utf-8")
@@ -51,7 +58,7 @@ def frontmatter(text: str) -> dict[str, object]:
 def package_index() -> dict[str, Path]:
     packages: dict[str, Path] = {}
     for skill_file in ROOT.glob("**/SKILL.md"):
-        if ".git" in skill_file.parts:
+        if not is_source(skill_file):
             continue
         metadata = frontmatter(skill_file.read_text(encoding="utf-8"))
         name = str(metadata["name"])
@@ -659,7 +666,7 @@ class FlatInstallClosureTests(unittest.TestCase):
                         f"{name}: broken _qdd-docs reference {qdd_resource}",
                     )
 
-            source_openai = sorted(ROOT.glob("**/agents/openai.yaml"))
+            source_openai = sorted(p for p in ROOT.glob("**/agents/openai.yaml") if is_source(p))
             copied_openai = sorted(runtime.glob("*/agents/openai.yaml"))
             self.assertEqual(len(copied_openai), len(source_openai))
 

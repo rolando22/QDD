@@ -130,6 +130,10 @@ five workflows and their core closure. It shows the diff, preserves unrelated
 skills, materializes the embedded architecture source, `.env.defaults`, and
 workspace preferences, and installs packaged agents when supported.
 
+For a prebuilt installation instead, `scripts/build_plugins.py` applies the same
+flattening rules mechanically and publishes the result to the `release` branch,
+installable by Claude Code, Codex, Cursor, Kimi, and OpenCode from one root.
+
 ## Requirements
 
 Versioned `.env.defaults` contains shared non-secret configuration. Each
