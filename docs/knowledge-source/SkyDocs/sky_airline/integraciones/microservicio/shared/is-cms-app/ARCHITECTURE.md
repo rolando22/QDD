@@ -72,7 +72,7 @@ responde el catálogo o el objeto de flag inexistente.
 | React | 19.2.1 |
 | Imágenes | sharp 0.34.2 |
 | Tests | Vitest 3.2.3 (int) + Playwright 1.56.1 (e2e) + Testing Library |
-| Package manager | pnpm ^10 (Node ^18.20.2 \|\| >=20.9.0) |
+| Package manager | **npm** — único lockfile es `package-lock.json` y el `Dockerfile` resuelve a `npm ci` / `npm run build`. `package.json` declara `packageManager: pnpm@10.33.0` y `engines.pnpm`, pero es metadata heredada del scaffold de Payload: no hay `pnpm-lock.yaml` (Node ^18.20.2 \|\| >=20.9.0) |
 | Package name | `is-cms-app` |
 | Puerto | 3000 (`NEXT_PUBLIC_SERVER_URL`) |
 
@@ -268,12 +268,15 @@ sequenceDiagram
 ## Setup local
 
 ```bash
-pnpm install
-pnpm dev                # Next.js + Payload admin en :3000/admin
-pnpm test:int           # vitest
-pnpm test:e2e           # playwright
-pnpm generate:types     # regenera src/payload-types.ts
+npm ci
+npm run dev             # Next.js + Payload admin en :3000/admin
+npm run test:int        # vitest
+npm run generate:types  # regenera src/payload-types.ts
 ```
+
+> ⚠️ Los scripts `test` y `test:e2e` de `package.json` invocan `pnpm run` / `pnpm exec`
+> internamente, así que fallan bajo npm si pnpm no está instalado. Para e2e usar
+> `npx playwright test` hasta que se limpien esos scripts.
 
 Tests: `tests/int/api.int.spec.ts`, `tests/int/feature-flags.int.spec.ts`,
 `tests/int/feature-flags-endpoint.int.spec.ts` (ampliado en VC-1733), `tests/e2e/frontend.e2e.spec.ts`.
@@ -302,7 +305,8 @@ CI: `.gitlab-ci.yml` incluye el template `sky-infra/microservicios/ci-templates-
 | **Alta** | `/sdk-payload` fue eliminado en VC-1733 y su reemplazo es `/batch`. Cualquier consumidor que lo use va a fallar del mismo modo silencioso. No se encontró consumidor en el workspace local, pero la búsqueda no cubre repos sin checkout | `feature-flag.ts` (endpoints) | Buscar consumidores de `/sdk-payload` en GitLab antes de desplegar |
 | **Alta** | **TSTS caído**: toda ruta responde `{"message":"There was an error initializing Payload"}` (probe 12-08-2026). Probablemente `DATABASE_URI`/`PAYLOAD_SECRET` mal seteados o Mongo inaccesible | entorno TSTS | Revisar configuración y conectividad a Mongo del namespace |
 | Media | `seats-availability-bl` tiene `feature_flags_cms` configurado en qa/stage/production pero no se encontró código que lo consuma | `configuration-{qa,stage,production}-k8s/seats-availability-bl-*.yml` | Confirmar si es config muerta y removerla, o si el consumo está en un módulo no versionado localmente |
-| Media | El pipeline no ejecuta tests: `unit_test` y `upload-report-coverage` están sobrescritos con `echo "Skipping"` | `.gitlab-ci.yml` | Habilitar `pnpm test:int` en CI, sobre todo con dos renombres de endpoint en dos releases |
+| Media | El pipeline no ejecuta tests: `unit_test` y `upload-report-coverage` están sobrescritos con `echo "Skipping"` | `.gitlab-ci.yml` | Habilitar `npm run test:int` en CI, sobre todo con dos renombres de endpoint en dos releases |
+| Media | **`package.json` declara pnpm pero el repo se maneja con npm.** `packageManager: pnpm@10.33.0` y `engines.pnpm: ^9 \|\| ^10` conviven con `package-lock.json` como único lockfile. Con Corepack activo, `engines.pnpm` puede bloquear comandos npm; y los scripts `test` / `test:e2e` invocan `pnpm run` / `pnpm exec`, así que fallan en un entorno solo-npm | `package.json:16-17,52-63` | Quitar `packageManager`, `engines.pnpm` y el bloque `pnpm`, y reescribir esos dos scripts con `npm run` / `npx` |
 | Media | Lectura de flags **sin autenticación** (`access.read: () => true`): cualquiera con la URL ve keys, descripciones, reglas y `metadata` | `feature-flag.ts` (`access.read`) | Evaluar exigir API key o restringir por red; documentar que `metadata`/`description` no deben contener nada sensible |
 | Media | Dos renombres incompatibles de endpoints en dos releases consecutivas (`/sdk-list`→`/` en v1.1.0, `/sdk-payload`→`/batch` en VC-1733), sin alias de compatibilidad ni deprecación | `feature-flag.ts` (endpoints) | Mantener alias temporales que respondan el shape viejo mientras migran los consumidores |
 | Baja | `limit: 1000` hardcodeado en los listados; superarlo trunca en silencio | endpoints `/` y `/batch` | Paginar o alertar al acercarse al límite |
