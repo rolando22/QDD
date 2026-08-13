@@ -188,6 +188,8 @@ work without multi-agent support. See
 
 ## Optional packages
 
+- `sky-audit-day` under `optional/qa/`: blind double-pass review over a Sky feature/fix/hotfix diff.
+- `sky-mutation-test` under `optional/qa/`: ephemeral StrykerJS mutation testing for a Sky microservice.
 - `sky-rebuild-tag-chain` under `optional/advanced/`: explicit exceptional tag-chain reconstruction.
 - `sky-create-html-explainer` under `optional/html/`: local self-contained HTML only; no publication or video.
 - `sky-package-spike-deliverable` under `optional/deliverables/`: packaged spike handoff.
