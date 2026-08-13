@@ -22,7 +22,7 @@ class ClassicPreparationContractTests(unittest.TestCase):
             "independently per repository",
             "TypeScript",
             "metadata-only release commit",
-            "🔖 chore: release vX.Y.Z with VC-123",
+            "🏷️ vX.Y.Z with VC-123",
             "Never push directly to `main`/`master`",
             "exactly one unified",
             "Paso regular",

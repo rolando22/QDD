@@ -49,8 +49,11 @@ The final MR may show no file changes. That is acceptable when its purpose is to
 Use the helper:
 
 ```bash
-<skill-dir>/scripts/verify-tag-chain.sh --strict <repo-path> <previous-release-tag> <hotfix-tag> <target-tag-1> <target-tag-2> ... HEAD
+<skill-dir>/scripts/verify-tag-chain.sh --strict --single-commit <repo-path> <previous-release-tag> <hotfix-tag> <target-tag-1> <target-tag-2> ... HEAD
 ```
+
+Use `--single-commit` for the default rebuilt-existing-tag strategy. Omit it
+only when the user explicitly requested the split strategy.
 
 It must prove:
 
@@ -58,7 +61,8 @@ It must prove:
 - every target tag is ancestor of the next target tag.
 - the last target tag is ancestor of `HEAD`.
 - local refs are reported as object and peeled commits.
-- every rebuilt tag is annotated, points to a metadata-only release commit, and carries the same ticket(s) in its release subject and tag message.
+- every rebuilt tag is annotated, its release subject starts with `🏷️ <tag>` and has exact ticket parity with its annotated message, and it is exactly one first-parent commit after its predecessor in `--single-commit` mode or exactly two in explicitly requested split mode;
+- split-mode tags point to metadata-only release commits; one-commit tags rely on the already-passed semantic source-drift gate for allowlisted functional paths;
 - `HEAD` is a two-parent merge with the last tag as first parent and the exact generic merge subject.
 
 The helper does not validate semantic scope. When a semantic manifest exists,
@@ -74,8 +78,8 @@ If any ancestor check fails, stop and rebuild before pushing.
 Before any push, show:
 
 ```text
-Backups to push:
-- backup/...
+Original refs recorded:
+- vX.Y.Z -> object <old tag-object> / peeled <source commit>
 
 Tags to force-push:
 - vX.Y.Z -> <peeled commit>
@@ -99,14 +103,13 @@ Mandatory validation gates:
 Ask for one explicit publication approval only after every mandatory validation
 gate and semantic check passes. An unavailable, skipped, failed, or
 non-conclusive build/test command blocks publication exactly like a failed
-ancestry check. It must state that it covers backup/tag/branch publication
-**and** MR creation; it does not authorize merging the MR, squashing, Jira, or
-Confluence writes.
+ancestry check. It must state that it covers tag/branch publication **and** MR
+creation; it does not authorize merging the MR, squashing, Jira, or Confluence
+writes.
 
 Then:
 
 ```bash
-git push origin backup/<tag>-before-rebuild-YYYYMMDD
 git push origin <target-tag> --force
 git push origin <branch-name> --force-with-lease
 ```
@@ -121,7 +124,7 @@ until the branch is merged to `main`.
 
 For each checkpoint:
 
-1. Push backup tags and rebuilt tags first.
+1. Push rebuilt tags first.
 2. Move the MR source branch to the checkpoint commit with
    `--force-with-lease` against the known remote SHA.
 3. Wait for the MR pipeline with source `merge_request_event`.
@@ -150,8 +153,8 @@ the user/handoff only; never paste it into a GitLab MR description.
 Base hotfix:
 - <base-tag> -> <peeled commit>
 
-Backups:
-- <old target tag> -> <backup ref> -> <peeled commit>
+Refs originales:
+- <old target tag> -> object <old tag-object> / peeled <source commit>
 
 Nueva cadena:
 - <base-tag> -> <feature commit target 1> -> <bump/tag target 1> -> <feature commit target 2> -> <bump/tag target 2> -> <merge commit>
@@ -173,7 +176,7 @@ MR:
 When the outcome gate does not explicitly say `no MR`, create or update the MR
 with the `/sky-create-mr` description contract. The MR body
 must summarize only the final applied changes from the commits. Do not include
-this output's validation, refs, hashes, backup tags, local paths, branch/tag
-mechanics, or pipeline checkpoints in the MR body.
+this output's validation, refs, hashes, source snapshots, local paths,
+branch/tag mechanics, or pipeline checkpoints in the MR body.
 
 If anything is uncertain, say exactly which ref/path needs human confirmation before continuing.

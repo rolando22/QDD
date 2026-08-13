@@ -7,7 +7,7 @@ creating a normal feature/release branch:
 - "recrear tags", "rearmar tags", "retag", "rebuild tags"
 - "hotfix en un tag anterior"
 - "el tag history no incluye vX.Y.Z"
-- "mover tags actuales a backup"
+- "recrear tags existentes conservando su SHA fuente"
 - "vA.B.C -> vX.Y.Z -> vY.Z.W -> merge --no-ff"
 - "tengo que recrear varios tags"
 
@@ -50,6 +50,7 @@ Interpretacion:
 - Exceptions: <tickets to exclude, tickets to add from Unreleased, duplicate cleanup>
 - Semantic scope by tag: <for each tag: required ticket/delta, paths or content signatures, changelog entries, and explicit exclusions with a falsifiable check>
 - Version files: <package.json/package-lock only | dependencies change>
+- Commit strategy: <one combined commit per rebuilt existing tag (default, including allowlisted corrections folded into that tag) | explicit split requested by user>
 - Branch: <branch name>
 - Post-tag merge: <merge --no-ff origin/main | no merge>
 - MR expectation: <create after publication and merge without squash | no MR>
@@ -91,29 +92,48 @@ Required inputs:
 | `repo_path` | Repo where tags will be rebuilt | current git repo, repo name in request, or GitLab URL |
 | `base_tag` | Corrected hotfix/base tag that all later tags must contain | explicit tag like `v2.9.6` |
 | `target_tags` | Ordered tags to recreate after the base | explicit list like `v3.0.1 v3.1.1` |
-| `source_refs` | Old refs whose content/deltas must be reapplied | current target tags before backup, or existing `backup/...` refs |
-| `functional_source_ref` | Exact historical tree that defines the target tag’s code scope | normally the old target tag or its backup; never infer `origin/main` from “fuente actual” |
+| `source_refs` | Old refs whose content/deltas must be reapplied | recorded remote peeled SHA for each current target tag before replacement |
+| `functional_source_ref` | Exact historical tree that defines the target tag’s code scope | normally the recorded old target peeled SHA; never infer `origin/main` from “fuente actual” |
 | `branch_name` | Working branch/MR branch | `fix/<ticket>-rebuild-tags` or `fix/rebuild-tag-chain-YYYYMMDD` |
 | `changelog_strategy` | Whether to move/copy source changelog sections, preserve categories, force `Added`, remove old sections, or add a single deploy bullet | explicit user wording; otherwise ask |
 | `exceptions` | Tickets/entries to add, remove, deduplicate, or keep in `Unreleased` | explicit user wording; otherwise ask if the source changelog has duplicates or unrelated entries |
 | `semantic_scope` | Per-target inclusions and exclusions with evidence that can be tested on the rebuilt tag | mandatory when the request names ticket/change scope, paths, assets, changelog entries, or exclusions |
+| `commit_strategy` | One combined release commit per rebuilt tag or an explicitly requested functional/release split | default to one commit per rebuilt existing tag; a correction authored during the rebuild does not imply a split |
+
+### Commit-strategy gate
+
+Default to `one commit per tag` when every target tag already exists, its
+original peeled commit was recorded, and every functional difference from that
+source is protected by the semantic manifest. This includes a correction
+authored during the rebuild when that correction intentionally belongs to the
+existing tag.
+
+Do not select two commits merely to make a newly authored correction visible.
+The recorded source, semantic manifest, and explicit source-drift allowlist own
+that provenance. Use a split functional/release shape only when the user asks
+for it. If a change belongs after the existing tag, stop and confirm whether it
+is a normal new release or hotfix instead of forcing it into this rebuild.
+
+Example: removing bindings introduced incorrectly in `v4.0.0` and rebuilding
+that tag plus later tags means one combined commit for each rebuilt tag.
 
 Ask at most these questions, only when needed:
 
 1. `Cual es el tag base corregido que debe quedar en la historia?`
 2. `Cuales tags hay que recrear, en orden?`
-3. `Uso los tags actuales como fuente y los muevo a backup, o ya existen backup refs que deba usar?`
+3. `Uso como fuente el peeled SHA remoto actual de cada tag antes de reemplazarlo?`
 4. `El changelog del nuevo tag debe mover las entradas reales del tag fuente, o solo agregar una nota de deploy/version bump?`
 5. `Para cada tag, que cambios/rutas/entradas deben estar y que ticket o evidencia debe quedar fuera?`
 
-If target tags already changed and no usable backup/source ref exists, stop. You cannot reconstruct the intended old delta safely from the tag name alone.
+If target tags already changed and no recorded original source SHA exists, stop.
+You cannot reconstruct the intended old delta safely from the tag name alone.
 
 ### Source-selection guard
 
 Before any code is copied, write this line for every rebuilt target:
 
 ```text
-vX.Y.Z functional source: <old-tag-or-backup> (not origin/main)
+vX.Y.Z functional source: <recorded-old-peeled-sha> (not origin/main)
 ```
 
 `origin/main` is not a functional source for an existing release tag unless the
@@ -123,7 +143,7 @@ has passed its semantic checks, as the second parent of the final `merge --no-ff
 If the user says “usar el fuente actual”, resolve the ambiguity explicitly:
 
 - for an existing release tag, “actual” defaults to the current remote peeled
-  target tag or its backup;
+  target-tag SHA recorded before replacement;
 - for a named new ticket, it means only the inspected ticket delta;
 - it never means “copy all current main code”.
 

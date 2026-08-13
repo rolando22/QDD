@@ -23,36 +23,33 @@ Contract:
 - Convert changelog headings such as `### Added` to `Added`; preserve the
   category order.
 - Preserve the linked ticket bullets verbatim.
-- Do not add rebuild notes, validation lines, backup refs, MR data, unlinked
+- Do not add rebuild notes, validation lines, auxiliary refs, MR data, unlinked
   ticket text, or prose absent from the changelog section.
-- The tag is annotated and peels to the exact metadata-only release commit, not
-  a later merge commit.
+- The tag is annotated and peels to the exact release commit, not a later merge
+  commit. Normal releases use a metadata-only commit; an explicitly verified
+  `sky-rebuild-tag-chain` one-commit rebuild may include allowlisted functional
+  paths.
 
-The release commit subject is exactly one of:
-
-```text
-🔖 chore: release vX.Y.Z with VC-123
-🔖 chore: release vX.Y.Z with VC-123 and VC-456
-```
-
-It changes only the repository's changelog/version/lockfile release metadata.
-Functional code belongs in the immediately preceding commit. Every ticket in
-the subject appears as a linked bullet in the version section, and every linked
-ticket in that section appears in the subject. Reject duplicate version
-sections or a ticket-scope mismatch before tag creation.
-
-## Replacement backup
-
-Before replacing or renaming a published tag, preserve the prior peeled commit
-under:
+The release commit subject matches one of these forms:
 
 ```text
-backup/vX.Y.Z-before-<reason>-YYYYMMDD
+🏷️ vX.Y.Z with VC-123
+🏷️ vX.Y.Z with VC-123 and VC-456
 ```
 
-The exact backup name may follow a repository-native convention when supplied
-by the user, but object and peeled refs must be recorded before mutation and
-re-read after publication.
+For a normal release it changes only changelog/version/lockfile metadata and
+functional code belongs in the immediately preceding commit. In a verified
+one-commit tag-chain rebuild it may also contain only the functional paths
+classified by the parent semantic manifest. Require exact ticket parity between
+the commit subject and linked bullets in the version section/tag message. A
+confirmed no-ticket release uses `🏷️ vX.Y.Z`. Reject duplicate version sections,
+ticket mismatch, or unclassified scope before tag creation.
+
+## Previous ref snapshot
+
+Before replacing or renaming a published tag, record its prior remote object and
+peeled SHAs from fresh evidence. The prior peeled SHA is the recreatable source
+ref for historical content. Do not create an auxiliary tag for that snapshot.
 
 ## Final report
 
@@ -66,8 +63,8 @@ Message:
 - subject: [X.Y.Z] - YYYY-MM-DD
 - source: <changelog-file> at <release-commit>
 
-Backup:
-- backup/... -> <old peeled commit> (if applicable)
+Previous ref:
+- vX.Y.Z -> object <old tag-object> / peeled <old release-commit> (if applicable)
 
 Validation:
 - annotated object: OK
@@ -76,5 +73,5 @@ Validation:
 - remote refs: OK / pending / not requested
 ```
 
-Omit the `Backup` heading when no replacement or rename occurred. `remote refs:
-OK` requires a fresh remote object and peeled-ref read-back.
+Omit the `Previous ref` heading when no replacement or rename occurred. `remote
+refs: OK` requires a fresh remote object and peeled-ref read-back.

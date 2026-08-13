@@ -430,8 +430,8 @@ class ExactFormatRestorationTests(unittest.TestCase):
                 "Type: PROD",
                 "### Added",
                 "- [VC-123](<jira-base-url>/browse/VC-123)",
-                "🔖 chore: release vX.Y.Z with VC-123",
-                "🔖 chore: release vX.Y.Z with VC-123 and VC-456",
+                "🏷️ vX.Y.Z with VC-123",
+                "🏷️ vX.Y.Z with VC-123 and VC-456",
             ],
         )
 
@@ -870,14 +870,14 @@ class TagChainRestorationTests(unittest.TestCase):
                 encoding="utf-8",
             )
             git("add", "CHANGELOG.md")
-            git("commit", "-q", "-m", "🔖 chore: release v1.1.0 with VC-123")
+            git("commit", "-q", "-m", "🏷️ v1.1.0 with VC-123")
             release_commit = git("rev-parse", "HEAD").stdout.strip()
             git(
                 "tag",
                 "-a",
                 "v1.1.0",
                 "-m",
-                "Type: PROD\n\nVC-123 Restored behavior",
+                "Type: PROD\n\n- [VC-123](https://jira.invalid/browse/VC-123) Restored behavior",
             )
 
             git("switch", "-q", "-c", "integration-source", base_commit)
@@ -921,6 +921,157 @@ class TagChainRestorationTests(unittest.TestCase):
             self.assertNotEqual(invalid.returncode, 0)
             self.assertIn("rebuilt releases must use annotated tags", invalid.stdout)
             self.assertIn("Result: FAIL", invalid.stdout)
+
+    def test_strict_verifier_accepts_one_combined_commit_per_tag(self) -> None:
+        script = self.PACKAGE / "scripts" / "verify-tag-chain.sh"
+
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            repo.mkdir()
+
+            def git(*args: str) -> subprocess.CompletedProcess[str]:
+                result = subprocess.run(
+                    ["git", *args],
+                    cwd=repo,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(
+                    result.returncode,
+                    0,
+                    f"git {' '.join(args)} failed:\n{result.stdout}\n{result.stderr}",
+                )
+                return result
+
+            git("init", "-q")
+            git("config", "user.name", "QDD Test")
+            git("config", "user.email", "qdd-test@example.invalid")
+            (repo / "service.txt").write_text("base\n", encoding="utf-8")
+            (repo / "package.json").write_text(
+                '{"name":"release-contract","version":"1.0.0"}\n',
+                encoding="utf-8",
+            )
+            (repo / "package-lock.json").write_text(
+                '{"name":"release-contract","version":"1.0.0",'
+                '"lockfileVersion":3,"packages":{"":{"name":"release-contract",'
+                '"version":"1.0.0"}}}\n',
+                encoding="utf-8",
+            )
+            git("add", ".")
+            git("commit", "-q", "-m", "feat: base")
+            base_commit = git("rev-parse", "HEAD").stdout.strip()
+            rebuild_branch = git("branch", "--show-current").stdout.strip()
+            git("tag", "-a", "v1.0.0", "-m", "Type: PROD\n\nVC-100 Base")
+
+            (repo / "service.txt").write_text("base\nfixed\n", encoding="utf-8")
+            (repo / "CHANGELOG.md").write_text(
+                "# Changelog\n\n## [1.1.0]\nType: HOTFIX\n"
+                "- VC-123 fixed\n- VC-456 covered\n",
+                encoding="utf-8",
+            )
+            (repo / "package.json").write_text(
+                '{"name":"release-contract","version":"1.1.0"}\n',
+                encoding="utf-8",
+            )
+            (repo / "package-lock.json").write_text(
+                '{"name":"release-contract","version":"1.1.0",'
+                '"lockfileVersion":3,"packages":{"":{"name":"release-contract",'
+                '"version":"1.1.0"}}}\n',
+                encoding="utf-8",
+            )
+            git("add", ".")
+            git("commit", "-q", "-m", "🏷️ v1.1.0 with VC-123 and VC-456")
+            git(
+                "tag",
+                "-a",
+                "v1.1.0",
+                "-m",
+                "Type: HOTFIX\n\n"
+                "- [VC-123](https://jira.invalid/browse/VC-123) Fixed behavior\n"
+                "- [VC-456](https://jira.invalid/browse/VC-456) Covered behavior",
+            )
+
+            git("switch", "-q", "-c", "integration-source", base_commit)
+            (repo / "mainline.txt").write_text("mainline\n", encoding="utf-8")
+            git("add", "mainline.txt")
+            git("commit", "-q", "-m", "chore: mainline change")
+            git("switch", "-q", rebuild_branch)
+            git(
+                "merge",
+                "--no-ff",
+                "integration-source",
+                "-m",
+                "chore: merge main after rebuilt release tags",
+            )
+
+            valid = subprocess.run(
+                [
+                    "bash",
+                    str(script),
+                    "--strict",
+                    "--single-commit",
+                    str(repo),
+                    "v1.0.0",
+                    "v1.1.0",
+                    "HEAD",
+                ],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
+            self.assertIn("1 first-parent commit(s)", valid.stdout)
+            self.assertIn(
+                "package.json and package-lock.json version are 1.1.0",
+                valid.stdout,
+            )
+
+            git("tag", "-d", "v1.1.0")
+            git(
+                "tag",
+                "-a",
+                "v1.1.0",
+                "-m",
+                "Type: HOTFIX\n\n"
+                "- [VC-999](https://jira.invalid/browse/VC-999) Wrong ticket",
+            )
+            mismatched_ticket = subprocess.run(
+                [
+                    "bash",
+                    str(script),
+                    "--strict",
+                    "--single-commit",
+                    str(repo),
+                    "v1.0.0",
+                    "v1.1.0",
+                    "HEAD",
+                ],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertNotEqual(mismatched_ticket.returncode, 0)
+            self.assertIn(
+                "subject tickets and annotated-tag tickets must match exactly and in order",
+                mismatched_ticket.stdout,
+            )
+
+            invalid_mode = subprocess.run(
+                [
+                    "bash",
+                    str(script),
+                    "--single-commit",
+                    str(repo),
+                    "v1.0.0",
+                    "v1.1.0",
+                ],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(invalid_mode.returncode, 2)
+            self.assertIn("--single-commit requires --strict", invalid_mode.stderr)
 
 
 if __name__ == "__main__":

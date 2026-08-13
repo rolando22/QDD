@@ -8,7 +8,7 @@ description: 'Verify, create, publish, or explicitly rewrite one annotated Sky r
 ## Owner
 
 Own the single-tag contract: `vX.Y.Z`, annotated object, changelog-derived
-message, exact release commit, peeled ref, backup for replacement, and remote
+message, exact release commit, previous object/peeled ref snapshot, and remote
 verification.
 
 ## Reference Loading
@@ -29,15 +29,15 @@ verification. Do not replace the parent release or tag-chain workflow.
 
 Require repository root, tag name, release commit, changelog file, version, and
 current remote evidence. A recreation/rewrite additionally requires a parent
-semantic-scope result and an approved backup/ref plan.
+semantic-scope result and an approved old/new ref mutation plan.
 
 ## Modes and authorization
 
 - `verify`: read-only; compare local and remote object/peeled refs and message.
 - `create`: requires exact tag, release commit, version section, and ticket scope.
 - `publish`: requires explicit approval for the exact tag/ref.
-- `rewrite`: requires old/new refs, backup name, validated semantic scope, and
-  explicit force-push approval.
+- `rewrite`: requires recorded old/new object and peeled SHAs, validated
+  semantic scope, and explicit force-push approval.
 
 ## Procedure
 
@@ -60,8 +60,9 @@ semantic-scope result and an approved backup/ref plan.
 4. Build the annotated message verbatim from the version section according to
    the exact message contract: title, blank line, release type, categories, and
    linked bullets.
-5. For replacement, snapshot object and peeled refs and create/publish the backup
-   before replacing the tag.
+5. For replacement, snapshot the previous object and peeled SHAs before replacing
+   the tag. Never create or publish backup tags; the recorded peeled SHA is the
+   recreatable historical source ref.
 6. Preview the exact local or remote mutation. Create or replace only the
    authorized tag, using `--cleanup=verbatim -F <message-file>`.
 7. Verify annotated object, peeled commit, subject/body, and fresh remote refs.

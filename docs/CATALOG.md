@@ -163,7 +163,7 @@ capabilities públicas separadas.
 | `sky-write-release-notes` | Producir release notes locales respaldadas por evidencia actual de Jira y GitLab. | Es dueña del formato de notas; no crea rama, tag ni release en Jira. |
 | `sky-create-release-branch` | Construir una rama local de release desde base, manifiesto, orden y exclusiones explícitas. | No publica la rama ni mezcla reconstrucción de ramas de ticket. |
 | `sky-update-release-metadata` | Actualizar changelog, versión y lockfile sin reserializar contenido no relacionado. | Entrega el diff de metadata; commit y tag tienen dueños separados. |
-| `sky-manage-release-tag` | Verificar, crear o publicar un tag exacto; una reescritura exige refs, backups y aprobación. | No verifica todo el release ni autoriza despliegues. |
+| `sky-manage-release-tag` | Verificar, crear o publicar un tag exacto; una reescritura exige refs object/peeled previos y nuevos, más aprobación. | No verifica todo el release ni autoriza despliegues. |
 | `sky-verify-release` | Verificar manifiesto, contenido, metadata, topología, peeled refs, MR y pipelines actuales. | Produce el bundle primario de verificación; para alto riesgo puede pasar por `release_evidence_auditor`. |
 | `sky-manage-jira-release` | Resolver y auditar Jira Releases, `fixVersion` y manifiestos de release parcial. | Crear o asociar valores en Jira requiere aprobación exacta; no redacta el Step de deploy. |
 | `sky-create-jira-deploy-step` | Redactar o crear el `Paso regular`, `Paso Urgente` o `Paso Hotfix` estándar con tabla repo/tag, destino organizacional y owner portable. | En la primera ejecución resuelve el owner desde Atlassian o lo pide al usuario; crear o actualizar el issue requiere aprobación exacta. |
@@ -205,7 +205,7 @@ revisan.
 |---|---|---|
 | `sky-audit-day` | Ejecutar una doble pasada ciega (dos jueces independientes) sobre el diff de una feature, fix o hotfix con criterios del stack real de Sky. | Reemplaza a `judgment-day` para trabajo Sky; la corrección queda acotada a hallazgos confirmados por ambos jueces. |
 | `sky-mutation-test` | Medir la calidad real de los tests de un microservicio Sky con mutation testing (StrykerJS) instalado y restaurado de forma efímera. | Es de solo lectura sobre el resultado final; nunca deja rastro de Stryker en git ni en el árbol commiteado. |
-| `sky-rebuild-tag-chain` | Reconstruir explícitamente una cadena histórica de tags con manifiestos semánticos y backups verificables. | Cadena reconstruida o bloqueo verificable; nunca es la continuación automática de un release normal. |
+| `sky-rebuild-tag-chain` | Reconstruir explícitamente una cadena histórica de tags con manifiestos semánticos y fuentes SHA object/peeled registradas. | Cadena reconstruida o bloqueo verificable; nunca es la continuación automática de un release normal. |
 | `sky-create-html-explainer` | Crear y validar un HTML local, responsive y autocontenido. | Archivo HTML local validado. |
 | `sky-package-spike-deliverable` | Empaquetar una investigación terminada como HTML, DOCX/Markdown, `flows.json` o bundle de revisión. | Entregable local en el formato solicitado. |
 | `sky-create-presentation` | Crear o revisar una presentación Sky local desde evidencia suministrada. | Presentación local renderizada y revisada. |

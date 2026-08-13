@@ -25,7 +25,7 @@ turn a multi-tag history rewrite into independent single-tag operations.
 | --- | --- |
 | `repo_root` | Exact repository root. |
 | `tag_name` | Exactly `vX.Y.Z`. |
-| `release_commit` | Metadata-only release commit to which the tag must peel. |
+| `release_commit` | Exact release commit to which the tag must peel. Metadata-only by default; combined only for a verified tag-chain rebuild. |
 | `changelog_file` | Existing `changelog.md` or `CHANGELOG.md`. |
 | `version` | Same version without `v`. |
 | `semantic_scope` | Parent result proving required behavior and exclusions. Required for recreation/rewrite. |
@@ -62,12 +62,15 @@ git -C <repo-root> diff-tree --no-commit-id --name-only -r \
 
 Require:
 
-- subject `🔖 chore: release vX.Y.Z with <ticket(s)>`;
+- subject exactly `🏷️ vX.Y.Z with VC-123[ and VC-456]`, with exact ticket
+  parity against the linked version bullets; a confirmed no-ticket release may
+  use `🏷️ vX.Y.Z` only when the version section also has no ticket key;
 - one version section with matching version/date/type;
-- exact ticket parity between subject and linked changelog bullets;
 - only changelog, package version, and required lockfile metadata in the
-  release commit;
-- parent semantic-scope proof for a recreated or rewritten tag.
+  release commit by default;
+- for `sky-rebuild-tag-chain` one-commit mode, parent semantic-scope proof and
+  an explicit allowlist for every functional path in the release commit;
+- parent semantic-scope proof for every recreated or rewritten tag.
 
 Build/tests, matching changelog text, equality to `main`, or ancestry alone do
 not replace semantic-scope proof.
@@ -90,8 +93,8 @@ For publication or rewrite, show exactly:
 Tag to publish:
 - vX.Y.Z -> <peeled release commit>
 
-Backup to publish:
-- backup/vX.Y.Z-before-<reason>-YYYYMMDD -> <old peeled commit> | not applicable
+Previous ref:
+- vX.Y.Z -> object <old tag-object> / peeled <old release-commit> | not applicable
 
 Remote mutation:
 - create | force-replace | rename
@@ -109,14 +112,14 @@ git -C <repo-root> tag -a --cleanup=verbatim \
   -F <message-file> vX.Y.Z <release-commit>
 ```
 
-For replacement/rename, preserve the old peeled commit under the approved
-backup ref before deleting or replacing the tag. Tags are the only ref type
-that may use a force publication, and only with explicit approval. Never
-force-push a branch from this capability.
+For replacement/rename, record the old remote object and peeled SHAs before
+deleting or replacing the tag. Never create or publish backup tags. Tags are
+the only ref type that may use a force publication, and only with explicit
+approval. Never force-push a branch from this capability.
 
-Publish the backup before force-replacing/deleting the original. For a rename,
-publish and verify the new tag first; delete the wrong remote tag only after
-both backup and new tag are present remotely.
+For a rename, publish and verify the new tag first; delete the wrong remote tag
+only after the new tag is present remotely and the old object/peeled SHAs have
+been recorded.
 
 ## Step 6: Verify before and after publication
 
@@ -141,6 +144,6 @@ checkpoint; never call the ancestry-only failure a functional validation pass.
 
 ## Output
 
-Return the exact report from `release-tag-contract.md`. Keep backup refs,
+Return the exact report from `release-tag-contract.md`. Keep previous refs,
 hashes, validation, and tag mechanics in the user/handoff response only; never
 paste them into an MR description.

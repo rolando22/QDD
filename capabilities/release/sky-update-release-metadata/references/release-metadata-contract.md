@@ -49,17 +49,20 @@ Contract:
 
 ## Release commit
 
-The required subject is:
+The required subject keeps the tag first and includes every confirmed ticket:
 
 ```text
-🔖 chore: release vX.Y.Z with VC-123
-🔖 chore: release vX.Y.Z with VC-123 and VC-456
+🏷️ vX.Y.Z with VC-123
+🏷️ vX.Y.Z with VC-123 and VC-456
 ```
 
-Every ticket in the subject must appear in the version section, and every
-linked ticket in that section must appear in the subject. The release commit
-may modify only the changelog, package version, and required lockfile version
-metadata. Functional code belongs in an earlier commit.
+Every linked ticket in the version section must appear once in the subject, and
+every subject ticket must have a linked release bullet. Preserve release-section
+order and join multiple keys with ` and `. For a confirmed no-ticket release,
+use `🏷️ vX.Y.Z` without manufacturing a key. Do not add `chore: release`.
+The release commit may modify only the changelog, package version, and required
+lockfile version metadata. Functional code belongs in an earlier commit except
+in the explicit one-commit mode owned by `sky-rebuild-tag-chain`.
 
 This capability returns the descriptor; it does not stage or create the commit.
 
@@ -75,7 +78,7 @@ Release metadata:
 - Files: <changelog>, <package manifest>[, <lockfile>]
 
 Release commit:
-- Subject: 🔖 chore: release vX.Y.Z with VC-123[ and VC-456]
+- Subject: 🏷️ vX.Y.Z[ with VC-123[ and VC-456]]
 - Scope: metadata-only
 - Status: DESCRIPTOR_READY | CREATED_BY_OWNER | BLOCKED
 

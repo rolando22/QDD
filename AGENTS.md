@@ -16,7 +16,8 @@
 - Use `feature/<ticket>` or `fix/<ticket>` when a ticket exists.
 - An MR request authorizes the required push of the exact source branch and MR creation. It does not authorize merge.
 - A commit request authorizes selective staging and a local commit only.
-- Tag rewrites require exact old and new refs, verified backups, and explicit remote approval.
+- Tag rewrites require exact old and new object/peeled refs, semantic verification,
+  and explicit remote approval. They never create or publish backup tags.
 
 ## Evidence and contracts
 
