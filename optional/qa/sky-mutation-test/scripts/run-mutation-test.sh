@@ -27,6 +27,34 @@ done
 
 node -e "const p=require('./package.json'); console.log('jest:', p.devDependencies?.jest || p.dependencies?.jest || 'not found')"
 
+# Sky may have already approved Stryker as a persistent devDependency (see
+# SKILL.md's "Ephemeral mode" section). In that case there's nothing to
+# install, no version range to resolve, and nothing to restore — just run
+# it. This check must happen before the Node/Stryker version validation
+# below, which only matters for the ephemeral install path.
+stryker_available() {
+  node -e "require.resolve('@stryker-mutator/core/package.json')" 2>/dev/null
+}
+
+if stryker_available; then
+  echo "Stryker ya está instalado de forma persistente en este repo — se corre sin ciclo efímero."
+  mkdir -p ".sky-qa/${ticket}"
+  if $incremental; then
+    npx stryker run --incremental 2>&1 | tee ".sky-qa/${ticket}/stryker-stdout.log"
+  else
+    npx stryker run 2>&1 | tee ".sky-qa/${ticket}/stryker-stdout.log"
+  fi
+  rm -f stryker.config.json
+  rm -rf .stryker-tmp/
+  echo "STRYKER_PERSISTENT"
+  if $prune; then
+    echo "PRUNE_PENDING no aplica: la instalación es persistente, no efímera."
+  fi
+  exit 0
+fi
+
+echo "Stryker no está instalado — se instalará de forma efímera."
+
 # Stryker's Node requirement moves with its major version (Stryker 9.x needs
 # Node >=22; several Sky MSs still run Node 18 per .nvmrc). Pin a range known
 # to work with the *effective* Node running this script — not just the

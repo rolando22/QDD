@@ -1,6 +1,6 @@
 ---
 name: sky-mutation-test
-description: "Use when measuring the real quality of a Sky microservice tests by applying mutation testing with StrykerJS. Supports three modes: --ticket (analyzes only the files changed on the current branch, default when invoked by the sky-qa agent), --spec <path> (analyzes one specific spec named by the dev), and --full (full MS analysis with incremental baseline). Installs and uninstalls Stryker ephemerally without leaving a git trace, showing the install commands so the dev can run them manually. Supports --prune to clean the Stryker packages from node_modules after restoration. Also use it when the dev says 'mutation testing', 'mutantes sobrevividos', 'mutation score', 'stryker', or 'calidad de tests'."
+description: "Use when measuring the real quality of a Sky microservice tests by applying mutation testing with StrykerJS. Supports three modes: --ticket (analyzes only the files changed on the current branch, default when invoked by an external QA agent that already knows the ticket — e.g. sky-qa, a workspace-specific agent outside QDD-Sky's own package library), --spec <path> (analyzes one specific spec named by the dev), and --full (full MS analysis with incremental baseline). Installs and uninstalls Stryker ephemerally without leaving a git trace, showing the install commands so the dev can run them manually. Supports --prune to clean the Stryker packages from node_modules after restoration. Also use it when the dev says 'mutation testing', 'mutantes sobrevividos', 'mutation score', 'stryker', or 'calidad de tests'."
 allowed-tools: Read, Write, Bash
 ---
 
@@ -84,7 +84,11 @@ or `node_modules` is not gitignored. On `CONTEXT_OK`, continue.
 - With `none` → `.sky-qa/mutation-testing-{YYYY-MM-DD}/`
 
 If the dev already passed `--ticket <TICKET>` as an argument, use it
-directly without asking.
+directly without asking. The same applies when this skill is invoked by
+an agent outside QDD-Sky's own package library that already resolved the
+ticket (e.g. `sky-qa`, a workspace-specific agent — not a QDD-Sky
+package, referenced here only because it's the typical caller in
+`--ticket` mode).
 
 ---
 
@@ -97,9 +101,16 @@ with a cryptic error.
 scripts/verify-suite.sh [--jest-config <path>] [--spec <path-to-spec>]
 ```
 
-It auto-detects `src/test/jest.config.ts` when `--jest-config` is omitted,
-runs the scoped `--spec` or the full suite, and falls back to a full-suite
-run if the scoped run fails on `globalSetup` rather than on the spec itself.
+When `--jest-config` is omitted, it auto-detects a config by checking, in
+order, `jest.config.ts`, `jest.config.js`, `jest.config.cjs`,
+`jest.config.mjs`, `jest.config.json`, and `src/test/jest.config.ts`. If
+none exist and `package.json` declares a `test` script, the full-suite run
+uses `npm test` instead of a bare `npx jest` — the project's own script
+already encodes whatever config/flags it needs, instead of this script
+guessing. A bare `npx jest` (no `--config`, no `npm test`) is only the
+last resort. It runs the scoped `--spec` or the full suite, and falls back
+to a full-suite run if the scoped run fails on `globalSetup` rather than
+on the spec itself.
 
 | Signal | Action |
 |---|---|
@@ -205,6 +216,14 @@ scripts/run-mutation-test.sh --ticket <TICKET> [--incremental] [--prune]
 This single script owns the whole risky window as one atomic operation —
 `node_modules/` is gitignored, so the agent runs it directly:
 
+0. **Checks availability first.** If `@stryker-mutator/core` already
+   resolves (Sky approved it as a persistent devDependency — see the
+   "Ephemeral mode" section above), it skips everything below: no version
+   validation, no backup, no install, no restore. It just runs `npx
+   stryker run` and prints `STRYKER_PERSISTENT`. Otherwise it prints that
+   Stryker isn't installed and continues with the ephemeral flow — this is
+   the "propose to install" signal; the confirmation gate above is what
+   actually authorizes it.
 1. Resolves a Stryker version range for the effective Node major (aborts on
    an unmapped major) and backs up `package.json`/`package-lock.json`
    **textually** (never `git checkout`, which would destroy dependencies the
@@ -233,6 +252,7 @@ renew the registry token and rerun this script.
 
 | `run-mutation-test.sh` output | Action |
 |---|---|
+| `STRYKER_PERSISTENT` | ✅ Stryker was already installed persistently — nothing to restore. Continue to Step 6. |
 | `RESTORE_CLEAN` | ✅ Perfect restoration. Continue to Step 6. |
 | `RESTORE_DIFF:` + extra files (outside `.sky-qa/<TICKET>/`) | ❌ List them for the dev and ask them to remove them manually before committing. |
 | `RESTORE_DIFF:` + missing files | ⚠️ Incomplete backup. Verify with the dev. |
