@@ -1,6 +1,6 @@
 ---
 name: sky-rebuild-tag-chain
-description: 'Rebuild an explicitly ordered chain of existing Sky release tags over a corrected base while preserving semantic scope and auditable backups. Use when retagging, an earlier hotfix, or broken ancestry requires a chain rebuild. Do not use for one new tag, a normal release branch, or ambiguous source history.'
+description: 'Rebuild an explicitly ordered chain of existing Sky release tags over a corrected base while preserving semantic scope and auditable object/peeled source snapshots. Use when retagging, an earlier hotfix, or broken ancestry requires a chain rebuild. Do not use for one new tag, a normal release branch, or ambiguous source history.'
 ---
 
 # Rebuild Tag Chain
@@ -11,8 +11,9 @@ workflow may activate it.
 ## Owner
 
 Own chain topology, historical functional sources, per-tag semantic manifests,
-strict ancestry, backup coverage, and the final rebuilt branch. The single-tag
-object/message contract remains owned by `sky-manage-release-tag`.
+strict ancestry, previous-ref snapshot coverage, and the final rebuilt branch.
+The single-tag object/message contract remains owned by
+`sky-manage-release-tag`.
 
 ## Reference Loading
 
@@ -38,23 +39,23 @@ replaces, the semantic manifest and required build/test gates.
    behavior through the clarification contract.
 2. Before touching refs, emit the exact expected-final-state preview when more
    than one material interpretation exists; otherwise continue automatically.
-3. Snapshot local and remote object/peeled refs and create verified backup tags
-   before changing a target. A divergent local tag is not authoritative.
+3. Snapshot local and remote object/peeled refs and assign every historical
+   `source_ref` to the recorded old peeled SHA before changing a target. A
+   divergent local tag is not authoritative.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
-5. Create and verify backup refs before replacing any target.
-6. Rebuild one combined release commit per existing target tag by default. Fold
+5. Rebuild one combined release commit per existing target tag by default. Fold
    the preserved historical delta, every explicitly allowlisted correction that
    belongs to that tag, and its release metadata into that commit. Use a split
    functional/metadata shape only when the user explicitly requests it.
-7. Prove semantic inclusion/exclusion, the selected commit strategy, strict
+6. Prove semantic inclusion/exclusion, the selected commit strategy, strict
    first-parent ancestry, exact tag messages, required builds/tests, and final
    branch shape with the restored verification procedure and script.
-8. Before remote publication, emit the exact publication-batch preview with
-   backup tags, force-pushed tags, branch, MR behavior, semantic scope, and
-   mandatory gates. One explicit approval may cover exactly that batch, never
-   merge/Jira.
-9. Re-read remote refs after publication and return the exact compact report.
+7. Before remote publication, emit the exact publication-batch preview with
+   recorded original refs, force-pushed tags, branch, MR behavior, semantic
+   scope, and mandatory gates. One explicit approval may cover exactly that
+   batch, never merge/Jira.
+8. Re-read remote refs after publication and return the exact compact report.
 
 A skipped, failed, or inconclusive semantic/build/ancestry gate blocks
 publication and `release-ready`.

@@ -48,6 +48,28 @@ class ReleaseFormatContractTests(unittest.TestCase):
         self.assertIn("## Final report", contract)
         self.assertIn("Importante: merge sin squash", contract)
 
+    def test_tag_operations_record_previous_refs_without_backup_tags(self) -> None:
+        relative_paths = (
+            "capabilities/release/sky-manage-release-tag/SKILL.md",
+            "capabilities/release/sky-manage-release-tag/references/release-tag-contract.md",
+            "capabilities/release/sky-manage-release-tag/references/tag-operation-flow.md",
+            "optional/advanced/sky-rebuild-tag-chain/SKILL.md",
+            "optional/advanced/sky-rebuild-tag-chain/references/handoff-and-clarification.md",
+            "optional/advanced/sky-rebuild-tag-chain/references/merge-verify-push-output.md",
+            "optional/advanced/sky-rebuild-tag-chain/references/snapshot-and-rebuild.md",
+            "optional/advanced/sky-rebuild-tag-chain/references/tag-chain-output-contract.md",
+        )
+        package_text = "\n".join(
+            (QDD_ROOT / relative_path).read_text(encoding="utf-8")
+            for relative_path in relative_paths
+        )
+
+        self.assertNotIn("backup/", package_text)
+        self.assertNotIn("Backups to push:", package_text)
+        self.assertNotIn("Backup to publish:", package_text)
+        self.assertIn("object and peeled SHAs", package_text)
+        self.assertIn("Never create or publish backup tags", package_text)
+
     def test_jira_step_contract_preserves_exact_table_and_backlog_gate(self) -> None:
         skill_dir = RELEASE_ROOT / "sky-create-jira-deploy-step"
         skill = (skill_dir / "SKILL.md").read_text(encoding="utf-8")

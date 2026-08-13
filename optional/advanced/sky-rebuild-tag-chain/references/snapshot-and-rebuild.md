@@ -3,8 +3,8 @@
 - Never push to `main`/`master` directly.
 - Never overwrite a branch with `--force`; use `--force-with-lease` only after explicit user approval.
 - Tags are the exception: replacing tags uses `git push origin <tag> --force`, but only after explicit user approval and after local verification passes.
-- Always create local backup tags before deleting or moving an existing target tag.
-- Prefer pushing backup tags before force-pushing rebuilt tags.
+- Never create or publish backup tags. Record every original remote tag object
+  and peeled SHA before deleting, moving, or replacing a target tag.
 - Use peeled commits (`vX.Y.Z^{}`) for validation. Annotated tag object hashes are not enough.
 - Do not use squash merge for the MR. Squash destroys the ancestry this flow exists to preserve.
 - Do not create a second `*-squash` or presentation branch for the MR. The same rebuilt branch must contain the hotfix, every release bump/tag, and the final `merge --no-ff` commit.
@@ -43,21 +43,19 @@ for ref in <base-tag> <target-tag-1> <target-tag-2>; do
 done
 ```
 
-If the target tags still point to the old bad history, create backups:
-
-```bash
-git tag -a "backup/<tag>-before-rebuild-YYYYMMDD" "<tag>^{}" \
-  -m "Backup of <tag> before rebuild on YYYY-MM-DD"
-```
-
-Use the backup refs as `source_refs`. Example:
+Before any target tag changes, record its remote object and peeled SHAs and use
+the literal peeled SHA as its `source_ref`. Example:
 
 ```text
-source for v3.0.1 = backup/v3.0.1-before-rebuild-YYYYMMDD
-source for v3.1.1 = backup/v3.1.1-before-rebuild-YYYYMMDD
+original v3.0.1 = object <old-tag-object> / peeled <old-peeled-sha>
+source for v3.0.1 = <old-peeled-sha>
+original v3.1.1 = object <old-tag-object> / peeled <old-peeled-sha>
+source for v3.1.1 = <old-peeled-sha>
 ```
 
-If backup tags already exist from a previous attempt, verify what they point to before using them.
+The recorded commit identity is sufficient to recreate the source tag. If the
+original peeled SHA was not captured before a prior rewrite, stop rather than
+infer it from the tag name.
 
 ---
 

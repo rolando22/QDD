@@ -23,7 +23,7 @@ Do not include:
 
 - validation commands or results, test/build output, pipelines, or job status;
 - local paths, worktrees, temporary files, branch/ref/hash reports, tags,
-  backups, force operations, or release mechanics;
+  source-ref snapshots, force operations, or release mechanics;
 - implementation diaries, discarded approaches, agent process, handoff notes,
   QA/deploy reports, or standalone operational sections.
 

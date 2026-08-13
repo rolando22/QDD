@@ -23,7 +23,7 @@ Contract:
 - Convert changelog headings such as `### Added` to `Added`; preserve the
   category order.
 - Preserve the linked ticket bullets verbatim.
-- Do not add rebuild notes, validation lines, backup refs, MR data, unlinked
+- Do not add rebuild notes, validation lines, auxiliary refs, MR data, unlinked
   ticket text, or prose absent from the changelog section.
 - The tag is annotated and peels to the exact release commit, not a later merge
   commit. Normal releases use a metadata-only commit; an explicitly verified
@@ -45,18 +45,11 @@ the commit subject and linked bullets in the version section/tag message. A
 confirmed no-ticket release uses `🏷️ vX.Y.Z`. Reject duplicate version sections,
 ticket mismatch, or unclassified scope before tag creation.
 
-## Replacement backup
+## Previous ref snapshot
 
-Before replacing or renaming a published tag, preserve the prior peeled commit
-under:
-
-```text
-backup/vX.Y.Z-before-<reason>-YYYYMMDD
-```
-
-The exact backup name may follow a repository-native convention when supplied
-by the user, but object and peeled refs must be recorded before mutation and
-re-read after publication.
+Before replacing or renaming a published tag, record its prior remote object and
+peeled SHAs from fresh evidence. The prior peeled SHA is the recreatable source
+ref for historical content. Do not create an auxiliary tag for that snapshot.
 
 ## Final report
 
@@ -70,8 +63,8 @@ Message:
 - subject: [X.Y.Z] - YYYY-MM-DD
 - source: <changelog-file> at <release-commit>
 
-Backup:
-- backup/... -> <old peeled commit> (if applicable)
+Previous ref:
+- vX.Y.Z -> object <old tag-object> / peeled <old release-commit> (if applicable)
 
 Validation:
 - annotated object: OK
@@ -80,5 +73,5 @@ Validation:
 - remote refs: OK / pending / not requested
 ```
 
-Omit the `Backup` heading when no replacement or rename occurred. `remote refs:
-OK` requires a fresh remote object and peeled-ref read-back.
+Omit the `Previous ref` heading when no replacement or rename occurred. `remote
+refs: OK` requires a fresh remote object and peeled-ref read-back.

@@ -1,8 +1,8 @@
 # Tag-chain output contract
 
 These outputs are for the user or a release handoff only. Never paste previews,
-refs, hashes, backups, validation mechanics, or this final report into an MR
-description.
+refs, hashes, source snapshots, validation mechanics, or this final report into
+an MR description.
 
 ## Expected-final-state preview
 
@@ -33,8 +33,8 @@ After every semantic, build/test, metadata, and ancestry gate passes, preview
 the exact remote batch:
 
 ```text
-Backups to push:
-- backup/...
+Original refs recorded:
+- vX.Y.Z -> object <old tag-object> / peeled <source commit>
 
 Tags to force-push:
 - vX.Y.Z -> <peeled commit>
@@ -56,9 +56,9 @@ Mandatory validation gates:
 ```
 
 The approval question must name this exact batch. It authorizes only the listed
-backup tags, force-updated release tags, branch publication, and MR creation
-when listed. It never authorizes MR merge, Jira, Confluence, deploy, rollback,
-or an unlisted ref.
+force-updated release tags, branch publication, and MR creation when listed. It
+never authorizes MR merge, Jira, Confluence, deploy, rollback, or an unlisted
+ref.
 
 ## Final report
 
@@ -68,8 +68,8 @@ Always close the completed or blocked flow with:
 Base hotfix:
 - <base-tag> -> <peeled commit>
 
-Backups:
-- <old target tag> -> <backup ref> -> <peeled commit>
+Refs originales:
+- <old target tag> -> object <old tag-object> / peeled <source commit>
 
 Nueva cadena:
 - <base-tag> -> <feature commit target 1> -> <bump/tag target 1> -> <feature commit target 2> -> <bump/tag target 2> -> <merge commit>

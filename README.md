@@ -152,7 +152,7 @@ sessions come from the runtime. See
 | `sky-find-gitlab-repo` | GitLab MCP; `glab`/API and `jq` fallback |
 | `sky-clone-gitlab-repo`, `sky-push-branch`, `sky-create-mr`, `sky-publish-mr-review` | Remote Git; GitLab MCP or `glab` for MR operations; exact approval before MR comment publication |
 | `sky-manage-release-tag`, `sky-verify-release` | Local and remote Git; exact refs and approval to publish |
-| `sky-rebuild-tag-chain` (optional advanced) | Local and remote Git; manifests, backups, and exact rewrite approval |
+| `sky-rebuild-tag-chain` (optional advanced) | Local and remote Git; manifests, recorded object/peeled SHA sources, and exact rewrite approval |
 | `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence` | Candidate identity and criteria; test runner, browser, or API as selected |
 | `sky-verify-deployment`, `sky-inspect-k8s-workload` | Kubernetes MCP or `kubectl`, non-Prod context, and read-only access; Dynatrace only with explicit immutable identity |
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |

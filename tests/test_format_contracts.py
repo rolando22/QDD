@@ -544,7 +544,7 @@ class FormatContractRegistryTests(unittest.TestCase):
             "capabilities/release/sky-manage-release-tag/references/release-tag-contract.md": [
                 "Tag:",
                 "Message:",
-                "Backup:",
+                "Previous ref:",
                 "Validation:",
             ],
             "capabilities/release/sky-verify-release/references/release-verification-report.md": [
