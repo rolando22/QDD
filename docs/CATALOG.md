@@ -124,6 +124,8 @@ Confluence sin aprobación.
 | `sky-find-gitlab-repo` | Resolver un proyecto GitLab y su checkout local por nombre, URL o identificador. | Solo resuelve identidad y ubicación; no clona. |
 | `sky-clone-gitlab-repo` | Clonar un proyecto GitLab ya resuelto en un destino explícito. | Entrega el checkout local; no decide qué repositorio corresponde. |
 | `sky-check-npm-registry-auth` | Verificar scope y registry npm de un repositorio y aplicar solo una reparación aprobada con placeholder de ambiente. | No expone credenciales ni amplía el cambio fuera del `.npmrc` autorizado. |
+| `sky-implement-mobile-change` | Implementar un cambio definido en un repositorio móvil Sky (React Native) respetando sus capas y convenciones verificadas en el código actual. | Entrega el diff de producción; la verificación en dispositivo pertenece a `sky-run-mobile-app` y la validación final a `sky-run-local-validation`. |
+| `sky-iterate-local-findings` | Iterar interactivamente una rama ya implementada con el desarrollador: rebase sobre la base actualizada, ejecución local verificada y corrección de hallazgos reportados. | Todo queda sin commit: el desarrollador es dueño de la historia. Las iteraciones QA formales pertenecen a `sky-fix-qa-findings`; la mecánica de release a sus capabilities. |
 | `sky-commit-changes` | Crear un commit local desde un alcance staged intencional. | No decide el contenido ni publica la rama. |
 | `sky-push-branch` | Publicar una rama fuente exacta y verificar su SHA remoto. | No crea MR, no hace merge y nunca publica a una rama protegida. |
 | `sky-create-mr` | Crear un MR real con el formato estándar y releerlo; posee el push previo de la rama fuente cuando hace falta. | Termina con el MR creado y verificado; no hace merge. |
@@ -139,6 +141,7 @@ Confluence sin aprobación.
 | `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario; no ejecuta el caso ni publica la evidencia. |
 | `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Solo posee la escritura aprobada y su read-back; no cambia el veredicto. |
 | `sky-create-test-pnr` | Crear una reserva sintética controlada en QA o Stage, sin pago y en un host permitido. | Requiere autorización para esa mutación no-PROD; devuelve el fixture al flujo de verificación. |
+| `sky-run-mobile-app` | Lanzar la app móvil Sky en simulador/emulador y recorrer escenarios declarados de forma autónoma vía el MCP móvil, recolectando evidencia runtime. | Produce resultados de ejecución por caso; no evalúa suficiencia de evidencia (eso es de `sky-assess-qa-evidence`) ni publica en Jira. |
 
 Unit, component, HTTP/contract, browser, async, persistence y runtime son
 estrategias que `sky-plan-tests` selecciona y `sky-run-tests` ejecuta; no son
@@ -190,6 +193,7 @@ responsabilidad.
 | `contract_trace_auditor` | `sky-trace-contract` | Desafía una traza contractual ya completada, especialmente en cambios multi-repo o de alto riesgo. | Hallazgos de cobertura y contradicción; no repite la investigación ni modifica código. |
 | `qa_evidence_auditor` | `sky-assess-qa-evidence` | Audita si la evaluación propuesta realmente está respaldada por la evidencia QA o Stage. | `CLEAR`, `GAPS_FOUND` o `NOT_EVALUABLE`; no emite una segunda evaluación primaria ni publica en Jira. |
 | `release_evidence_auditor` | `sky-verify-release` | Desafía un bundle fresco de verificación antes de una publicación o reescritura de tags de alto riesgo o un release multi-repo. | Hallazgos sobre suficiencia y contradicciones; no recolecta evidencia primaria ni publica tags. |
+| `mobile_evidence_auditor` | `sky-run-mobile-app` | Audita la evidencia de una ejecución móvil completada: continuidad de capturas, identidad de app y ambiente, y que artefactos del tooling no se cuenten como comportamiento de la app. | `CLEAR`, `GAPS_FOUND` o `NOT_EVALUABLE`; no ejecuta escenarios ni publica evidencia. |
 
 Los agents también pueden invocarse manualmente. No se eligen a sí mismos, no
 mutan estado, no publican contenido y no agregan autoridad a la capability que
@@ -206,6 +210,7 @@ revisan.
 | `sky-package-spike-deliverable` | Empaquetar una investigación terminada como HTML, DOCX/Markdown, `flows.json` o bundle de revisión. | Entregable local en el formato solicitado. |
 | `sky-create-presentation` | Crear o revisar una presentación Sky local desde evidencia suministrada. | Presentación local renderizada y revisada. |
 | `sky-create-illustrated-explainer` | Crear un explicador ilustrado con escenas raster generadas y HTML responsive. | Entregable visual local validado. |
+| `sky-process-ticket-backlog` | Iterar un backlog de varios tickets suministrado por el usuario a través de `sky-take-ticket`, con verificación de aislamiento entre ramas y un reporte consolidado. | `BATCH_COMPLETE`, `BATCH_PARTIAL` o `BLOCKED`; no agrega autoridad sobre la que `sky-take-ticket` ya declara. |
 
 ## Autoridad y continuidad
 

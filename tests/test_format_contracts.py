@@ -77,7 +77,7 @@ class FormatContractRegistryTests(unittest.TestCase):
                 self.assertEqual(entry["contracts"], [], f"{name}: none mode has contracts")
 
         self.assertEqual(exact_count, 48)
-        self.assertEqual(none_count, 9)
+        self.assertEqual(none_count, 11)
 
     def test_catalog_names_every_registered_public_package(self) -> None:
         catalog = (ROOT / "docs" / "CATALOG.md").read_text(encoding="utf-8")

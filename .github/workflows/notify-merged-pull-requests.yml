@@ -1,0 +1,95 @@
+name: Notify merged pull requests
+
+on:
+  pull_request_target:
+    types:
+      - closed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number to re-announce (use it to test the webhook)'
+        required: true
+        type: string
+
+# pull_request_target runs in the base repository context, so the webhook secret
+# is available even when the pull request came from a fork. Nothing from the
+# pull request head is ever checked out or executed here.
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: chat-notify-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    # Closing without merging raises the same event, so the merge flag gates it.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          set -euo pipefail
+          # Both entry points read from the API so they build an identical payload.
+          gh pr view "$PR_NUMBER" --repo "$REPO" \
+            --json number,title,url,author,mergedBy,baseRefName,headRefName,additions,deletions,changedFiles \
+            > pr.json
+
+      - name: Post the announcement to Google Chat
+        env:
+          WEBHOOK: ${{ secrets.GOOGLE_CHAT_WEBHOOK }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WEBHOOK:-}" ]; then
+            echo "::warning::GOOGLE_CHAT_WEBHOOK is not configured; nothing was announced."
+            exit 0
+          fi
+
+          # Titles, branch names and logins are author-controlled text, so jq
+          # builds every string. None of it reaches the shell unquoted.
+          jq --arg repo "$REPO" '
+            {
+              text: ("*" + $repo + "* — PR #" + (.number | tostring)
+                     + " mergeado en `" + .baseRefName + "`"),
+              cardsV2: [
+                {
+                  cardId: ("pr-merged-" + (.number | tostring)),
+                  card: {
+                    header: {
+                      title: ("PR #" + (.number | tostring) + " mergeado"),
+                      subtitle: ($repo + " → " + .baseRefName)
+                    },
+                    sections: [
+                      {
+                        widgets: [
+                          { decoratedText: { topLabel: "Título",       text: .title, wrapText: true } },
+                          { decoratedText: { topLabel: "Autor",        text: (.author.login // "desconocido") } },
+                          { decoratedText: { topLabel: "Mergeado por", text: (.mergedBy.login // "—") } },
+                          { decoratedText: { topLabel: "Rama",         text: .headRefName } },
+                          { decoratedText: { topLabel: "Cambios",
+                              text: ("+" + (.additions | tostring) + " / −" + (.deletions | tostring)
+                                     + " en " + (.changedFiles | tostring) + " archivo(s)") } },
+                          { buttonList: { buttons: [
+                              { text: "Ver el PR", onClick: { openLink: { url: .url } } }
+                          ] } }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }' pr.json > payload.json
+
+          curl --silent --show-error --fail-with-body \
+            --request POST \
+            --header 'Content-Type: application/json; charset=UTF-8' \
+            --data @payload.json \
+            "$WEBHOOK"

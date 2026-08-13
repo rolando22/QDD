@@ -34,6 +34,7 @@ runtime provides credentials only during execution.
 | Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |
 | Dynatrace | Read-only Dynatrace MCP; API or authenticated session when the MCP cannot execute DQL |
 | Browser and UI | Controllable browser for functional testing or visual evidence |
+| Mobile app and UI | Mobile repository checkout, platform simulator/emulator tooling (Xcode/Android SDK), and a mobile-automation MCP for autonomous driving |
 | TypeScript and frontend | Node.js and the package manager declared by the repository |
 | RabbitMQ | Code and configuration, plus read-only broker access when applicable |
 | SABRE and SWS | Authorized operational evidence and access |

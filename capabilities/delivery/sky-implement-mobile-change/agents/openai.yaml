@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Implement Mobile Change"
+  short_description: "Implementa un cambio definido en la app móvil"
+  default_prompt: "Use $sky-implement-mobile-change for this explicit Sky React Native production change."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Iterate Local Findings"
+  short_description: "Itera una rama implementada en local con el desarrollador"
+  default_prompt: "Use $sky-iterate-local-findings to rebase this implemented branch, run it locally with proof, and iterate on reported findings without committing."
+policy:
+  allow_implicit_invocation: false
