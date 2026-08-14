@@ -33,12 +33,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Tags only, no history: the version comes from a tag name, and the
-          # publish below replaces the branch rather than building on it.
+          fetch-depth: 0
           fetch-tags: true
-
-      # python3 and node are preinstalled on ubuntu-latest, and the build is
-      # standard library only, so no toolchain setup step is needed.
 
       - name: Resolve version
         id: version
@@ -53,8 +49,6 @@ jobs:
           echo "value=${version#v}" >>"$GITHUB_OUTPUT"
 
       - name: Run test suite
-        # Covers the source contracts and every packaging invariant, including
-        # the manifest and catalog shapes asserted in tests/test_plugin_build.py.
         run: python3 scripts/run_tests.py
 
       - name: Build plugin packages
@@ -82,9 +76,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          # The release branch carries only build output. It is rewritten in
-          # full on every publish, so it is kept as a single-commit orphan
-          # branch rather than accumulating generated history.
           staging="$(mktemp -d)"
           cp -R build/. "$staging/"
           cat >"$staging/README.md" <<EOF
@@ -128,7 +119,5 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          # Lets a marketplace entry pin an exact published build with `sha`
-          # instead of floating on the release branch head.
           git tag "release-v$VERSION"
           git push origin "release-v$VERSION"
