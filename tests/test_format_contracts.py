@@ -9,6 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "contracts" / "format-contracts.json"
 
+# Generated plugin packages under `build/` are copies of the source packages.
+# Scanning them would double-count every skill in these repository-wide sweeps.
+IGNORED_PARTS = {".git", "build", "__pycache__"}
+
+
+def is_source(path: Path) -> bool:
+    return IGNORED_PARTS.isdisjoint(path.parts)
+
 
 def assert_ordered(test: unittest.TestCase, text: str, markers: list[str]) -> None:
     positions = []
@@ -27,7 +35,7 @@ class FormatContractRegistryTests(unittest.TestCase):
     def test_registry_covers_every_public_package_exactly_once(self) -> None:
         discovered = {}
         for skill_file in ROOT.glob("**/SKILL.md"):
-            if ".git" in skill_file.parts:
+            if not is_source(skill_file):
                 continue
             text = skill_file.read_text(encoding="utf-8")
             match = re.search(r"(?m)^name:\s*([a-z0-9-]+)\s*$", text)
@@ -123,6 +131,8 @@ class FormatContractRegistryTests(unittest.TestCase):
 
     def test_every_declared_dependency_resolves_to_a_public_package(self) -> None:
         for dependency_file in ROOT.glob("**/dependencies.txt"):
+            if not is_source(dependency_file):
+                continue
             for line in dependency_file.read_text(encoding="utf-8").splitlines():
                 dependency = line.strip()
                 if not dependency or dependency.startswith("#"):
@@ -206,7 +216,7 @@ class FormatContractRegistryTests(unittest.TestCase):
 
         violations = []
         for path in ROOT.rglob("*"):
-            if not path.is_file() or ".git" in path.parts or path.suffix not in text_suffixes:
+            if not path.is_file() or not is_source(path) or path.suffix not in text_suffixes:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
             for label, pattern in forbidden.items():
@@ -484,6 +494,8 @@ class FormatContractRegistryTests(unittest.TestCase):
             "Spanish unless the user requests another language."
         )
         for path in ROOT.rglob("SKILL.md"):
+            if not is_source(path):
+                continue
             self.assertNotIn(repeated_policy, path.read_text(encoding="utf-8"))
 
     def test_claude_install_materializes_only_declared_argument_hints(self) -> None:

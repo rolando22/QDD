@@ -1,0 +1,94 @@
+{
+  "repository": "https://github.com/qurable/QDD-Sky",
+  "homepage": "https://github.com/qurable/QDD-Sky",
+  "author": {
+    "name": "Qurable",
+    "url": "https://github.com/qurable"
+  },
+  "plugins": [
+    {
+      "name": "qdd-sky",
+      "display_name": "QDD Sky",
+      "description": "Sky delivery workflows and capabilities: ticket intake, code change, QA evidence, and release preparation.",
+      "keywords": [
+        "sky",
+        "delivery",
+        "qa",
+        "release",
+        "gitlab",
+        "jira"
+      ],
+      "include": [
+        "workflows/*",
+        "capabilities/*/*"
+      ],
+      "agents": true,
+      "hooks": true,
+      "docs": true
+    },
+    {
+      "name": "qdd-sky-advanced",
+      "display_name": "QDD Sky Advanced",
+      "description": "Optional QDD Sky package: release tag-chain reconstruction for high-risk tag rewrites.",
+      "keywords": [
+        "sky",
+        "release",
+        "tags"
+      ],
+      "include": [
+        "optional/advanced/*"
+      ]
+    },
+    {
+      "name": "qdd-sky-deliverables",
+      "display_name": "QDD Sky Deliverables",
+      "description": "Optional QDD Sky package: packaging of spike and investigation deliverables.",
+      "keywords": [
+        "sky",
+        "spike",
+        "deliverable"
+      ],
+      "include": [
+        "optional/deliverables/*"
+      ]
+    },
+    {
+      "name": "qdd-sky-html",
+      "display_name": "QDD Sky HTML Explainers",
+      "description": "Optional QDD Sky package: self-contained HTML explainer generation.",
+      "keywords": [
+        "sky",
+        "html",
+        "explainer"
+      ],
+      "include": [
+        "optional/html/*"
+      ]
+    },
+    {
+      "name": "qdd-sky-presentations",
+      "display_name": "QDD Sky Presentations",
+      "description": "Optional QDD Sky package: presentation generation from Sky delivery artifacts.",
+      "keywords": [
+        "sky",
+        "presentation"
+      ],
+      "include": [
+        "optional/presentations/*"
+      ]
+    },
+    {
+      "name": "qdd-sky-visual",
+      "display_name": "QDD Sky Visual Explainers",
+      "description": "Optional QDD Sky package: illustrated explainer generation.",
+      "keywords": [
+        "sky",
+        "visual",
+        "explainer"
+      ],
+      "include": [
+        "optional/visual/*"
+      ]
+    }
+  ]
+}

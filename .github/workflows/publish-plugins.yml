@@ -1,0 +1,134 @@
+name: Publish QDD Sky plugins
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to stamp into every manifest (defaults to the latest tag)'
+        required: false
+        type: string
+      dry_run:
+        description: 'Build and validate without publishing to the release branch'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-plugins
+  cancel-in-progress: false
+
+env:
+  RELEASE_BRANCH: release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Tags only, no history: the version comes from a tag name, and the
+          # publish below replaces the branch rather than building on it.
+          fetch-tags: true
+
+      # python3 and node are preinstalled on ubuntu-latest, and the build is
+      # standard library only, so no toolchain setup step is needed.
+
+      - name: Resolve version
+        id: version
+        run: |
+          version="${{ inputs.version }}"
+          if [ -z "$version" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          if [ -z "$version" ]; then
+            version="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0-dev)"
+          fi
+          echo "value=${version#v}" >>"$GITHUB_OUTPUT"
+
+      - name: Run test suite
+        # Covers the source contracts and every packaging invariant, including
+        # the manifest and catalog shapes asserted in tests/test_plugin_build.py.
+        run: python3 scripts/run_tests.py
+
+      - name: Build plugin packages
+        run: python3 scripts/build_plugins.py --version "${{ steps.version.outputs.value }}"
+
+      - name: Check generated OpenCode entry points
+        run: |
+          set -euo pipefail
+          for entry in build/.opencode/plugins/*.js build/optional/*/.opencode/plugins/*.js; do
+            node --check "$entry"
+          done
+
+      - name: Upload build for inspection
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: qdd-sky-plugins-${{ steps.version.outputs.value }}
+          path: build/
+          retention-days: 14
+
+      - name: Publish to the release branch
+        if: github.ref_type == 'tag' || inputs.dry_run == false
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+
+          # The release branch carries only build output. It is rewritten in
+          # full on every publish, so it is kept as a single-commit orphan
+          # branch rather than accumulating generated history.
+          staging="$(mktemp -d)"
+          cp -R build/. "$staging/"
+          cat >"$staging/README.md" <<EOF
+          # QDD Sky (\`$VERSION\`)
+
+          Generated output — do not edit by hand. Rebuilt from
+          \`scripts/build_plugins.py\` on every publish.
+
+          ### Claude Code
+          \`\`\`
+          /plugin marketplace add qurable/QDD-Sky@release
+          /plugin install qdd-sky@qdd-sky
+          \`\`\`
+
+          ### Codex
+          \`\`\`
+          codex plugin marketplace add git@github.com:qurable/QDD-Sky.git --ref release
+          codex plugin add qdd-sky@qdd-sky
+          \`\`\`
+
+          ### OpenCode
+          \`\`\`
+          opencode plugin "qdd-sky@git+ssh://git@github.com/qurable/QDD-Sky.git#release"
+          \`\`\`
+
+          Private repo — needs an SSH key on GitHub (or \`gh auth setup-git\`).
+          EOF
+
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git checkout --orphan "$RELEASE_BRANCH"
+          git rm -rf --quiet . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R "$staging/." .
+          git add -A
+          git commit -m "Publish QDD Sky plugins $VERSION from $GITHUB_SHA"
+          git push --force origin "$RELEASE_BRANCH"
+
+      - name: Tag the published output
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          # Lets a marketplace entry pin an exact published build with `sha`
+          # instead of floating on the release branch head.
+          git tag "release-v$VERSION"
+          git push origin "release-v$VERSION"

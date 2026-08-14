@@ -13,7 +13,7 @@ def main() -> int:
     tests = sorted(
         path
         for path in ROOT.glob("**/test_*.py")
-        if ".git" not in path.parts and "__pycache__" not in path.parts
+        if {".git", "build", "__pycache__"}.isdisjoint(path.parts)
     )
     if not tests:
         print("No tests found.", file=sys.stderr)
