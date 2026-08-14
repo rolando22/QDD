@@ -91,7 +91,10 @@ Tag publication/rewrite and external documentation retain their explicit authori
    `sky-create-jira-deploy-step` when the release needs a promotion handoff.
    Produce its exact local draft after the repository/tag set is current.
    Create or update it only after approval of the exact content, destination,
-   owner, and intent; `prepare release` alone never authorizes the Jira write.
+   owner, confirmed Related Work ticket set, and intent. After creation, the
+   capability links those tickets through idempotent Jira `Relates` links and
+   verifies them by read-back. `prepare release` alone never authorizes the
+   Jira writes.
    A missing portable owner/project/parent/field mapping yields
    `BLOCKED_CONFIG`.
 7. Draft a full deploy document through `sky-write-deploy-doc` only when the

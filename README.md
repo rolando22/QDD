@@ -76,6 +76,10 @@ contract risk, a real handoff, or an explicit request.
 `sky-create-jira-deploy-step`, `sky-write-deploy-doc`,
 `sky-publish-confluence-document`, and `sky-link-release-doc-in-jira`.
 
+The deploy Step capability keeps its Jira description limited to the compact
+repository/tag table and links only explicit or release-confirmed tickets as
+idempotent Jira `Relates` work after exact approval.
+
 ### Assurance and documentation
 
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
