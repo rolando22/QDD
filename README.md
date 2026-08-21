@@ -207,6 +207,8 @@ work without multi-agent support. See
 
 ## Documentation
 
+- [Interactive presentation](https://qurable.github.io/QDD-Sky/presentacion/)
+- [Contribution guide](https://qurable.github.io/QDD-Sky/#aporte=new-package)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Output format contracts](docs/FORMAT_CONTRACTS.md)
 - [Embedded knowledge source](docs/knowledge-source/README.md)
