@@ -55,7 +55,11 @@ replaces, the semantic manifest and required build/test gates.
    recorded original refs, force-pushed tags, branch, MR behavior, semantic
    scope, and mandatory gates. One explicit approval may cover exactly that
    batch, never merge/Jira.
-8. Re-read remote refs after publication and return the exact compact report.
+8. Re-read remote refs after publication. When the approved publication batch
+   includes MR creation, call `sky-create-mr` with the final rebuilt branch
+   `HEAD` as `--prepared-sha` and `--push-policy verify-only`: this capability
+   already owns the branch push, so MR creation verifies instead of repeating
+   it. Then return the exact compact report.
 
 A skipped, failed, or inconclusive semantic/build/ancestry gate blocks
 publication and `release-ready`.

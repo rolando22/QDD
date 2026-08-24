@@ -86,7 +86,10 @@ Tag publication/rewrite and external documentation retain their explicit authori
 5. Prepare the required commit, push, MR, tag, or release artifacts only when those actions are
    explicitly within the request. Apply the repository-specific sequence from
    `references/release-topology.md`; never reuse one repository's version or
-   tag assumption for another repository.
+   tag assumption for another repository. When an MR is required, pass the
+   prepared release commit as `--prepared-sha` to `sky-create-mr` and use its
+   default `ensure` push policy; do not perform a separate ordinary branch push
+   or repeat release validations inside MR creation.
 6. Compose the standard compact deploy Step through
    `sky-create-jira-deploy-step` when the release needs a promotion handoff.
    Produce its exact local draft after the repository/tag set is current.
