@@ -264,11 +264,16 @@ class FormatContractRegistryTests(unittest.TestCase):
         script = (
             ROOT / "capabilities/delivery/sky-create-mr/scripts/create-mr.sh"
         ).read_text(encoding="utf-8")
+        renderer = (
+            ROOT / "capabilities/delivery/sky-create-mr/scripts/render-description.sh"
+        ).read_text(encoding="utf-8")
         markers = ["## 📌 Descripción", "## 🔗 Enlace a la incidencia"]
         assert_ordered(self, contract, markers)
+        assert_ordered(self, renderer, markers)
         for marker in markers:
-            self.assertIn(marker, script)
-        self.assertIn("[Jira - ${ticket}]", script)
+            self.assertIn(marker, renderer)
+        self.assertIn("[Jira - ${ticket}]", renderer)
+        self.assertIn("render-description.sh", script)
 
     def test_mr_review_keeps_canonical_format_and_separate_publication_authority(self) -> None:
         contract = (

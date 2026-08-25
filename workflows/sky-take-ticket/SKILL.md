@@ -152,7 +152,10 @@ an absolute path from the source plan into state or output.
    workflow includes those reversible delivery actions unless the user
    explicitly excludes one. Never release, deploy, or publish QA evidence from
    this workflow. MR creation order may document a recommended later
-   merge/deploy order, but never authorizes either merge or deploy. Pass a
+   merge/deploy order, but never authorizes either merge or deploy. For each
+   repository, pass its committed `HEAD` as `--prepared-sha` and use the
+   default `ensure` push policy; do not repeat clean-worktree, review, build,
+   test, Git identity, tracking-ref, or commit-message checks inside MR creation. Pass a
    compact final-change summary only. Do not
    pass the full ticket delivery report, validation certificate, implementation
    diary, paths, commands, or handoff as the MR body, and do not reformat the

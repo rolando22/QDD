@@ -128,7 +128,7 @@ Confluence sin aprobación.
 | `sky-iterate-local-findings` | Iterar interactivamente una rama ya implementada con el desarrollador: rebase sobre la base actualizada, ejecución local verificada y corrección de hallazgos reportados. | Todo queda sin commit: el desarrollador es dueño de la historia. Las iteraciones QA formales pertenecen a `sky-fix-qa-findings`; la mecánica de release a sus capabilities. |
 | `sky-commit-changes` | Crear un commit local desde un alcance staged intencional. | No decide el contenido ni publica la rama. |
 | `sky-push-branch` | Publicar una rama fuente exacta y verificar su SHA remoto. | No crea MR, no hace merge y nunca publica a una rama protegida. |
-| `sky-create-mr` | Crear un MR real con el formato estándar y releerlo; posee el push previo de la rama fuente cuando hace falta. | Termina con el MR creado y verificado; no hace merge. |
+| `sky-create-mr` | Crear o reutilizar un MR real con formato exacto, push explícito cuando corresponde y read-back determinístico. | Hereda evidencia de workflows; en invocación directa exige un checkout seguro. No hace merge. |
 | `sky-publish-mr-review` | Publicar una revisión ya renderizada en un MR y releer el comentario. | Requiere aprobación del cuerpo y destino exactos; no produce la revisión primaria. |
 
 ## Capabilities de QA
