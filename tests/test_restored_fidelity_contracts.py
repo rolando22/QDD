@@ -93,6 +93,23 @@ def dependency_closure(name: str, packages: dict[str, Path]) -> set[str]:
     return result
 
 
+class JiraDescriptionSourceContractTests(unittest.TestCase):
+    def test_custom_descripcion_is_canonical_across_refinement_and_delivery(self) -> None:
+        refine = read("capabilities/delivery/sky-refine-ticket/SKILL.md")
+        delivery = read("workflows/sky-take-ticket/SKILL.md")
+
+        for text in (refine, delivery):
+            with self.subTest(package="refine" if text is refine else "delivery"):
+                self.assertIn("custom field", text)
+                self.assertIn("`Descripcion`", text)
+                self.assertIn("canonical", text)
+                self.assertIn("native `description`", text)
+                self.assertIn("silently merge", text)
+
+        self.assertIn("current Jira field metadata", refine)
+        self.assertIn("field ID and value", delivery)
+
+
 class QaOwnershipContractTests(unittest.TestCase):
     def test_assessment_is_read_only_returns_exact_verdict_and_uses_agent_gate(self) -> None:
         skill = read("capabilities/qa/sky-assess-qa-evidence/SKILL.md")
