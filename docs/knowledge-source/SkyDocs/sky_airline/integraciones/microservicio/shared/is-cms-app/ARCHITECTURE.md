@@ -51,15 +51,6 @@ responde el catálogo o el objeto de flag inexistente.
 
 ---
 
-## Visualización Obsidian
-
-- **Nodo sugerido**: `is-cms-app`
-- **Tipo de nodo**: `microservice` (app CMS/admin autocontenida)
-- **Flujos donde participa**: `feature-flags-evaluation`, transversal a venta inicial, MMB y check-in
-- **Mapa recomendado**: `SkyWorkflow/04-mapas/flujos/Flow - shared - feature-flags.md`
-
----
-
 ## Stack
 
 | Componente | Tecnología |

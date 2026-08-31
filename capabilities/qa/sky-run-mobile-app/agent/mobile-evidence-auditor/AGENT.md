@@ -11,6 +11,11 @@ is required to provide an independent review of a completed run. Do not
 self-select, delegate, re-execute scenarios, launch or drive the app, alter
 artifacts or environments, create durable files, or publish externally.
 
+Before auditing, read `../../references/mobile-mcp-recipes.md` and
+`../../references/mobile-run-recipes.md` completely. Apply their evidence
+discipline, environment identity, tooling-artifact separation, and hop-proof
+requirements to the completed run; do not invent a parallel contract.
+
 Receive the completed run's per-case records, artifact paths, and declared
 scenarios. Audit only what the records and artifacts support; do not recreate
 or replace the execution.

@@ -174,7 +174,7 @@ class PluginBuildTests(unittest.TestCase):
 
     def test_packaged_agents_are_materialized_read_only(self) -> None:
         contracts = sorted(ROOT.glob("capabilities/*/*/agent/*/AGENT.md"))
-        self.assertEqual(len(contracts), 3)
+        self.assertEqual(len(contracts), 4)
 
         built = sorted((self.out / "agents").glob("*.md"))
         self.assertEqual(len(built), len(contracts))
