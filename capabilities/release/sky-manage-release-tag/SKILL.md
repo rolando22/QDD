@@ -54,20 +54,21 @@ semantic-scope result and an approved old/new ref mutation plan.
    It uses exact `refs/tags/<tag>` names, peels annotated objects, compares
    fresh `ls-remote` object and peeled SHAs, emits JSON, and never fetches or
    writes a ref.
-2. Before recreating, replacing, renaming, or using an existing published tag
-   as a functional source, run:
+2. Before fetching or changing refs, resolve what the user wants to reconstruct
+   and the exact source for it: the published remote tag, or a full local ref or
+   commit SHA. If either is ambiguous, ask before continuing. Then run:
 
    ```bash
    python3 scripts/snapshot_remote_tag.py \
-     --repo <repo-root> --remote origin --tag <vX.Y.Z>
+     --repo <repo-root> --remote origin --tag <vX.Y.Z> \
+     --source-ref <full-ref-or-sha>
    ```
 
-   This fetches only the exact remote tag into
-   `refs/qdd/remote-tags/origin/<tag>`, verifies its object and peeled SHAs
-   against fresh remote reads before and after the fetch, and leaves the
-   same-named local tag untouched. Use only the returned literal `source_ref`
-   peeled SHA. A local tag name or previous fetch is never a recreation source,
-   even when it appears to match.
+   Use `--source-remote` instead when that is the selected source. The helper
+   snapshots the remote under an immutable private ref without changing
+   the local tag, and resolves the selected source to a literal `source_ref`.
+   If `requires_exclusion_confirmation` is true, stop and confirm the remote
+   changes that the selected source would omit before mutating anything.
 3. Read the changelog section from the exact release commit.
 4. Prove that commit changes only approved release metadata and matches the
    declared ticket scope.
@@ -75,7 +76,7 @@ semantic-scope result and an approved old/new ref mutation plan.
    the exact message contract: title, blank line, release type, categories, and
    linked bullets.
 6. For replacement, snapshot the previous remote object and peeled SHAs with
-   `snapshot_remote_tag.py` before replacing
+   `snapshot_remote_tag.py --source-remote` before replacing
    the tag. Never create or publish backup tags; the recorded peeled SHA is the
    recreatable historical source ref.
 7. Preview the exact local or remote mutation. Create or replace only the

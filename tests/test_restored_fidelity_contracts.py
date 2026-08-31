@@ -834,7 +834,8 @@ class TagChainRestorationTests(unittest.TestCase):
         )
         rebuild = read("optional/advanced/sky-rebuild-tag-chain/references/snapshot-and-rebuild.md")
         self.assertIn("ls-remote", snapshot)
-        self.assertIn("refs/qdd/remote-tags", snapshot)
+        self.assertIn("refs/qdd/remote-tag-snapshots", snapshot)
+        self.assertIn("--source-ref", snapshot)
         self.assertIn("snapshot_remote_tag.py", rebuild)
         self.assertNotIn("git fetch origin --tags", rebuild)
 

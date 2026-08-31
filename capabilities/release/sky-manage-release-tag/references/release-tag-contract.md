@@ -49,9 +49,10 @@ ticket mismatch, or unclassified scope before tag creation.
 
 Before replacing or renaming a published tag, record its prior remote object and
 peeled SHAs with `scripts/snapshot_remote_tag.py`. The helper's fresh,
-double-read-verified remote peeled SHA is the only recreatable `source_ref` for
-historical content; a same-named local tag is never the source. Do not create an
-auxiliary tag for that snapshot.
+double-read-verified remote peeled SHA records the published baseline. The
+reconstruction source is the literal `source_ref` selected from explicit user
+intent; it may be remote or a full local ref/SHA. Do not create an auxiliary tag
+for the remote snapshot.
 
 ## Final report
 

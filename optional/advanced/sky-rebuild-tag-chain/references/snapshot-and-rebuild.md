@@ -17,23 +17,25 @@
 
 ## Step 1: Snapshot refs
 
-In the target repo, remote peeled refs are authoritative. Do not begin with
-`git fetch --tags`: a divergent local tag can reject or obscure the exact
-published source. For every base and target tag, run the helper owned by
-`sky-manage-release-tag`:
+Before fetching, resolve the exact target and source intended by the user. The
+remote tag is an obligatory baseline, but it is not automatically the source.
+Do not begin with `git fetch --tags`. For every base and target tag, run:
 
 ```bash
 python3 <manage-release-tag-dir>/scripts/snapshot_remote_tag.py \
-  --repo <repo-root> --remote origin --tag <vX.Y.Z>
+  --repo <repo-root> --remote origin --tag <vX.Y.Z> \
+  --source-ref <full-ref-or-sha>
 git status --short
 git branch --show-current
 ```
 
-The helper performs fresh `ls-remote` reads before and after its exact fetch,
-stores the published tag under `refs/qdd/remote-tags/origin/<tag>`, verifies the
-fetched object and peeled SHA, and reports whether the same-named local tag is
-stale. It never overwrites `refs/tags/<tag>`. Build from the returned literal
-`source_ref`, not from the local tag name or an older remote-tracking ref.
+Use `--source-remote` instead when that is the source selected by the user. The
+helper performs fresh remote reads, stores the published tag under an
+immutable `refs/qdd/remote-tag-snapshots/...` ref, and never overwrites
+`refs/tags/<tag>`. It resolves the source selected before the call to a literal
+`source_ref` and reports its relationship with the remote baseline. Stop when
+`requires_exclusion_confirmation` is true until the user confirms the omitted
+remote history.
 
 Capture a human-readable remote batch directly as corroboration when needed:
 
@@ -48,24 +50,21 @@ If the worktree is dirty, do not reuse it. Create a separate worktree for the re
 Capture the isolated fetched refs using peeled commits:
 
 ```bash
-for ref in refs/qdd/remote-tags/origin/<base-tag> refs/qdd/remote-tags/origin/<target-tag-1> refs/qdd/remote-tags/origin/<target-tag-2>; do
+for ref in <tracking_ref-from-each-helper-report>; do
   echo "$ref object=$(git rev-parse "$ref") peeled=$(git rev-parse "$ref^{}")"
 done
 ```
 
-Before any target tag changes, record its remote object and peeled SHAs and use
-the literal peeled SHA as its `source_ref`. Example:
+Before any target tag changes, record its remote baseline and selected source.
+Example:
 
 ```text
-original v3.0.1 = object <old-tag-object> / peeled <old-peeled-sha>
-source for v3.0.1 = <old-peeled-sha>
-original v3.1.1 = object <old-tag-object> / peeled <old-peeled-sha>
-source for v3.1.1 = <old-peeled-sha>
+remote v3.0.1 = object <remote-tag-object> / peeled <remote-peeled-sha>
+selected source for v3.0.1 = <literal-source-ref> (<remote | full-local-ref | sha>)
 ```
 
-The helper-verified remote commit identity is sufficient to recreate the source tag. If the
-original peeled SHA was not captured before a prior rewrite, stop rather than
-infer it from the tag name.
+If the exact intended source cannot be resolved, stop rather than infer it from
+the tag name, date, local state, or remote state alone.
 
 ---
 

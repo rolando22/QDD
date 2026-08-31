@@ -39,16 +39,17 @@ same helper from `capabilities/release/sky-manage-release-tag/scripts/`.
 
 ## Procedure
 
-1. Resolve the corrected base, ordered target tags, historical functional
-   source ref for each target, changelog strategy, branch, and expected MR
-   behavior through the clarification contract.
+1. Resolve the corrected base, ordered target tags, and exact functional source
+   for each target from the user's intent. A source must be the published remote
+   tag or a full local ref/commit SHA; do not choose by tag name or timestamp.
+   Also resolve changelog strategy, branch, and expected MR behavior.
 2. Before touching refs, emit the exact expected-final-state preview when more
    than one material interpretation exists; otherwise continue automatically.
-3. Snapshot every base and target through `snapshot_remote_tag.py` and assign
-   every historical `source_ref` to the helper's literal remote peeled SHA
-   before changing a target. The helper must prove the fetched tag object
-   against fresh remote reads before and after fetch. Never derive a source
-   from the same-named local tag, whether it is divergent or appears current.
+3. Snapshot every base and target through `snapshot_remote_tag.py`, passing the
+   already selected `--source-remote` or `--source-ref`. Use its literal
+   `source_ref`; the remote snapshot is the comparison baseline and never
+   overwrites a local candidate. If the selected source excludes remote
+   history, require exact confirmation before changing a target.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
 5. Rebuild one combined release commit per existing target tag by default. Fold

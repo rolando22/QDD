@@ -44,20 +44,23 @@ python3 scripts/inspect_release_tag.py \
   --expected-commit <release-commit>
 ```
 
-For a remote replacement, record both object and peeled SHAs from fresh remote
-evidence by running:
+First resolve the requested target and exact reconstruction source. Do not infer
+the source from a tag name or timestamp. Then collect the remote baseline and
+selected source:
 
 ```bash
 python3 scripts/snapshot_remote_tag.py \
-  --repo <repo-root> --remote origin --tag vX.Y.Z
+  --repo <repo-root> --remote origin --tag vX.Y.Z \
+  --source-ref <full-ref-or-sha>
 ```
 
-The helper fetches the exact remote tag into an isolated
-`refs/qdd/remote-tags/origin/vX.Y.Z` ref and proves that the fetched object and
-peeled commit match fresh remote reads before and after the fetch. Use the
-returned literal `source_ref` peeled SHA for all reconstruction, changelog, and
-semantic comparisons. A local tag that differs from the remote tag is stale;
-even a matching local tag is corroboration, never the source.
+Use `--source-remote` instead when the user selected the published remote tag.
+The helper stores the remote tag under an immutable private ref, leaves the
+same-named local tag untouched, and returns the user-selected source as a
+literal `source_ref` peeled SHA. An explicit local source that contains newer rebuild work
+remains selected; the remote is comparison evidence, not an automatic
+replacement. Stop for exact confirmation when
+`requires_exclusion_confirmation` is true.
 
 ## Step 2: Validate the release commit
 
@@ -124,7 +127,7 @@ git -C <repo-root> tag -a --cleanup=verbatim \
 ```
 
 For replacement/rename, record the old remote object and peeled SHAs through
-`snapshot_remote_tag.py` before
+`snapshot_remote_tag.py --source-remote` before
 deleting or replacing the tag. Never create or publish backup tags. Tags are
 the only ref type that may use a force publication, and only with explicit
 approval. Never force-push a branch from this capability.
