@@ -94,14 +94,16 @@ def dependency_closure(name: str, packages: dict[str, Path]) -> set[str]:
 
 
 class SharedRulesContractTests(unittest.TestCase):
-    def test_tracked_local_configuration_is_preserved_without_exposing_secrets(self) -> None:
+    def test_security_review_distinguishes_existing_and_new_sensitive_data(self) -> None:
         rules = read("AGENTS.md")
 
         for marker in (
-            "existing tracked local-configuration files such as `.env.local`",
-            "Never delete, untrack, blank, rename, overwrite, or regenerate",
-            "Redact its values from output and diffs",
-            "ask the user first",
+            "authoritative remote base",
+            "in any file, is pre-existing",
+            "do not remove, rewrite, or block it",
+            "newly introduced or",
+            "user explicitly requests the exact addition or change",
+            "honor that scoped",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, rules)
