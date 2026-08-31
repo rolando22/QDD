@@ -128,8 +128,11 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
    Separately show every integration required by the selected closure as
-   READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / NOT_SELECTED. Use read-only
-   identity or metadata checks; do not validate access by performing a write.
+   READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / DEFERRED / NOT_SELECTED.
+   Offer setup, but allow the user to defer it or use another installation
+   method. Kubernetes defaults to NOT_SELECTED and is offered only when a
+   Kubernetes-dependent capability was selected. Use read-only identity or
+   metadata checks; do not validate access by performing a write.
 4. Request one approval for the exact NEW/UPDATE destinations.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the

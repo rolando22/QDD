@@ -2,6 +2,9 @@
 
 Install and authorize only the integrations required by the selected QDD Sky
 packages. A core installation does not justify creating every credential below.
+Offer setup for each selected integration, but let the user defer it or use a
+different valid installation method; that choice does not block copying the
+plugin and only leaves dependent operations unavailable until configured.
 Keep secrets in the runtime, MCP client, operating-system keychain, or secret
 manager; never paste them into the installation prompt or commit them to this
 repository.
@@ -56,10 +59,11 @@ flow or a managed Platform token. Never store a bearer token in `qdd.env`.
 
 - Official client-access guide: [Accessing clusters](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster/)
 
-QDD requires an existing trusted kubeconfig/context, VPN and cloud login where
-applicable, and read-only access to the selected non-Prod workloads. It does not
-create cluster credentials, import an untrusted kubeconfig, or request mutation
-permissions for diagnostic capabilities.
+Kubernetes setup is optional and defaults to not selected because many users do
+not have cluster access. Ask about it only when the user selects a
+Kubernetes-dependent capability and wants to configure it now. When used, QDD
+requires an existing trusted kubeconfig/context, VPN and cloud login where
+applicable, and read-only access to the selected non-Prod workloads.
 
 ## Installation preflight
 
@@ -69,7 +73,11 @@ Before copying packages, report each selected integration as:
 - `MISSING_OPTIONAL`: the selected capability can still operate with a declared
   fallback or return a draft;
 - `BLOCKED_REQUIRED`: the requested outcome cannot be produced without it;
+- `DEFERRED`: the user chose to install it later or through another method;
 - `NOT_SELECTED`: no package in the selected closure uses it.
+
+Kubernetes is `NOT_SELECTED` by default. A `DEFERRED` integration never
+blocks plugin installation.
 
 Do not test a write merely to validate authentication. Use read-only identity,
 metadata, project, or tool-list operations and keep external-write approval as

@@ -100,7 +100,12 @@ class InstallationIntegrationContractTests(unittest.TestCase):
         integrations = read("docs/INTEGRATIONS.md")
 
         self.assertIn("SOURCE/docs/INTEGRATIONS.md", install)
-        self.assertIn("READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / NOT_SELECTED", install)
+        self.assertIn(
+            "READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / DEFERRED / NOT_SELECTED",
+            install,
+        )
+        self.assertIn("Kubernetes defaults to NOT_SELECTED", install)
+        self.assertIn("Kubernetes setup is optional", integrations)
         self.assertIn("[INTEGRATIONS.md](INTEGRATIONS.md)", requirements)
         for marker in (
             "support.atlassian.com/atlassian-ai-gateway/docs/set-up-ides",
