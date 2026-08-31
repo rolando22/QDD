@@ -96,6 +96,13 @@ On first use, copy `templates/preferences.md` to
 `<workspace>/.sky-ai/preferences.md`. Confirm automatic or manual mode with the
 user. Keep `.sky-ai/` outside the local Git candidate.
 
+Before requesting credentials or configuring an MCP, read
+[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). It contains the current official
+setup links, minimum GitLab scopes, Atlassian and Dynatrace endpoints, and the
+read-only installation preflight. Request only the integrations used by the
+selected dependency closure; never ask the user to paste a token into the
+installation prompt.
+
 ## AI-assisted installation
 
 Use this prompt with Codex or Claude:
@@ -106,7 +113,8 @@ Install QDD Sky in this workspace.
 SOURCE=<absolute-path-to-QDD_Sky>
 SELECTION=<optional: workflow, capabilities, or explicit optional package>
 
-1. Read SOURCE/INSTALL.md and the target workspace rules. Detect the current Git
+1. Read SOURCE/INSTALL.md, SOURCE/docs/REQUIREMENTS.md,
+   SOURCE/docs/INTEGRATIONS.md, and the target workspace rules. Detect the current Git
    root, Codex or Claude, and its flat skills runtime. If there is more than one
    possible destination, stop and show the exact choices.
 2. If SELECTION is empty, select all five packages under SOURCE/workflows.
@@ -119,6 +127,9 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
+   Separately show every integration required by the selected closure as
+   READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / NOT_SELECTED. Use read-only
+   identity or metadata checks; do not validate access by performing a write.
 4. Request one approval for the exact NEW/UPDATE destinations.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
@@ -140,7 +151,9 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    and every Codex `agents/openai.yaml` implicit-invocation policy. Report
    installed, updated, unchanged,
    materialized agents, agents skipped because the runtime lacks support,
-   omitted optional packages, and unresolved dependencies.
+   omitted optional packages, unresolved dependencies, and missing integrations.
+   Link the relevant official setup section from SOURCE/docs/INTEGRATIONS.md;
+   never include or request a plaintext credential.
 9. Use available MCPs and native connectors first. Use CLI/API only for missing
    deterministic operations. Use a browser only when the primary connector
    cannot produce required visual evidence.

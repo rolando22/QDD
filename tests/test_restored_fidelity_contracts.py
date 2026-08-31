@@ -93,6 +93,30 @@ def dependency_closure(name: str, packages: dict[str, Path]) -> set[str]:
     return result
 
 
+class InstallationIntegrationContractTests(unittest.TestCase):
+    def test_installer_routes_to_official_least_privilege_setup(self) -> None:
+        install = read("INSTALL.md")
+        requirements = read("docs/REQUIREMENTS.md")
+        integrations = read("docs/INTEGRATIONS.md")
+
+        self.assertIn("SOURCE/docs/INTEGRATIONS.md", install)
+        self.assertIn("READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / NOT_SELECTED", install)
+        self.assertIn("[INTEGRATIONS.md](INTEGRATIONS.md)", requirements)
+        for marker in (
+            "support.atlassian.com/atlassian-ai-gateway/docs/set-up-ides",
+            "docs.gitlab.com/user/profile/personal_access_tokens",
+            "docs.gitlab.com/security/tokens/access_token_scopes",
+            "docs.dynatrace.com/docs/dynatrace-intelligence/dynatrace-mcp",
+            "kubernetes.io/docs/tasks/access-application-cluster/access-cluster",
+            "`read_api`",
+            "`read_repository`",
+            "`write_repository`",
+            "never paste them into the installation prompt",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, integrations)
+
+
 class QaOwnershipContractTests(unittest.TestCase):
     def test_assessment_is_read_only_returns_exact_verdict_and_uses_agent_gate(self) -> None:
         skill = read("capabilities/qa/sky-assess-qa-evidence/SKILL.md")

@@ -216,5 +216,6 @@ work without multi-agent support. See
 - [Use cases](docs/USE_CASES.md)
 - [Handoffs](docs/HANDOFFS.md)
 - [Requirements](docs/REQUIREMENTS.md)
+- [Integration setup](docs/INTEGRATIONS.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
