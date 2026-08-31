@@ -22,22 +22,26 @@ remote tag is an obligatory baseline, but it is not automatically the source.
 Do not begin with `git fetch --tags`. For every base and target tag, run:
 
 ```bash
-python3 <manage-release-tag-dir>/scripts/snapshot_remote_tag.py \
-  --repo <repo-root> --remote origin --tag <vX.Y.Z> \
-  --source-ref <full-ref-or-sha>
 git status --short
 git branch --show-current
+git ls-remote --tags origin \
+  "refs/tags/<tag>" "refs/tags/<tag>^{}"
 ```
 
-Use `--source-remote` instead when that is the source selected by the user. The
-helper performs fresh remote reads, stores the published tag under an
-immutable `refs/qdd/remote-tag-snapshots/...` ref, and never overwrites
-`refs/tags/<tag>`. It resolves the source selected before the call to a literal
-`source_ref` and reports its relationship with the remote baseline. Stop when
-`requires_exclusion_confirmation` is true until the user confirms the omitted
-remote history.
+If the remote object is needed locally, fetch only that tag into a private ref:
 
-Capture a human-readable remote batch directly as corroboration when needed:
+```bash
+git fetch --no-tags origin \
+  "refs/tags/<tag>:refs/qdd/remote-tag-snapshots/origin/<tag>/<remote-object-sha>"
+```
+
+Re-read the remote object and peeled SHA after the fetch and verify the private
+ref matches both. Never fetch into `refs/tags/<tag>`. Resolve the user's selected
+source to a literal peeled SHA; ancestry validates whether it contains the
+remote baseline but never chooses the source. Confirm explicitly before using a
+source that excludes remote history.
+
+Capture several remote tags in one read when needed:
 
 ```bash
 git ls-remote --tags origin \
@@ -50,7 +54,7 @@ If the worktree is dirty, do not reuse it. Create a separate worktree for the re
 Capture the isolated fetched refs using peeled commits:
 
 ```bash
-for ref in <tracking_ref-from-each-helper-report>; do
+for ref in <private-remote-snapshot-ref>; do
   echo "$ref object=$(git rev-parse "$ref") peeled=$(git rev-parse "$ref^{}")"
 done
 ```

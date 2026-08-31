@@ -23,8 +23,6 @@ class TagContractLoadingTests(unittest.TestCase):
             "explicit approval",
             "force-push a branch",
             "remote refs: OK",
-            "snapshot_remote_tag.py",
-            "literal `source_ref`",
         )
         for marker in required:
             with self.subTest(marker=marker):

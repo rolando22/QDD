@@ -55,28 +55,20 @@ semantic-scope result and an approved old/new ref mutation plan.
    fresh `ls-remote` object and peeled SHAs, emits JSON, and never fetches or
    writes a ref.
 2. Before fetching or changing refs, resolve what the user wants to reconstruct
-   and the exact source for it: the published remote tag, or a full local ref or
-   commit SHA. If either is ambiguous, ask before continuing. Then run:
-
-   ```bash
-   python3 scripts/snapshot_remote_tag.py \
-     --repo <repo-root> --remote origin --tag <vX.Y.Z> \
-     --source-ref <full-ref-or-sha>
-   ```
-
-   Use `--source-remote` instead when that is the selected source. The helper
-   snapshots the remote under an immutable private ref without changing
-   the local tag, and resolves the selected source to a literal `source_ref`.
-   If `requires_exclusion_confirmation` is true, stop and confirm the remote
-   changes that the selected source would omit before mutating anything.
+   and the exact source for it: the published remote tag or a literal local
+   ref/commit SHA. If either is ambiguous, ask. Read the remote tag with fresh
+   `ls-remote`; if its object is needed locally, fetch it only into an immutable
+   `refs/qdd/remote-tag-snapshots/...` ref, never over `refs/tags/<tag>`. Keep the
+   user's selected source unless it would omit remote history; in that case
+   preview the exclusion and require confirmation before mutation.
 3. Read the changelog section from the exact release commit.
 4. Prove that commit changes only approved release metadata and matches the
    declared ticket scope.
 5. Build the annotated message verbatim from the version section according to
    the exact message contract: title, blank line, release type, categories, and
    linked bullets.
-6. For replacement, snapshot the previous remote object and peeled SHAs with
-   `snapshot_remote_tag.py --source-remote` before replacing
+6. For replacement, record the previous remote object and peeled SHAs from
+   fresh `ls-remote` evidence before replacing
    the tag. Never create or publish backup tags; the recorded peeled SHA is the
    recreatable historical source ref.
 7. Preview the exact local or remote mutation. Create or replace only the

@@ -136,9 +136,9 @@ Before any code is copied, write this line for every rebuilt target:
 vX.Y.Z functional source: <recorded-old-peeled-sha> (not origin/main)
 ```
 
-The SHA on this line must be the literal `source_ref` returned for the source
-the user selected. A local tag may populate it only when it was selected by a
-full ref or SHA and snapshotted without drift.
+The SHA on this line must resolve from the exact source the user selected. A
+local tag may populate it only through a full ref or literal SHA verified
+without drift.
 
 `origin/main` is not a functional source for an existing release tag unless the
 manifest names an exact commit/delta from it. It is allowed only after every tag

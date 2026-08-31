@@ -32,11 +32,6 @@ Use `scripts/verify-tag-chain.sh` for local and remote peeled-commit ancestry
 and strict history-shape verification. The script complements, but never
 replaces, the semantic manifest and required build/test gates.
 
-Use the dependency-owned
-`../sky-manage-release-tag/scripts/snapshot_remote_tag.py` once for every base
-and target tag before reconstruction. In the source distribution, resolve the
-same helper from `capabilities/release/sky-manage-release-tag/scripts/`.
-
 ## Procedure
 
 1. Resolve the corrected base, ordered target tags, and exact functional source
@@ -45,11 +40,10 @@ same helper from `capabilities/release/sky-manage-release-tag/scripts/`.
    Also resolve changelog strategy, branch, and expected MR behavior.
 2. Before touching refs, emit the exact expected-final-state preview when more
    than one material interpretation exists; otherwise continue automatically.
-3. Snapshot every base and target through `snapshot_remote_tag.py`, passing the
-   already selected `--source-remote` or `--source-ref`. Use its literal
-   `source_ref`; the remote snapshot is the comparison baseline and never
-   overwrites a local candidate. If the selected source excludes remote
-   history, require exact confirmation before changing a target.
+3. Record fresh remote object/peeled refs for every base and target. Fetch only
+   into immutable `refs/qdd/remote-tag-snapshots/...` refs when needed; never
+   overwrite a local tag or the already selected literal source. If that source
+   excludes remote history, require exact confirmation before changing a target.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
 5. Rebuild one combined release commit per existing target tag by default. Fold
