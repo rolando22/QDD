@@ -17,15 +17,25 @@
 
 ## Step 1: Snapshot refs
 
-In the target repo, remote peeled refs are authoritative. A local tag that differs from `origin` is stale data and must not be used as the rebuild base:
+In the target repo, remote peeled refs are authoritative. Do not begin with
+`git fetch --tags`: a divergent local tag can reject or obscure the exact
+published source. For every base and target tag, run the helper owned by
+`sky-manage-release-tag`:
 
 ```bash
-git fetch origin --tags
+python3 <manage-release-tag-dir>/scripts/snapshot_remote_tag.py \
+  --repo <repo-root> --remote origin --tag <vX.Y.Z>
 git status --short
 git branch --show-current
 ```
 
-Capture remote refs directly as well. If `git fetch --tags` rejects a divergent local tag, build from the remote peeled SHA, not the local tag name:
+The helper performs fresh `ls-remote` reads before and after its exact fetch,
+stores the published tag under `refs/qdd/remote-tags/origin/<tag>`, verifies the
+fetched object and peeled SHA, and reports whether the same-named local tag is
+stale. It never overwrites `refs/tags/<tag>`. Build from the returned literal
+`source_ref`, not from the local tag name or an older remote-tracking ref.
+
+Capture a human-readable remote batch directly as corroboration when needed:
 
 ```bash
 git ls-remote --tags origin \
@@ -35,10 +45,10 @@ git ls-remote --tags origin \
 
 If the worktree is dirty, do not reuse it. Create a separate worktree for the rebuild.
 
-Capture refs using peeled commits:
+Capture the isolated fetched refs using peeled commits:
 
 ```bash
-for ref in <base-tag> <target-tag-1> <target-tag-2>; do
+for ref in refs/qdd/remote-tags/origin/<base-tag> refs/qdd/remote-tags/origin/<target-tag-1> refs/qdd/remote-tags/origin/<target-tag-2>; do
   echo "$ref object=$(git rev-parse "$ref") peeled=$(git rev-parse "$ref^{}")"
 done
 ```
@@ -53,7 +63,7 @@ original v3.1.1 = object <old-tag-object> / peeled <old-peeled-sha>
 source for v3.1.1 = <old-peeled-sha>
 ```
 
-The recorded commit identity is sufficient to recreate the source tag. If the
+The helper-verified remote commit identity is sufficient to recreate the source tag. If the
 original peeled SHA was not captured before a prior rewrite, stop rather than
 infer it from the tag name.
 

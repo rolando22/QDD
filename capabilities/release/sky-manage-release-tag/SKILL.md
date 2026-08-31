@@ -54,18 +54,33 @@ semantic-scope result and an approved old/new ref mutation plan.
    It uses exact `refs/tags/<tag>` names, peels annotated objects, compares
    fresh `ls-remote` object and peeled SHAs, emits JSON, and never fetches or
    writes a ref.
-2. Read the changelog section from the exact release commit.
-3. Prove that commit changes only approved release metadata and matches the
+2. Before recreating, replacing, renaming, or using an existing published tag
+   as a functional source, run:
+
+   ```bash
+   python3 scripts/snapshot_remote_tag.py \
+     --repo <repo-root> --remote origin --tag <vX.Y.Z>
+   ```
+
+   This fetches only the exact remote tag into
+   `refs/qdd/remote-tags/origin/<tag>`, verifies its object and peeled SHAs
+   against fresh remote reads before and after the fetch, and leaves the
+   same-named local tag untouched. Use only the returned literal `source_ref`
+   peeled SHA. A local tag name or previous fetch is never a recreation source,
+   even when it appears to match.
+3. Read the changelog section from the exact release commit.
+4. Prove that commit changes only approved release metadata and matches the
    declared ticket scope.
-4. Build the annotated message verbatim from the version section according to
+5. Build the annotated message verbatim from the version section according to
    the exact message contract: title, blank line, release type, categories, and
    linked bullets.
-5. For replacement, snapshot the previous object and peeled SHAs before replacing
+6. For replacement, snapshot the previous remote object and peeled SHAs with
+   `snapshot_remote_tag.py` before replacing
    the tag. Never create or publish backup tags; the recorded peeled SHA is the
    recreatable historical source ref.
-6. Preview the exact local or remote mutation. Create or replace only the
+7. Preview the exact local or remote mutation. Create or replace only the
    authorized tag, using `--cleanup=verbatim -F <message-file>`.
-7. Verify annotated object, peeled commit, subject/body, and fresh remote refs.
+8. Verify annotated object, peeled commit, subject/body, and fresh remote refs.
    Return the exact compact report from the reference only to the user or
    release handoff; never place tag mechanics in an MR description.
 

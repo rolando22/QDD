@@ -121,7 +121,7 @@ Ask at most these questions, only when needed:
 
 1. `Cual es el tag base corregido que debe quedar en la historia?`
 2. `Cuales tags hay que recrear, en orden?`
-3. `Uso como fuente el peeled SHA remoto actual de cada tag antes de reemplazarlo?`
+3. `Confirmo como fuente el peeled SHA remoto fresco que devolvió snapshot_remote_tag.py para cada tag?`
 4. `El changelog del nuevo tag debe mover las entradas reales del tag fuente, o solo agregar una nota de deploy/version bump?`
 5. `Para cada tag, que cambios/rutas/entradas deben estar y que ticket o evidencia debe quedar fuera?`
 
@@ -135,6 +135,10 @@ Before any code is copied, write this line for every rebuilt target:
 ```text
 vX.Y.Z functional source: <recorded-old-peeled-sha> (not origin/main)
 ```
+
+The SHA on this line must be the literal `source_ref` returned by the current
+`snapshot_remote_tag.py` run. A local `vX.Y.Z`, even when it appears annotated
+and current, cannot populate this line.
 
 `origin/main` is not a functional source for an existing release tag unless the
 manifest names an exact commit/delta from it. It is allowed only after every tag
