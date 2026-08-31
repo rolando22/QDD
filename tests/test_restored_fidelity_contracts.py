@@ -93,6 +93,20 @@ def dependency_closure(name: str, packages: dict[str, Path]) -> set[str]:
     return result
 
 
+class SharedRulesContractTests(unittest.TestCase):
+    def test_tracked_local_configuration_is_preserved_without_exposing_secrets(self) -> None:
+        rules = read("AGENTS.md")
+
+        for marker in (
+            "existing tracked local-configuration files such as `.env.local`",
+            "Never delete, untrack, blank, rename, overwrite, or regenerate",
+            "Redact its values from output and diffs",
+            "ask the user first",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, rules)
+
+
 class QaOwnershipContractTests(unittest.TestCase):
     def test_assessment_is_read_only_returns_exact_verdict_and_uses_agent_gate(self) -> None:
         skill = read("capabilities/qa/sky-assess-qa-evidence/SKILL.md")

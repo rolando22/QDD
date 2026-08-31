@@ -62,6 +62,10 @@
 ## Security
 
 - Never expose or persist tokens, API keys, bearer tokens, cookies, PII, or `BinarySecurityToken`.
+- Preserve existing tracked local-configuration files such as `.env.local`, even when they contain
+  runtime credentials. Never delete, untrack, blank, rename, overwrite, or regenerate one to make a
+  merge, clean-worktree check, or security review pass. Redact its values from output and diffs; if
+  the file itself must change, show the exact path-level intent and ask the user first.
 - `sky-create-test-pnr` supports QA and Stage only, with an allowlisted host, future dates, and exact authorization. It never performs payment or targets Prod.
 
 ## Specialized agents
