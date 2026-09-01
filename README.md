@@ -70,7 +70,7 @@ contract risk, a real handoff, or an explicit request.
 
 ### Release
 
-`sky-write-release-notes`, `sky-create-release-branch`,
+`sky-write-release-notes`, `sky-implementation-doc`, `sky-create-release-branch`,
 `sky-update-release-metadata`, `sky-manage-release-tag`,
 `sky-verify-release`, `sky-manage-jira-release`,
 `sky-create-jira-deploy-step`, `sky-write-deploy-doc`,
@@ -156,7 +156,7 @@ sessions come from the runtime. See
 | `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-implement-mobile-change`, `sky-iterate-local-findings`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
 | `sky-run-mobile-app` | Mobile app checkout, platform simulator/emulator tooling, and a mobile-automation MCP; non-Prod app environments only |
 | `sky-process-ticket-backlog` (optional advanced) | Everything `sky-take-ticket` requires, applied per backlog item |
-| `sky-create-ticket-branch`, `sky-commit-changes`, `sky-reconstruct-ticket-branch`, `sky-create-release-branch`, `sky-update-release-metadata`, `sky-write-release-notes`, `sky-write-deploy-doc`, `sky-write-postmortem` | Local Git; Python 3 for deterministic metadata tools |
+| `sky-create-ticket-branch`, `sky-commit-changes`, `sky-reconstruct-ticket-branch`, `sky-create-release-branch`, `sky-update-release-metadata`, `sky-write-release-notes`, `sky-implementation-doc`, `sky-write-deploy-doc`, `sky-write-postmortem` | Local Git; Python 3 for deterministic metadata tools |
 | `sky-find-gitlab-repo` | GitLab MCP; `glab`/API and `jq` fallback |
 | `sky-clone-gitlab-repo`, `sky-push-branch`, `sky-create-mr`, `sky-publish-mr-review` | Remote Git; GitLab MCP or `glab` for MR operations; exact approval before MR comment publication |
 | `sky-manage-release-tag`, `sky-verify-release` | Local and remote Git; exact refs and approval to publish |

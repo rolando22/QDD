@@ -1,6 +1,6 @@
 ---
 name: sky-publish-confluence-document
-description: 'Create or update one approved Confluence page from an existing final local document. Use when the user explicitly asks to publish that content to a concrete destination or to the standard Sky deploy-document destination. Do not use to draft content, add Jira links/comments, or publish other local or private material.'
+description: 'Create or update one approved Confluence page from an existing final local document. Use when the user explicitly asks to publish that content to a concrete destination or to a standard Sky destination (deploy document, or per-epic implementation document). Do not use to draft content, add Jira links/comments, or publish other local or private material.'
 ---
 
 # Publish Confluence Document
@@ -27,6 +27,12 @@ The standard destination is site `skyagile.atlassian.net`, space `SKY Digital`
 through current Confluence metadata before previewing the write. A contradiction
 returns `BLOCKED_STANDARD_DRIFT`; do not silently choose another parent.
 
+For a Sky implementation document, the standard destination is the same site
+and space, below parent `Implementaciones Técnicas` (ID `4011524105`), one
+page per Jira epic or standalone ticket titled exactly `<ROOT-KEY> <título>`.
+Verify those values through current Confluence metadata the same way before
+previewing the write.
+
 ## Authorization gate
 
 Before writing, show:
@@ -51,9 +57,12 @@ headings/tables remain unchanged.
 ## Step 2: Resolve The Destination
 
 Use Atlassian MCP reads to verify current site, space, and parent identifiers.
-For a Sky deploy document, use the standard destination unless the user
-explicitly approved another exact destination. Detect an existing page with
-the same intended identity before selecting `create` versus `update`.
+For a Sky deploy document or a Sky implementation document, use its standard
+destination unless the user explicitly approved another exact destination.
+For an implementation document, search the standard parent's children for an
+existing page whose title starts with the epic or standalone-ticket key.
+Detect an existing page with the same intended identity before selecting
+`create` versus `update`.
 
 ## Step 3: Preview And Publish
 

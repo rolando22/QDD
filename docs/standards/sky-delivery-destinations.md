@@ -51,6 +51,24 @@ A standard Sky deploy document is created below that parent. An explicit user
 destination overrides this standard only when the preview names the new site,
 space, and parent and the user approves that exact destination.
 
+## Confluence implementation documentation
+
+- Site/cloud: `skyagile.atlassian.net`.
+- Space: `SKY Digital`.
+- Space key: `SD`.
+- Space ID: `33293`.
+- Parent page: `Implementaciones Técnicas`.
+- Parent page ID: `4011524105`.
+
+One page per Jira epic — or per standalone ticket with no epic parent — lives
+directly below that parent, titled exactly `<ROOT-KEY> <título>` and
+generated/refreshed with `sky-implementation-doc`. Before creating a page,
+search this parent's children for an existing page whose title starts with
+the root key and update it in place; never create a second page for the same
+epic or ticket. An explicit user destination overrides this standard only
+when the preview names the new site, space, and parent and the user approves
+that exact destination.
+
 ## Jira Releases
 
 - Project: `VC`.
