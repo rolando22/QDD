@@ -93,6 +93,20 @@ def dependency_closure(name: str, packages: dict[str, Path]) -> set[str]:
     return result
 
 
+class SharedRulesContractTests(unittest.TestCase):
+    def test_security_review_distinguishes_existing_and_new_sensitive_data(self) -> None:
+        rules = read("AGENTS.md")
+
+        for marker in (
+            "authoritative remote base",
+            "in any file, is pre-existing",
+            "do not remove, rewrite, or block it",
+            "newly introduced or",
+            "user explicitly requests the exact addition or change",
+            "honor that scoped",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, rules)
 class JiraDescriptionSourceContractTests(unittest.TestCase):
     def test_description_discovery_checks_native_and_custom_fields(self) -> None:
         refine = read("capabilities/delivery/sky-refine-ticket/SKILL.md")
