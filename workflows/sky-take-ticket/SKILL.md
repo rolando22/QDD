@@ -93,7 +93,10 @@ an absolute path from the source plan into state or output.
    Resume from current repository evidence; do not repeat or silently discard
    completed work. Read the complete ticket and, when relevant, its parent epic,
    subtasks, linked specification, and release-scope dependencies. Read the
-   ticket's current `fixVersion` through
+   Resolve the ticket description through `sky-refine-ticket`: inspect Jira's
+   native value and populated description-like custom fields before declaring
+   it missing, and preserve the selected field identity. Read the ticket's
+   current `fixVersion` through
    `sky-manage-jira-release` and carry its exact Jira Release record into the
    delivery handoff. Missing or ambiguous release metadata does not block
    implementation, tests, commit, or MR drafting, but it must remain
