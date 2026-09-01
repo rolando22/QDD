@@ -78,6 +78,20 @@
       ]
     },
     {
+      "name": "qdd-sky-qa",
+      "display_name": "QDD Sky QA Extensions",
+      "description": "Optional QDD Sky package: blind diff audits and mutation testing for Sky changes.",
+      "keywords": [
+        "sky",
+        "qa",
+        "audit",
+        "mutation-testing"
+      ],
+      "include": [
+        "optional/qa/*"
+      ]
+    },
+    {
       "name": "qdd-sky-visual",
       "display_name": "QDD Sky Visual Explainers",
       "description": "Optional QDD Sky package: illustrated explainer generation.",

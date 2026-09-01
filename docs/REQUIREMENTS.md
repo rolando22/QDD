@@ -26,6 +26,14 @@ runtime provides credentials only during execution.
 
 ## Integrations
 
+See [INTEGRATIONS.md](INTEGRATIONS.md) for official setup links, minimum GitLab
+scopes, MCP endpoints, and the read-only readiness preflight. The table below
+defines capability requirements; it does not authorize creating credentials or
+granting every listed integration during installation.
+Any integration may be deferred or installed through another valid method.
+Kubernetes is optional at installation and is requested only for a selected
+Kubernetes-dependent capability.
+
 | Surface | Requirement when used |
 |---|---|
 | Local repository | Git and a checkout of the target repository |
