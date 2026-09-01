@@ -61,7 +61,12 @@
 
 ## Security
 
-- Never expose or persist tokens, API keys, bearer tokens, cookies, PII, or `BinarySecurityToken`.
+- By default, never expose or introduce tokens, API keys, bearer tokens, cookies, PII, or `BinarySecurityToken`.
+- Compare security findings with the authoritative remote base. Sensitive data already tracked there,
+  in any file, is pre-existing: do not remove, rewrite, or block it solely because it was detected,
+  and keep its value redacted from output. Apply the default restriction only to newly introduced or
+  changed data. If the user explicitly requests the exact addition or change, honor that scoped
+  decision after making the risk clear.
 - `sky-create-test-pnr` supports QA and Stage only, with an allowlisted host, future dates, and exact authorization. It never performs payment or targets Prod.
 
 ## Specialized agents

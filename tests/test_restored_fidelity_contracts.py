@@ -120,6 +120,36 @@ class InstallationIntegrationContractTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, integrations)
+class SharedRulesContractTests(unittest.TestCase):
+    def test_security_review_distinguishes_existing_and_new_sensitive_data(self) -> None:
+        rules = read("AGENTS.md")
+
+        for marker in (
+            "authoritative remote base",
+            "in any file, is pre-existing",
+            "do not remove, rewrite, or block it",
+            "newly introduced or",
+            "user explicitly requests the exact addition or change",
+            "honor that scoped",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, rules)
+class JiraDescriptionSourceContractTests(unittest.TestCase):
+    def test_description_discovery_checks_native_and_custom_fields(self) -> None:
+        refine = read("capabilities/delivery/sky-refine-ticket/SKILL.md")
+        delivery = read("workflows/sky-take-ticket/SKILL.md")
+
+        for text in (refine, delivery):
+            with self.subTest(package="refine" if text is refine else "delivery"):
+                self.assertIn("native", text)
+                self.assertIn("custom field", text)
+                self.assertIn("before declaring", text)
+
+        self.assertIn("current Jira field", refine)
+        self.assertIn("metadata", refine)
+        self.assertIn("`Descripcion`", refine)
+        self.assertIn("field name, ID, and value", refine)
+        self.assertIn("multiple populated", refine)
 
 
 class QaOwnershipContractTests(unittest.TestCase):
