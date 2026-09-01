@@ -888,6 +888,11 @@ class TagChainRestorationTests(unittest.TestCase):
             dependencies(self.PACKAGE),
             ["sky-manage-release-tag", "sky-create-mr"],
         )
+        rebuild = read("optional/advanced/sky-rebuild-tag-chain/references/snapshot-and-rebuild.md")
+        self.assertIn("ls-remote", rebuild)
+        self.assertIn("refs/qdd/remote-tag-snapshots", rebuild)
+        self.assertIn("never chooses the source", rebuild)
+        self.assertNotIn("git fetch origin --tags", rebuild)
 
     def test_strict_verifier_accepts_required_shape_and_rejects_lightweight_tag(self) -> None:
         script = self.PACKAGE / "scripts" / "verify-tag-chain.sh"

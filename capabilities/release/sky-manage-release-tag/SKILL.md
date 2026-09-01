@@ -54,18 +54,26 @@ semantic-scope result and an approved old/new ref mutation plan.
    It uses exact `refs/tags/<tag>` names, peels annotated objects, compares
    fresh `ls-remote` object and peeled SHAs, emits JSON, and never fetches or
    writes a ref.
-2. Read the changelog section from the exact release commit.
-3. Prove that commit changes only approved release metadata and matches the
+2. Before fetching or changing refs, resolve what the user wants to reconstruct
+   and the exact source for it: the published remote tag or a literal local
+   ref/commit SHA. If either is ambiguous, ask. Read the remote tag with fresh
+   `ls-remote`; if its object is needed locally, fetch it only into an immutable
+   `refs/qdd/remote-tag-snapshots/...` ref, never over `refs/tags/<tag>`. Keep the
+   user's selected source unless it would omit remote history; in that case
+   preview the exclusion and require confirmation before mutation.
+3. Read the changelog section from the exact release commit.
+4. Prove that commit changes only approved release metadata and matches the
    declared ticket scope.
-4. Build the annotated message verbatim from the version section according to
+5. Build the annotated message verbatim from the version section according to
    the exact message contract: title, blank line, release type, categories, and
    linked bullets.
-5. For replacement, snapshot the previous object and peeled SHAs before replacing
+6. For replacement, record the previous remote object and peeled SHAs from
+   fresh `ls-remote` evidence before replacing
    the tag. Never create or publish backup tags; the recorded peeled SHA is the
    recreatable historical source ref.
-6. Preview the exact local or remote mutation. Create or replace only the
+7. Preview the exact local or remote mutation. Create or replace only the
    authorized tag, using `--cleanup=verbatim -F <message-file>`.
-7. Verify annotated object, peeled commit, subject/body, and fresh remote refs.
+8. Verify annotated object, peeled commit, subject/body, and fresh remote refs.
    Return the exact compact report from the reference only to the user or
    release handoff; never place tag mechanics in an MR description.
 

@@ -44,9 +44,21 @@ python3 scripts/inspect_release_tag.py \
   --expected-commit <release-commit>
 ```
 
-For a remote replacement, record both object and peeled SHAs from fresh
-`ls-remote` evidence. A local tag that differs from the remote tag is stale and
-must not be used as the replacement source.
+First resolve the requested target and exact reconstruction source. Do not infer
+the source from a tag name or timestamp. Read the remote baseline without
+changing the local tag:
+
+```bash
+git -C <repo-root> ls-remote --tags origin \
+  refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
+```
+
+If the remote object is needed locally, fetch that exact tag only into an
+immutable `refs/qdd/remote-tag-snapshots/origin/vX.Y.Z/<remote-object-sha>` ref.
+Never fetch over `refs/tags/vX.Y.Z`. Resolve the source selected by the user to a
+literal peeled SHA and compare it with the remote baseline. Keep a local source
+that contains newer rebuild work; if it omits remote history, stop and preview
+the exclusion for confirmation.
 
 ## Step 2: Validate the release commit
 
@@ -112,7 +124,8 @@ git -C <repo-root> tag -a --cleanup=verbatim \
   -F <message-file> vX.Y.Z <release-commit>
 ```
 
-For replacement/rename, record the old remote object and peeled SHAs before
+For replacement/rename, record the old remote object and peeled SHAs through
+fresh `ls-remote` evidence before
 deleting or replacing the tag. Never create or publish backup tags. Tags are
 the only ref type that may use a force publication, and only with explicit
 approval. Never force-push a branch from this capability.

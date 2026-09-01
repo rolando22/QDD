@@ -17,15 +17,31 @@
 
 ## Step 1: Snapshot refs
 
-In the target repo, remote peeled refs are authoritative. A local tag that differs from `origin` is stale data and must not be used as the rebuild base:
+Before fetching, resolve the exact target and source intended by the user. The
+remote tag is an obligatory baseline, but it is not automatically the source.
+Do not begin with `git fetch --tags`. For every base and target tag, run:
 
 ```bash
-git fetch origin --tags
 git status --short
 git branch --show-current
+git ls-remote --tags origin \
+  "refs/tags/<tag>" "refs/tags/<tag>^{}"
 ```
 
-Capture remote refs directly as well. If `git fetch --tags` rejects a divergent local tag, build from the remote peeled SHA, not the local tag name:
+If the remote object is needed locally, fetch only that tag into a private ref:
+
+```bash
+git fetch --no-tags origin \
+  "refs/tags/<tag>:refs/qdd/remote-tag-snapshots/origin/<tag>/<remote-object-sha>"
+```
+
+Re-read the remote object and peeled SHA after the fetch and verify the private
+ref matches both. Never fetch into `refs/tags/<tag>`. Resolve the user's selected
+source to a literal peeled SHA; ancestry validates whether it contains the
+remote baseline but never chooses the source. Confirm explicitly before using a
+source that excludes remote history.
+
+Capture several remote tags in one read when needed:
 
 ```bash
 git ls-remote --tags origin \
@@ -35,27 +51,24 @@ git ls-remote --tags origin \
 
 If the worktree is dirty, do not reuse it. Create a separate worktree for the rebuild.
 
-Capture refs using peeled commits:
+Capture the isolated fetched refs using peeled commits:
 
 ```bash
-for ref in <base-tag> <target-tag-1> <target-tag-2>; do
+for ref in <private-remote-snapshot-ref>; do
   echo "$ref object=$(git rev-parse "$ref") peeled=$(git rev-parse "$ref^{}")"
 done
 ```
 
-Before any target tag changes, record its remote object and peeled SHAs and use
-the literal peeled SHA as its `source_ref`. Example:
+Before any target tag changes, record its remote baseline and selected source.
+Example:
 
 ```text
-original v3.0.1 = object <old-tag-object> / peeled <old-peeled-sha>
-source for v3.0.1 = <old-peeled-sha>
-original v3.1.1 = object <old-tag-object> / peeled <old-peeled-sha>
-source for v3.1.1 = <old-peeled-sha>
+remote v3.0.1 = object <remote-tag-object> / peeled <remote-peeled-sha>
+selected source for v3.0.1 = <literal-source-ref> (<remote | full-local-ref | sha>)
 ```
 
-The recorded commit identity is sufficient to recreate the source tag. If the
-original peeled SHA was not captured before a prior rewrite, stop rather than
-infer it from the tag name.
+If the exact intended source cannot be resolved, stop rather than infer it from
+the tag name, date, local state, or remote state alone.
 
 ---
 

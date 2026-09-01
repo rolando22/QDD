@@ -48,8 +48,9 @@ ticket mismatch, or unclassified scope before tag creation.
 ## Previous ref snapshot
 
 Before replacing or renaming a published tag, record its prior remote object and
-peeled SHAs from fresh evidence. The prior peeled SHA is the recreatable source
-ref for historical content. Do not create an auxiliary tag for that snapshot.
+peeled SHAs from fresh `ls-remote` evidence. That is the published baseline;
+the reconstruction source is the literal ref/SHA selected from explicit user
+intent and may be remote or local. Do not create an auxiliary backup tag.
 
 ## Final report
 

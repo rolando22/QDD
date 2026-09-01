@@ -34,14 +34,16 @@ replaces, the semantic manifest and required build/test gates.
 
 ## Procedure
 
-1. Resolve the corrected base, ordered target tags, historical functional
-   source ref for each target, changelog strategy, branch, and expected MR
-   behavior through the clarification contract.
+1. Resolve the corrected base, ordered target tags, and exact functional source
+   for each target from the user's intent. A source must be the published remote
+   tag or a full local ref/commit SHA; do not choose by tag name or timestamp.
+   Also resolve changelog strategy, branch, and expected MR behavior.
 2. Before touching refs, emit the exact expected-final-state preview when more
    than one material interpretation exists; otherwise continue automatically.
-3. Snapshot local and remote object/peeled refs and assign every historical
-   `source_ref` to the recorded old peeled SHA before changing a target. A
-   divergent local tag is not authoritative.
+3. Record fresh remote object/peeled refs for every base and target. Fetch only
+   into immutable `refs/qdd/remote-tag-snapshots/...` refs when needed; never
+   overwrite a local tag or the already selected literal source. If that source
+   excludes remote history, require exact confirmation before changing a target.
 4. Build a falsifiable per-tag manifest:
    required behavior/paths/signatures, allowed delta, and explicit exclusions.
 5. Rebuild one combined release commit per existing target tag by default. Fold

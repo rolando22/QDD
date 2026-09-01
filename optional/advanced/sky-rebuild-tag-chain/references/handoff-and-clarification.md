@@ -121,7 +121,7 @@ Ask at most these questions, only when needed:
 
 1. `Cual es el tag base corregido que debe quedar en la historia?`
 2. `Cuales tags hay que recrear, en orden?`
-3. `Uso como fuente el peeled SHA remoto actual de cada tag antes de reemplazarlo?`
+3. `Para cada tag, la fuente exacta es el remoto publicado o que ref/SHA local debo usar?`
 4. `El changelog del nuevo tag debe mover las entradas reales del tag fuente, o solo agregar una nota de deploy/version bump?`
 5. `Para cada tag, que cambios/rutas/entradas deben estar y que ticket o evidencia debe quedar fuera?`
 
@@ -136,14 +136,19 @@ Before any code is copied, write this line for every rebuilt target:
 vX.Y.Z functional source: <recorded-old-peeled-sha> (not origin/main)
 ```
 
+The SHA on this line must resolve from the exact source the user selected. A
+local tag may populate it only through a full ref or literal SHA verified
+without drift.
+
 `origin/main` is not a functional source for an existing release tag unless the
 manifest names an exact commit/delta from it. It is allowed only after every tag
 has passed its semantic checks, as the second parent of the final `merge --no-ff`.
 
-If the user says “usar el fuente actual”, resolve the ambiguity explicitly:
+If the user says “usar el fuente actual”, resolve the ambiguity explicitly;
+never default silently to local or remote:
 
-- for an existing release tag, “actual” defaults to the current remote peeled
-  target-tag SHA recorded before replacement;
+- for an existing release tag, ask whether “actual” means the published remote
+  peeled SHA or an exact local rebuild ref/SHA;
 - for a named new ticket, it means only the inspected ticket delta;
 - it never means “copy all current main code”.
 
