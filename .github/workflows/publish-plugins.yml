@@ -2,51 +2,76 @@ name: Publish QDD Sky plugins
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to stamp into every manifest (defaults to the latest tag)'
-        required: false
+        description: 'Beta version to promote to stable (X.Y.Z)'
+        required: true
         type: string
-      dry_run:
-        description: 'Build and validate without publishing to the release branch'
-        required: false
-        type: boolean
-        default: true
 
 permissions:
-  contents: write
-
-concurrency:
-  group: publish-plugins
-  cancel-in-progress: false
-
-env:
-  RELEASE_BRANCH: release
+  contents: read
 
 jobs:
-  build:
+  publish-beta:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-plugins-beta
+      cancel-in-progress: false
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          fetch-tags: true
 
-      - name: Resolve version
+      - name: Validate version
         id: version
         run: |
-          version="${{ inputs.version }}"
-          if [ -z "$version" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            version="$GITHUB_REF_NAME"
+          set -euo pipefail
+
+          version="$(tr -d '[:space:]' < VERSION)"
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VERSION must contain a valid X.Y.Z version; found '$version'."
+            exit 1
           fi
-          if [ -z "$version" ]; then
-            version="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0-dev)"
+
+          if git cat-file -e 'HEAD^:VERSION' 2>/dev/null; then
+            previous_version="$(git show 'HEAD^:VERSION' | tr -d '[:space:]')"
+            if [ "$version" = "$previous_version" ]; then
+              echo "::error::Every merge to main must increment VERSION (currently $version)."
+              exit 1
+            fi
           fi
-          echo "value=${version#v}" >>"$GITHUB_OUTPUT"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "::error::v$version is already stable; increment VERSION before merging."
+            exit 1
+          fi
+
+          if git ls-remote --exit-code --heads origin release-beta >/dev/null 2>&1; then
+            git fetch origin refs/heads/release-beta:refs/remotes/origin/release-beta
+            published_version="$(git show origin/release-beta:.codex-plugin/plugin.json | jq -r '.version')"
+            if [ "$version" = "$published_version" ]; then
+              echo "::error::Version $version is already published in release-beta."
+              exit 1
+            fi
+
+            IFS=. read -r major minor patch <<<"$version"
+            IFS=. read -r published_major published_minor published_patch <<<"$published_version"
+            if (( major < published_major \
+                  || (major == published_major && minor < published_minor) \
+                  || (major == published_major && minor == published_minor && patch <= published_patch) )); then
+              echo "::error::VERSION $version must be greater than the latest beta $published_version."
+              exit 1
+            fi
+          fi
+
+          echo "value=$version" >>"$GITHUB_OUTPUT"
 
       - name: Run test suite
         run: python3 scripts/run_tests.py
@@ -61,63 +86,183 @@ jobs:
             node --check "$entry"
           done
 
-      - name: Upload build for inspection
-        if: inputs.dry_run
-        uses: actions/upload-artifact@v4
-        with:
-          name: qdd-sky-plugins-${{ steps.version.outputs.value }}
-          path: build/
-          retention-days: 14
-
-      - name: Publish to the release branch
-        if: github.ref_type == 'tag' || inputs.dry_run == false
+      - name: Publish beta channel
         env:
+          SOURCE_SHA: ${{ github.sha }}
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
 
           staging="$(mktemp -d)"
           cp -R build/. "$staging/"
+          jq -n \
+            --arg version "$VERSION" \
+            --arg source_sha "$SOURCE_SHA" \
+            --arg workflow_run_id "$GITHUB_RUN_ID" \
+            '{schemaVersion: 1, version: $version, sourceSha: $source_sha, workflowRunId: $workflow_run_id}' \
+            >"$staging/.qdd-release.json"
           cat >"$staging/README.md" <<EOF
           # QDD Sky (\`$VERSION\`)
 
           Generated output — do not edit by hand. Rebuilt from
           \`scripts/build_plugins.py\` on every publish.
 
+          Use \`release\` for the stable channel or \`release-beta\` for the latest beta.
+
           ### Claude Code
           \`\`\`
           /plugin marketplace add qurable/QDD-Sky@release
+          /plugin marketplace add qurable/QDD-Sky@release-beta
           /plugin install qdd-sky@qdd-sky
           \`\`\`
 
           ### Codex
           \`\`\`
           codex plugin marketplace add git@github.com:qurable/QDD-Sky.git --ref release
+          codex plugin marketplace add git@github.com:qurable/QDD-Sky.git --ref release-beta
           codex plugin add qdd-sky@qdd-sky
           \`\`\`
 
           ### OpenCode
           \`\`\`
           opencode plugin "qdd-sky@git+ssh://git@github.com/qurable/QDD-Sky.git#release"
+          opencode plugin "qdd-sky@git+ssh://git@github.com:qurable/QDD-Sky.git#release-beta"
           \`\`\`
 
           Private repo — needs an SSH key on GitHub (or \`gh auth setup-git\`).
           EOF
 
-          git config user.name  'github-actions[bot]'
+          git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git checkout --orphan "$RELEASE_BRANCH"
-          git rm -rf --quiet . >/dev/null 2>&1 || true
+
+          if git show-ref --verify --quiet refs/remotes/origin/release-beta; then
+            git checkout -B release-beta origin/release-beta
+          else
+            git checkout --orphan release-beta
+            git rm -rf --quiet . >/dev/null 2>&1 || true
+          fi
+
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -R "$staging/." .
           git add -A
-          git commit -m "Publish QDD Sky plugins $VERSION from $GITHUB_SHA"
-          git push --force origin "$RELEASE_BRANCH"
+          git commit -m "Publish QDD Sky beta $VERSION from $SOURCE_SHA"
+          git push origin HEAD:refs/heads/release-beta
 
-      - name: Tag the published output
-        if: github.ref_type == 'tag'
+      - name: Publish summary
         env:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          git tag "release-v$VERSION"
-          git push origin "release-v$VERSION"
+          {
+            echo "## Beta published"
+            echo
+            echo "- Version: \`$VERSION\`"
+            echo "- Source: \`$GITHUB_SHA\`"
+            echo "- Channel: \`release-beta\`"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+  promote-stable:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: stable
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-plugins-stable
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and verify beta candidate
+        id: candidate
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::version must use X.Y.Z format; found '$VERSION'."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git fetch origin refs/heads/release-beta:refs/remotes/origin/release-beta
+
+          candidate=""
+          while read -r commit; do
+            candidate_version="$(git show "$commit:.qdd-release.json" 2>/dev/null | jq -r '.version // empty' || true)"
+            if [ "$candidate_version" = "$VERSION" ]; then
+              if [ -n "$candidate" ]; then
+                echo "::error::More than one beta artifact declares version $VERSION."
+                exit 1
+              fi
+              candidate="$commit"
+            fi
+          done < <(git rev-list origin/release-beta)
+
+          if [ -z "$candidate" ]; then
+            echo "::error::No release-beta artifact found for version $VERSION."
+            exit 1
+          fi
+
+          source_sha="$(git show "$candidate:.qdd-release.json" | jq -r '.sourceSha')"
+          if ! [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Candidate $candidate has an invalid source SHA."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$source_sha" origin/main; then
+            echo "::error::Candidate source $source_sha is not part of main."
+            exit 1
+          fi
+
+          source_version="$(git show "$source_sha:VERSION" | tr -d '[:space:]')"
+          if [ "$source_version" != "$VERSION" ]; then
+            echo "::error::Candidate metadata and source VERSION do not match."
+            exit 1
+          fi
+
+          echo "artifact_sha=$candidate" >>"$GITHUB_OUTPUT"
+          echo "source_sha=$source_sha" >>"$GITHUB_OUTPUT"
+          echo "version=$VERSION" >>"$GITHUB_OUTPUT"
+
+      - name: Promote candidate to stable
+        env:
+          ARTIFACT_SHA: ${{ steps.candidate.outputs.artifact_sha }}
+          SOURCE_SHA: ${{ steps.candidate.outputs.source_sha }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
+            release_sha="$(git ls-remote --heads origin release | awk '{print $1}')"
+            git push --atomic \
+              --force-with-lease="refs/heads/release:$release_sha" \
+              origin \
+              "$ARTIFACT_SHA:refs/heads/release" \
+              "$SOURCE_SHA:refs/tags/v$VERSION"
+          else
+            git push --atomic origin \
+              "$ARTIFACT_SHA:refs/heads/release" \
+              "$SOURCE_SHA:refs/tags/v$VERSION"
+          fi
+
+      - name: Publish summary
+        env:
+          ARTIFACT_SHA: ${{ steps.candidate.outputs.artifact_sha }}
+          SOURCE_SHA: ${{ steps.candidate.outputs.source_sha }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          {
+            echo "## Stable promoted"
+            echo
+            echo "- Version: \`$VERSION\`"
+            echo "- Source tag: \`v$VERSION\` → \`$SOURCE_SHA\`"
+            echo "- Artifact: \`$ARTIFACT_SHA\`"
+            echo "- Channel: \`release\`"
+          } >>"$GITHUB_STEP_SUMMARY"
