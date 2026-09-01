@@ -161,6 +161,7 @@ capabilities públicas separadas.
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
 | `sky-write-release-notes` | Producir release notes locales respaldadas por evidencia actual de Jira y GitLab. | Es dueña del formato de notas; no crea rama, tag ni release en Jira. |
+| `sky-implementation-doc` | Redactar o refrescar el documento vivo de implementación por épica o ticket suelto: tickets, repositorios, MRs y el porqué de cada cambio. | Es dueña del historial técnico local; no publica en Confluence ni escribe release notes ni deploy doc. |
 | `sky-create-release-branch` | Construir una rama local de release desde base, manifiesto, orden y exclusiones explícitas. | No publica la rama ni mezcla reconstrucción de ramas de ticket. |
 | `sky-update-release-metadata` | Actualizar changelog, versión y lockfile sin reserializar contenido no relacionado. | Entrega el diff de metadata; commit y tag tienen dueños separados. |
 | `sky-manage-release-tag` | Verificar, crear o publicar un tag exacto; una reescritura exige refs object/peeled previos y nuevos, más aprobación. | No verifica todo el release ni autoriza despliegues. |

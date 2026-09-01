@@ -194,6 +194,11 @@
       "path": "capabilities/release/sky-manage-jira-release",
       "contracts": ["references/jira-release-contract.md"]
     },
+    "sky-implementation-doc": {
+      "mode": "exact",
+      "path": "capabilities/release/sky-implementation-doc",
+      "contracts": ["references/implementation-document-contract.md"]
+    },
     "sky-manage-release-tag": {
       "mode": "exact",
       "path": "capabilities/release/sky-manage-release-tag",
