@@ -26,6 +26,13 @@ read:
 - attachments or linked specifications named by the acceptance criteria;
 - the current `fixVersion`/Jira Release record as context, without changing it.
 
+The operational description may be in Jira's native `description` or in a
+custom field such as `Descripcion`. Inspect the native value, current Jira field
+metadata, and populated description-like custom fields before declaring it
+missing. Retain the selected field name, ID, and value; when multiple populated
+candidates conflict, report them as ambiguous instead of silently merging or
+discarding one.
+
 For an explicit sprint-refinement request, query the current sprint and assess
 each requested pending ticket independently. Do not silently turn a single
 ticket request into a sprint report.

@@ -107,6 +107,22 @@ class SharedRulesContractTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, rules)
+class JiraDescriptionSourceContractTests(unittest.TestCase):
+    def test_description_discovery_checks_native_and_custom_fields(self) -> None:
+        refine = read("capabilities/delivery/sky-refine-ticket/SKILL.md")
+        delivery = read("workflows/sky-take-ticket/SKILL.md")
+
+        for text in (refine, delivery):
+            with self.subTest(package="refine" if text is refine else "delivery"):
+                self.assertIn("native", text)
+                self.assertIn("custom field", text)
+                self.assertIn("before declaring", text)
+
+        self.assertIn("current Jira field", refine)
+        self.assertIn("metadata", refine)
+        self.assertIn("`Descripcion`", refine)
+        self.assertIn("field name, ID, and value", refine)
+        self.assertIn("multiple populated", refine)
 
 
 class QaOwnershipContractTests(unittest.TestCase):
