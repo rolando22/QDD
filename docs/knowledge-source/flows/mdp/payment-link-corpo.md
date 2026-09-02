@@ -5,6 +5,7 @@ owner_domain: mdp
 participating_domains:
   - mdp
   - corporativo
+  - venta-inicial
   - orden
 repositories:
   - portal_wallet_back_office
@@ -13,6 +14,8 @@ repositories:
   - app-retail-payment-process
   - sky-ms-wallet
   - payment-management-publisher-ms
+  - business-movements
+  - initial-sale-registry-management
   - management-payment-link-publisher-ms
   - management-payment-link-subscriber-ms
   - process-payment-link-bl
@@ -40,17 +43,17 @@ repositorios revisados, por lo que el flujo completo permanece bloqueado a nivel
 - **Versión de la skill**: `1.0.0`
 - **LLM**: `unknown-session-model`
 - **Entrada**: envío del formulario de creación de link desde el backoffice de Wallet
-- **Resultado esperado**: pago aprobado, reserva procesada, orden corporativa persistida y
-  propagación solicitada a Business Bookings en QA y Stage
+- **Resultado esperado**: pago aprobado, movimiento corporativo registrado y procesamiento de
+  reserva completado en QA y Stage
 
 ## Estado de la evidencia
 
 | Estado | Alcance |
 |---|---|
-| Confirmado | Creación y envío del link; lectura y autenticación; pago; publicación `wallet-order-settled / payment_link-is`; consumo legado desde `PAYMENT_LINK-IS`; procesamiento de reserva; eventos `created.order.contact` y `created.order.link`; creación de orden y propagación `NotifyOrder.corpo`. |
-| Inferencia | El runtime de QA y Stage carga exactamente las configuraciones versionadas y el wrapper genérico `reservation-order-publisher` publica cada routing key recibido. |
-| Faltante | Productor vigente de `wallet-management-payment-link / PAYMENT_LINK-IS`; identidad desplegada y correlación runtime; receptor HTTP final de Business Bookings. |
-| Contradicho | El mapa histórico afirmaba una llamada directa de Wallet a `management-payment-link-publisher-ms`, pero el Wallet vigente publica mediante `payment-management-publisher-ms`. El payload `orderManager` tampoco coincide con la forma que lee `reservation-order`. |
+| Confirmado | Creación y envío del link; lectura y autenticación; pago; publicación `wallet-order-settled / payment_link-is`; consumo por `business-movements`; skip explícito en `initial-sale-registry-management` para corporativo sin `registryId`; handler legado de `PAYMENT_LINK-IS`; procesamiento de reserva y publicación activa de `created.order.link`. |
+| Inferencia | El runtime de QA y Stage carga exactamente las configuraciones versionadas y ejecuta los consumidores encontrados en código. |
+| Faltante | Productor y exchange vigentes de `PAYMENT_LINK-IS` hacia la queue `wallet-management-payment-link`; caller de `sendEventToPublish`; continuidad hacia `created.order.contact`, orden corporativa y Business Bookings; identidad desplegada y correlación runtime. |
+| Contradicho | El mapa histórico afirmaba una llamada directa de Wallet a `management-payment-link-publisher-ms`, pero Wallet publica mediante `payment-management-publisher-ms`. Si se reactiva `created.order.contact`, el payload `orderManager` tampoco coincide con la forma que lee `reservation-order`. |
 
 ## Vista general
 
@@ -59,19 +62,21 @@ flowchart TD
     A["Operador crea link"] -->|"Confirmado"| B["Cliente abre y paga"]
     B -->|"Confirmado"| C["sky-ms-wallet"]
     C -->|"wallet-order-settled\npayment_link-is"| D["Evento de pago vigente"]
-    D -.->|"Faltante en QA/Stage"| E["wallet-management-payment-link\nPAYMENT_LINK-IS"]
-    E -->|"Confirmado desde consumidor"| F["management-payment-link-subscriber-ms"]
+    D -->|"Confirmado en código"| BM["business-movements\nregistra PAID"]
+    D -->|"Confirmado en código"| RPP["initial-sale-registry-management\nskip corpo sin registryId"]
+    D -.->|"Productor y exchange faltantes"| E["PAYMENT_LINK-IS\nqueue wallet-management-payment-link"]
+    E -->|"Handler confirmado"| F["management-payment-link-subscriber-ms"]
     F -->|"POST /reservation"| G["process-payment-link-bl"]
-    G -->|"created.order.contact"| H["reservation-order\n/v1/order/cc"]
     G -->|"created.order.link"| I["reservation-order-creation\n/v1/reservation-order/link"]
-    H -->|"NotifyOrder.corpo"| J["business-bookings-subscriber"]
+    G -.->|"Método sin caller"| H["created.order.contact\n/v1/order/cc"]
+    H -.->|"No demostrado"| J["NotifyOrder.corpo\nBusiness Bookings"]
 ```
 
 ## Alcance
 
 - **Inicio**: `saveLinkCharge(link)` desde el backoffice.
-- **Fin**: orden corporativa persistida y solicitud HTTP de alta o actualización enviada por
-  `business-bookings-subscriber`.
+- **Fin confirmado**: movimiento corporativo `PAID` solicitado a persistencia por
+  `business-movements`; el procesamiento de reserva queda condicionado al salto legado faltante.
 - **Incluye**: código vigente y configuración versionada de QA y Stage para creación del link,
   autenticación, pago, procesamiento posterior, creación de orden y ramas de error.
 - **No incluye**: ambientes fuera de QA y Stage, implementación interna de gateways, detalles Sabre,
@@ -88,9 +93,11 @@ flowchart TD
 | `app-retail-payment-process` | mdp | inicia, captura y consulta el pago | `origin/main` / `48733dd81dcd` |
 | `sky-ms-wallet` | mdp | procesa el pago y arma el evento aprobado | `origin/main` / `fd6543212af0` |
 | `payment-management-publisher-ms` | mdp | publica el evento de Wallet en RabbitMQ | `origin/main` / `1b125c9aae2b` |
+| `business-movements` | corporativo | consume el pago y registra el movimiento `PAID` | `origin/main` / `6d508adeb513` |
+| `initial-sale-registry-management` | venta inicial | consume el evento y omite corporativo sin `registryId` | `origin/main` / `10ebdcdddcf3` |
 | `management-payment-link-publisher-ms` | mdp | publica eventos genéricos del pipeline legado | `origin/main` / `7743d408fff8` |
 | `management-payment-link-subscriber-ms` | mdp | consume `PAYMENT_LINK-IS` y llama al procesador | `origin/main` / `8935c3cc8d08` |
-| `process-payment-link-bl` | mdp | procesa la reserva y emite los eventos de orden | `origin/main` / `6b24b8d7ea05` |
+| `process-payment-link-bl` | mdp | procesa la reserva, emite `created.order.link` y conserva un publicador sin caller | `origin/main` / `6b24b8d7ea05` |
 | `reservation-order-subscriber` | orden | deriva eventos de orden hacia servicios HTTP | `origin/main` / `6b20fdf916b7` |
 | `reservation-order` | orden | crea la orden corporativa del evento de contacto | `origin/main` / `33bb6a854f64` |
 | `reservation-order-creation` | orden | crea la orden del evento `created.order.link` | `origin/main` / `39c1d36a9a5f` |
@@ -145,18 +152,31 @@ flowchart TD
 - **Evidencia**: `Confirmado` — caller, controlador receptor y emisor Rabbit comparten
   `exchange`, `routingKey`, `eventName` y `data`.
 
-### Fase 5 — Queda abierto el salto post-pago de QA y Stage
+### Fase 5 — El evento vigente tiene dos consumidores confirmados en código
+
+- **Entrada**: `wallet-order-settled / payment_link-is`.
+- **Componente**: `business-movements` e `initial-sale-registry-management`.
+- **Comportamiento**: `business-movements` valida el mensaje, obtiene el perfil corporativo y
+  solicita persistir un movimiento `PAID`. `initial-sale-registry-management` reconoce el routing
+  key, pero retorna sin procesarlo cuando el canal es corporativo y falta `registryId`.
+- **Salida**: movimiento corporativo solicitado a persistencia y no-op explícito en el consumidor
+  de venta inicial.
+- **Evidencia**: `Confirmado` en código. La ejecución y persistencia efectivas en QA o Stage no se
+  verificaron.
+
+### Fase 6 — Queda abierto el salto al pipeline legado
 
 - **Entrada**: `wallet-order-settled / payment_link-is`.
 - **Componente**: límite entre `payment-management-publisher-ms` y
   `management-payment-link-subscriber-ms`.
-- **Comportamiento**: no se encontró código vigente que publique o transforme el evento hacia
-  `wallet-management-payment-link / PAYMENT_LINK-IS`, contrato esperado por el consumidor legado.
-- **Salida**: continuidad end-to-end no demostrada.
-- **Evidencia**: `Faltante` — el productor vigente termina en minúsculas; el siguiente consumidor
-  confirmado comienza en mayúsculas y en otra cola.
+- **Comportamiento**: no se encontró código vigente que publique o transforme el evento hacia el
+  routing key `PAYMENT_LINK-IS` de la queue `wallet-management-payment-link`. El consumidor declara
+  `exchange: ''`, por lo que tampoco confirma el exchange de entrada.
+- **Salida**: continuidad al procesamiento de reserva no demostrada.
+- **Evidencia**: `Faltante` — el productor termina en minúsculas; el siguiente handler confirmado
+  comienza en mayúsculas, en otra queue y sin exchange identificado.
 
-### Fase 6 — El pipeline legado procesa la reserva
+### Fase 7 — El pipeline legado procesa la reserva
 
 - **Entrada**: `PAYMENT_LINK-IS` sin `registryId` en la queue `wallet-management-payment-link`.
 - **Componente**: `management-payment-link-subscriber-ms` y `process-payment-link-bl`.
@@ -166,32 +186,37 @@ flowchart TD
 - **Evidencia**: `Confirmado` desde el consumidor hacia adelante. Si el evento contiene `registryId`,
   el subscriber retorna porque ese caso se delega al flujo RPP.
 
-### Fase 7 — El procesador emite dos caminos de orden
+### Fase 8 — El procesador publica un camino activo de orden
 
 - **Entrada**: reserva procesada por `process-payment-link-bl`.
-- **Componente**: `ReservationManagementSabreMSClient:sendEventToPublish`,
-  `ReservationInteractor:execute` y `PaymentLinkService`.
-- **Comportamiento**: durante el procesamiento solicita publicar
-  `reservation-order / created.order.contact`; al finalizar con éxito también publica
+- **Componente**: `ReservationInteractor:execute` y `PaymentLinkService`.
+- **Comportamiento**: al finalizar con éxito llama `publishEventCreateOrder` y publica
   `reservation-order / created.order.link`. En error publica `created.order.link.failure` y
   `wallet-order-settled / payment-link-error`.
-- **Salida**: eventos de contacto, creación o falla.
-- **Evidencia**: `Confirmado` en código y configuración QA. Stage confirma los consumidores, pero
+- **Salida**: evento de creación o falla.
+- **Evidencia**: `Confirmado` en el caller y en configuración QA. Stage confirma el consumidor, pero
   no se localizó la configuración Stage del exchange emisor de `process-payment-link-bl`.
 
-### Fase 8 — Se crean y propagan las órdenes
+### Fase 9 — La rama corporativa de contacto no está activa
 
-- **Entrada**: `created.order.contact` y `created.order.link`.
-- **Componente**: `reservation-order-subscriber`, `reservation-order` y
-  `reservation-order-creation`.
-- **Comportamiento**: QA y Stage derivan `created.order.contact` a `POST /v1/order/cc`, que crea una
-  orden `EMITTED`/`PAID` y solicita `NotifyOrder.corpo`. Stage deriva `created.order.link` a
-  `POST /v1/reservation-order/link`; QA declara `CREATE_ORDER_LINK_testing`, que no coincide con el
-  caso cargado por el subscriber.
-- **Salida**: orden corporativa y propagación a `business-bookings-subscriber`; en Stage puede existir
-  además la orden del camino `created.order.link`.
-- **Evidencia**: `Confirmado` para los contratos versionados. La coexistencia de ambos escritores y
-  el resultado runtime requieren verificación.
+- **Entrada potencial**: `created.order.contact`.
+- **Componente**: `ReservationManagementSabreMSClient:sendEventToPublish`,
+  `reservation-order-subscriber`, `reservation-order` y `business-bookings-subscriber`.
+- **Comportamiento**: el método que arma `created.order.contact` existe, y QA/Stage tienen el
+  consumidor hacia `POST /v1/order/cc`, pero `origin/main@6b24b8d7ea05` no invoca ese método.
+- **Salida**: la orden corporativa `EMITTED`/`PAID` y `NotifyOrder.corpo` no forman parte del camino
+  vigente demostrado.
+- **Evidencia**: `Faltante` desde el caller; los contratos downstream existen de forma aislada.
+
+### Fase 10 — Se crea la orden de Payment Link
+
+- **Entrada**: `created.order.link`.
+- **Componente**: `reservation-order-subscriber` y `reservation-order-creation`.
+- **Comportamiento**: Stage deriva el evento a `POST /v1/reservation-order/link`. QA declara
+  `CREATE_ORDER_LINK_testing`, que no coincide con el caso cargado por el subscriber.
+- **Salida**: contrato downstream de creación disponible en Stage.
+- **Evidencia**: consumidor y endpoint `Confirmados` en Stage; exchange del productor y ejecución
+  runtime `Faltantes`. Configuración QA `Contradicha`.
 
 ## Contratos entre componentes
 
@@ -205,20 +230,21 @@ flowchart TD
 | `sky-ms-wallet` | `POST /publish/payment-process` | `payment-management-publisher-ms` | publica el pago vigente | Confirmado: request y controller |
 | Caller no identificado | `POST /publish/reservation` | `management-payment-link-publisher-ms` | iniciaría el evento legado | Faltante: receptor existe, caller vigente no localizado |
 | `management-payment-link-subscriber-ms` | `POST /reservation` | `process-payment-link-bl` | procesa la reserva | Confirmado: interactor y receptor |
-| `process-payment-link-bl` | `POST /publish/reservation` | `management-payment-link-publisher-ms` | publica `created.order.contact` | Confirmado: cliente y receptor |
-| `reservation-order-subscriber` | `POST /v1/order/cc` | `reservation-order` | crea orden corporativa | Confirmado en QA y Stage |
+| Método sin caller vigente | `POST /publish/reservation` | `management-payment-link-publisher-ms` | publicaría `created.order.contact` | Faltante: cliente y receptor existen, caller no localizado en el SHA citado |
+| `reservation-order-subscriber` | `POST /v1/order/cc` | `reservation-order` | crearía orden corporativa | Contrato downstream confirmado; no alcanzado desde este flujo |
 | `reservation-order-subscriber` | `POST /v1/reservation-order/link` | `reservation-order-creation` | crea orden Payment Link | Confirmado en Stage; bloqueado por config QA |
-| `business-bookings-subscriber` | endpoint configurado de reserva | Business Bookings | crea o actualiza reserva corporativa | Confirmado hasta caller; receptor faltante |
+| `business-bookings-subscriber` | endpoint configurado de reserva | Business Bookings | crearía o actualizaría reserva corporativa | Downstream existente; no alcanzado desde este flujo |
 
 ### RabbitMQ
 
 | Productor | Exchange / routing key | Queue / consumidor | Efecto inmediato | Evidencia |
 |---|---|---|---|---|
-| `payment-management-publisher-ms` | `wallet-order-settled` / `payment_link-is` | consumidores no usados por este flujo QA/Stage | propaga `paymentApproved` | Confirmado en productor; continuidad faltante |
-| Productor no identificado | `wallet-management-payment-link` / `PAYMENT_LINK-IS` | `wallet-management-payment-link` / `management-payment-link-subscriber-ms` | inicia procesamiento legado | Faltante en productor; confirmado en consumidor |
-| `management-payment-link-publisher-ms` | `reservation-order` / `created.order.contact` | `reservation-order` / `reservation-order-subscriber` | selecciona `CREATE_ORDER_CC` | Confirmado en QA; Stage confirma el consumidor, falta config del productor |
+| `payment-management-publisher-ms` | `wallet-order-settled` / `payment_link-is` | `CORP-BusinessMovement` / `business-movements` | registra movimiento `PAID` | Confirmado en código; runtime QA/Stage faltante |
+| `payment-management-publisher-ms` | `wallet-order-settled` / `payment_link-is` | `initialSale-payment-queue` / `initial-sale-registry-management` | omite corpo sin `registryId` | Confirmado en código; runtime QA/Stage faltante |
+| Productor no identificado | exchange no confirmado / `PAYMENT_LINK-IS` | `wallet-management-payment-link` / `management-payment-link-subscriber-ms` | iniciaría procesamiento legado | Queue, routing key y handler confirmados; productor/exchange faltantes |
+| Método sin caller vigente | `reservation-order` / `created.order.contact` | `reservation-order` / `reservation-order-subscriber` | seleccionaría `CREATE_ORDER_CC` | Config consumidor confirmada en QA/Stage; publicación faltante |
 | `process-payment-link-bl` | `reservation-order` / `created.order.link` | `reservation-order` / `reservation-order-subscriber` | selecciona creación Payment Link | Confirmado en QA; Stage confirma el consumidor, falta config del productor y diverge el `use_case` |
-| `reservation-order-publisher` | `reservation-order` / `NotifyOrder.corpo` | `create-order` / `business-bookings-subscriber` | registra reserva corporativa | Confirmado en caller/config/consumer; wrapper interno inferido |
+| `reservation-order-publisher` | `reservation-order` / `NotifyOrder.corpo` | `create-order` / `business-bookings-subscriber` | registraría reserva corporativa | Downstream existente; no alcanzado desde este flujo |
 
 #### Divergencia de configuración entre QA y Stage
 
@@ -242,8 +268,9 @@ flowchart TD
 | `sky-ms-wallet-bo` | store de links vía `ms-wallet-crud` | crea link | nuevo → etapa `CHARGE` disponible | `CreateChargeLinkUseCase:exec` |
 | `sky-ms-wallet` | pago Wallet | crea, captura y actualiza | pendiente → resultado del gateway | rutas y `BaseSettleOrderUseCase` |
 | `sky-ms-wallet` | link asociado | actualiza después del settle | activo → estado `2` | `BaseSettleOrderUseCase:exec` |
+| `business-movements` | movimientos corporativos | crea | pago aprobado → `PAID` | `RegisterMovementInteractor:execute`; runtime no verificado |
 | `process-payment-link-bl` | log Payment Link | registra procesamiento | procesamiento → `SUCCESS` o `ERROR` | `ReservationInteractor:execute` |
-| `reservation-order` | `reservation-order` | reemplaza BNPL previo y crea | inexistente/reservada → `EMITTED` y `PAID` | `CreateOrderCCInteractor:execute` |
+| `reservation-order` | `reservation-order` | reemplazaría BNPL previo y crearía | inexistente/reservada → `EMITTED` y `PAID` | Código downstream; caller `created.order.contact` faltante |
 | `reservation-order-creation` | `reservation-order` | crea por `created.order.link` | inexistente → orden Payment Link | `CreateOrderPaymentLinkInteractor:execute` |
 
 ## Happy path
@@ -252,14 +279,15 @@ flowchart TD
 2. El cliente abre el link, completa la autenticación corporativa y carga el contexto.
 3. `app-retail-payment-process` inicia o captura el pago en `sky-ms-wallet`.
 4. Wallet publica `paymentApproved` en `wallet-order-settled / payment_link-is`.
-5. La continuidad a `wallet-management-payment-link / PAYMENT_LINK-IS` no está demostrada para QA
-   o Stage; los siguientes pasos describen el resultado esperado si ese evento llega.
-6. El subscriber legado llama a `process-payment-link-bl`, que procesa la reserva.
-7. `created.order.contact` deriva a `reservation-order /v1/order/cc`; se persiste la orden y se
-   solicita `NotifyOrder.corpo`.
-8. `business-bookings-subscriber` consume el evento corporativo y llama a Business Bookings.
-9. En paralelo, `created.order.link` deriva a `reservation-order-creation` en Stage; QA queda
-   bloqueado por su valor `CREATE_ORDER_LINK_testing`.
+5. `business-movements` consume el evento y solicita persistir el movimiento `PAID`.
+6. `initial-sale-registry-management` consume el mismo evento y lo omite cuando es corporativo sin
+   `registryId`.
+7. La continuidad hacia `PAYMENT_LINK-IS` en la queue `wallet-management-payment-link` no está
+   demostrada para QA o Stage.
+8. Si ese mensaje llega, el subscriber legado llama a `process-payment-link-bl`; al finalizar, este
+   publica `created.order.link`.
+9. El contrato downstream de Stage derivaría `created.order.link` a `reservation-order-creation`,
+   pero falta confirmar el exchange del productor; QA queda bloqueado por `CREATE_ORDER_LINK_testing`.
 
 ## Flujos alternativos y errores
 
@@ -274,8 +302,8 @@ flowchart TD
 ### Salto post-pago sin productor
 
 - **Se origina en**: límite entre el evento vigente de Wallet y el consumidor legado.
-- **Propagación**: `payment_link-is` no coincide con `PAYMENT_LINK-IS`; tampoco coinciden exchange y
-  queue documentados en los dos extremos.
+- **Propagación**: `payment_link-is` no coincide con `PAYMENT_LINK-IS`; la queue del consumidor es
+  `wallet-management-payment-link`, pero el subscriber declara un exchange vacío.
 - **Resultado observable**: no puede afirmarse que `process-payment-link-bl` se ejecute.
 - **Evidencia**: `Faltante` — no hay caller o transformador vigente localizado.
 
@@ -292,8 +320,19 @@ flowchart TD
 - **Se origina en**: `sky-ms-wallet` — `PublishPaymentProcessUseCase:exec`.
 - **Propagación**: Wallet emite `documentNumber` y `documentType` planos, mientras
   `reservation-order` lee `orderManager.document.number` y `.type`.
-- **Resultado observable**: nombre, email y teléfono se conservan, pero documento puede quedar vacío.
+- **Resultado observable**: si se reactiva `created.order.contact`, nombre, email y teléfono se
+  conservan, pero el documento puede quedar vacío.
 - **Evidencia**: `Contradicho` — productor, DTO y helper no comparten la misma forma.
+
+### Método `created.order.contact` sin caller vigente
+
+- **Se origina en**: `process-payment-link-bl` —
+  `ReservationManagementSabreMSClient:sendEventToPublish`.
+- **Propagación**: el método arma la publicación, pero no tiene invocaciones en
+  `origin/main@6b24b8d7ea05`.
+- **Resultado observable**: `/v1/order/cc`, `NotifyOrder.corpo` y Business Bookings no quedan
+  demostrados desde este flujo.
+- **Evidencia**: `Faltante` — código downstream presente, caller ausente.
 
 ### Falla al crear o propagar la orden corporativa
 
@@ -316,24 +355,26 @@ flowchart TD
 |---|---|---|---|
 | link creado y correo solicitado | `sky-ms-wallet-bo` | respuesta `Link created` y llamada de envío | Confirmado por código |
 | pago aprobado publicado | `payment-management-publisher-ms` | envelope Rabbit `paymentApproved` | Confirmado por código |
-| entrada al procesador legado | productor no identificado | evento `PAYMENT_LINK-IS` | Faltante |
-| orden corporativa persistida | `reservation-order` | documento `EMITTED` y `PAID` | Confirmado desde el consumidor legado |
-| orden Payment Link paralela | `reservation-order-creation` | documento creado desde `created.order.link` | Confirmado en Stage; config QA contradicha |
-| alta/actualización corporativa solicitada | `business-bookings-subscriber` | llamada del cliente HTTP | Confirmado hasta caller |
+| movimiento corporativo solicitado | `business-movements` | escritura con estado `PAID` | Confirmado en código; runtime faltante |
+| skip de corpo sin `registryId` en consumidor RPP | `initial-sale-registry-management` | retorno antes del interactor | Confirmado en código; runtime faltante |
+| entrada al procesador legado | productor no identificado | `PAYMENT_LINK-IS` en queue conocida, exchange desconocido | Faltante |
+| orden Payment Link | `reservation-order-creation` | contrato downstream desde `created.order.link` | Consumidor/endpoint Stage confirmados; productor y runtime faltantes; config QA contradicha |
+| orden corporativa y Business Bookings | caller de `created.order.contact` | `/v1/order/cc` y `NotifyOrder.corpo` | Faltante desde este flujo |
 | funcionamiento en QA o Stage | despliegue | identidad, config cargada y correlación runtime | Faltante |
 
 ## Gaps y preguntas abiertas
 
-- [ ] Identificar el productor actual de `wallet-management-payment-link / PAYMENT_LINK-IS` o
-  demostrar la transformación desde `wallet-order-settled / payment_link-is` en QA y Stage.
+- [ ] Identificar el productor y exchange actuales de `PAYMENT_LINK-IS` hacia la queue
+  `wallet-management-payment-link`, o demostrar la transformación desde
+  `wallet-order-settled / payment_link-is` en QA y Stage.
 - [ ] Corregir o retirar `CREATE_ORDER_LINK_testing` en QA; Stage usa `CREATE_ORDER_LINK`.
-- [ ] Determinar si `created.order.contact` y `created.order.link` deben coexistir y cuál de las dos
-  órdenes es la fuente autoritativa.
-- [ ] Alinear `orderManager`: Wallet emite campos de documento planos y `reservation-order` espera
-  el objeto `document`.
+- [ ] Determinar si `sendEventToPublish` debe volver a invocarse o retirarse; hoy
+  `created.order.contact` no tiene caller vigente.
+- [ ] Si se reactiva `created.order.contact`, alinear `orderManager`: Wallet emite campos de
+  documento planos y `reservation-order` espera el objeto `document`.
 - [ ] Verificar identidad desplegada, configuración cargada y correlación runtime en QA y Stage.
-- [ ] Localizar la configuración Stage de `process-payment-link-bl` para confirmar los exchanges de
-  `created.order.contact` y `created.order.link` también desde el productor.
+- [ ] Localizar la configuración Stage de `process-payment-link-bl` para confirmar el exchange de
+  `created.order.link` también desde el productor.
 - [ ] Verificar el wrapper de `reservation-order-publisher` y el receptor HTTP final de Business
   Bookings.
 - [ ] Crear un mapa separado para RPP con `registryId`.
@@ -348,9 +389,11 @@ flowchart TD
 | `app-retail-payment-process` | `origin/main` / `48733dd81dcd` | `wallet-ms.requests.ts` | inicio, captura y estado |
 | `sky-ms-wallet` | `origin/main` / `fd6543212af0` | `routes/wallet*.ts`; `BaseSettleOrderUseCase.ts`; `PublishPaymentProcessUseCase.ts`; `payment-process.ts` | post-settle, payload y `payment_link-is` |
 | `payment-management-publisher-ms` | `origin/main` / `1b125c9aae2b` | controller, interactor y `rabbit.emiter.ts` | publicación del evento vigente |
+| `business-movements` | `origin/main` / `6d508adeb513` | `movement.subscriber.ts`; `register-movement.interactor.ts` | binding vigente y escritura `PAID` |
+| `initial-sale-registry-management` | `origin/main` / `10ebdcdddcf3` | constantes, subscriber y `payment-approved.consumer.ts` | binding vigente y skip corpo sin `registryId` |
 | `management-payment-link-publisher-ms` | `origin/main` / `7743d408fff8` | controller, interactor y publisher | publicación genérica del pipeline legado |
 | `management-payment-link-subscriber-ms` | `origin/main` / `8935c3cc8d08` | subscriber, interactor y cliente HTTP | consumo legado y bypass RPP |
-| `process-payment-link-bl` | `origin/main` / `6b24b8d7ea05` | `reservation.interactor.ts`; `payment-link.service.ts`; `reservation-management-sabre-ms.client.ts` | procesamiento y dos eventos de orden |
+| `process-payment-link-bl` | `origin/main` / `6b24b8d7ea05` | `reservation.interactor.ts`; `payment-link.service.ts`; `reservation-management-sabre-ms.client.ts` | `created.order.link` activo y método `created.order.contact` sin caller |
 | `reservation-order-subscriber` | `origin/main` / `6b20fdf916b7` | `app.module.ts`; `rabbitmq.config.ts`; `rabbitmq.service.ts` | carga de casos y reenvío HTTP |
 | `reservation-order` | `origin/main` / `33bb6a854f64` | controller, DTO, `create-order-cc.interactor.ts`, helper y publisher client | creación corporativa y `NotifyOrder.corpo` |
 | `reservation-order-creation` | `origin/main` / `39c1d36a9a5f` | controller y `create-order-paymentlink.interactor.ts` | creación desde `created.order.link` |
