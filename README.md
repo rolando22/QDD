@@ -84,7 +84,8 @@ idempotent Jira `Relates` work after exact approval.
 
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
 `sky-consult-knowledge-source`,
-`sky-document-repository-architecture`, `sky-jira-report`, and
+`sky-document-repository-architecture`, `sky-document-cross-repository-flow`,
+`sky-jira-report`, and
 `sky-write-postmortem`.
 
 See [docs/CATALOG.md](docs/CATALOG.md) for the Spanish operational glossary of
@@ -98,6 +99,7 @@ Investiga por qué el PNR ABCDEF no llegó al subscriber en QA.
 Verifica este cambio local con las dependencias de QA.
 Ejecuta solo las pruebas de contrato para este diff.
 Inspecciona los logs de Kubernetes para bookingId 123.
+Documenta el flujo de Payment Link corporativo de punta a punta.
 Prepara la release v2.4.0 sin publicar documentación.
 ```
 
@@ -153,6 +155,7 @@ sessions come from the runtime. See
 | `sky-refine-ticket`, `sky-jira-report` | Read-only Atlassian MCP |
 | `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
 | `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
+| `sky-document-cross-repository-flow` | Versioned `docs/knowledge-source/flows` tree plus the local checkouts and repository-defined tools for every material hop |
 | `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-implement-mobile-change`, `sky-iterate-local-findings`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
 | `sky-run-mobile-app` | Mobile app checkout, platform simulator/emulator tooling, and a mobile-automation MCP; non-Prod app environments only |
 | `sky-process-ticket-backlog` (optional advanced) | Everything `sky-take-ticket` requires, applied per backlog item |

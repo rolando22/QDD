@@ -26,6 +26,8 @@ separately.
 | Commit | `sky-commit-changes` | The workflow supplies the exact reviewed paths and required subject. |
 | Standalone branch publication | `sky-push-branch` | Used directly when the outcome is an updated existing branch/MR, such as QA remediation. |
 | MR creation | `sky-create-mr` | Owns the explicit same-named source-branch push, exact MR body, idempotent lookup, and read-back. Workflows pass their prepared SHA and do not repeat readiness evidence. |
+| Repository architecture document | `sky-document-repository-architecture` | Owns one repository `ARCHITECTURE.md`; it does not create a cross-repository flow artifact. |
+| Cross-repository flow document | `sky-document-cross-repository-flow` | Owns one explicitly requested durable end-to-end flow; no workflow creates or refreshes it implicitly. |
 | QA planning artifact | `sky-plan-tests` | `sky-verify-change` selects the smallest strategy and uses the durable owner only when a plan artifact is justified. |
 | QA execution record | `sky-run-tests` | `sky-verify-change` supplies a file plan/manifest or the internal composed envelope and preserves execution states. |
 | QA evidence verdict | `sky-assess-qa-evidence` | `sky-verify-change` keeps it independent from execution and publication. |

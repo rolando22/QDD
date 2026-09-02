@@ -505,6 +505,7 @@ class ExactFormatRestorationTests(unittest.TestCase):
 class RuntimeMetadataContractTests(unittest.TestCase):
     EXPECTED_ARGUMENT_HINTS = {
         "sky-audit-gitlab-vulnerabilities": "<project-id-or-path> [report-type] [severity] [output]",
+        "sky-document-cross-repository-flow": "<flow-name> [--domain <owner-domain>] [--update]",
         "sky-document-repository-architecture": "<repository-name-or-path>",
         "sky-check-npm-registry-auth": "check|preview|apply --npmrc <path> --scope <@scope> --registry-url <url> [--token-env <name>]",
         "sky-find-gitlab-repo": "<search-term> [list|table|web|clone] [limit]",
@@ -568,6 +569,7 @@ class RuntimeMetadataContractTests(unittest.TestCase):
             {"sky-triage-sabre"},
         )
         for explicit_name in (
+            "sky-document-cross-repository-flow",
             "sky-document-repository-architecture",
             "sky-commit-changes",
             "sky-create-mr",

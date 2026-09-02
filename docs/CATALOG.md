@@ -184,6 +184,7 @@ responsabilidad.
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |
 | `sky-document-repository-architecture` | Crear o actualizar el `ARCHITECTURE.md` estándar de un repositorio usando evidencia directa. | Entrega el documento local con su formato exacto y trazabilidad a evidencia. |
+| `sky-document-cross-repository-flow` | Crear o actualizar un flujo funcional end-to-end entre repositorios, organizado bajo un dominio propietario. | Es dueña del formato en `docs/knowledge-source/flows/<dominio>/`; requiere pedido explícito, verifica cada salto y no automatiza actualizaciones. |
 | `sky-jira-report` | Generar un reporte actual de sprint, carga, bloqueos, epic o estado ejecutivo. | Es de solo lectura; no actualiza tickets ni requiere pertenecer a otro workflow. |
 | `sky-write-postmortem` | Escribir un postmortem local y sin culpa para un incidente resuelto. | Es dueña del formato del postmortem; no investiga el incidente ni publica el documento. |
 

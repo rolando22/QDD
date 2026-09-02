@@ -49,10 +49,10 @@ Kubernetes-dependent capability.
 | Test PNR | Python 3, allowlisted QA or Stage target, and runtime-injected secrets |
 | Optional HTML | Node.js and Playwright |
 
-The architecture knowledge source is not an external integration. The
-distribution contains `docs/knowledge-source/SkyDocs`; installation copies it
-to `_qdd-docs/knowledge-source/SkyDocs` beside the flat skill packages. Skills
-resolve that tree only through the documented relative path.
+The knowledge source is not an external integration. The distribution contains repository
+architectures under `docs/knowledge-source/SkyDocs` and cross-repository flows under
+`docs/knowledge-source/flows`; installation copies both beneath `_qdd-docs/knowledge-source` beside
+the flat skill packages. Skills resolve those trees only through their documented relative paths.
 
 Every integration uses its available native MCP or connector first. CLI or API
 covers deterministic operations the connector does not expose. A browser is

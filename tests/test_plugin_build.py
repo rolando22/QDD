@@ -210,6 +210,10 @@ class PluginBuildTests(unittest.TestCase):
         self.assertEqual(
             len(list((docs / "knowledge-source" / "SkyDocs").rglob("ARCHITECTURE.md"))), 647
         )
+        self.assertTrue((docs / "knowledge-source" / "flows" / "README.md").is_file())
+        self.assertTrue(
+            (docs / "knowledge-source" / "flows" / "mdp" / "payment-link-corpo.md").is_file()
+        )
         self.assertTrue((docs / "standards" / "sky-delivery-destinations.md").is_file())
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())

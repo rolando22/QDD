@@ -24,6 +24,7 @@ documentation in the same change.
 | Artifact | Owner | Canonical contract |
 | --- | --- | --- |
 | Repository `ARCHITECTURE.md` | `sky-document-repository-architecture` | `references/architecture-output-contract.md` |
+| Cross-repository flow document | `sky-document-cross-repository-flow` | `references/flow-document-contract.md` |
 | Knowledge-source assessment | `sky-consult-knowledge-source` | `references/knowledge-source-contract.md` |
 | Technical specification | `sky-generate-technical-spec` | `templates/technical-spec.md` |
 | MR description | `sky-create-mr` | `references/mr-description-contract.md` |
