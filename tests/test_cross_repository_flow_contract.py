@@ -70,17 +70,20 @@ class CrossRepositoryFlowContractTests(unittest.TestCase):
         self.assertIn("one canonical file", readme)
         self.assertIn("Automation: not enabled", readme)
 
-    def test_payment_link_corpo_is_sanitized_and_marks_config_drift(self) -> None:
+    def test_payment_link_corpo_is_sanitized_and_scoped_to_qa_stage(self) -> None:
         flow = PAYMENT_LINK_FLOW.read_text(encoding="utf-8")
 
         self.assertIn("flow_id: payment-link-corpo", flow)
         self.assertIn("owner_domain: mdp", flow)
-        self.assertIn("status: draft", flow)
+        self.assertIn("status: blocked", flow)
         self.assertIn("wallet-order-settled / payment_link-is", flow)
         self.assertIn("POST /v1/order/cc", flow)
         self.assertIn("NotifyOrder.corpo", flow)
-        self.assertIn("Divergencia de configuración por ambiente", flow)
-        self.assertIn("camino legado queda separado", flow)
+        self.assertIn("Divergencia de configuración entre QA y Stage", flow)
+        self.assertIn("CREATE_ORDER_LINK_testing", flow)
+        self.assertIn("limitado a QA y Stage", flow)
+        self.assertNotIn("configuration-tsts-k8s", flow)
+        self.assertNotIn("TSTS", flow)
         self.assertNotIn("/" + "Users/", flow)
         self.assertNotIn("amqps://", flow)
         self.assertNotIn("x-api-key:", flow.lower())
