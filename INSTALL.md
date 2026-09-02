@@ -69,18 +69,20 @@ The destination is flat:
 ├── sky-explore-code/
 ├── _qdd-docs/
 │   └── knowledge-source/
-│       └── SkyDocs/
+│       ├── SkyDocs/
+│       └── flows/
 └── ...
 ```
 
 The source containers `workflows/`, `capabilities/`, and `optional/` are not
 copied to the runtime.
 
-The versioned architecture knowledge tree is the exception to skill-package
+The versioned knowledge tree is the exception to skill-package
 flattening: copy `docs/knowledge-source/` to
 `<runtime>/_qdd-docs/knowledge-source/`. Skills resolve it through the relative
-path `../_qdd-docs/knowledge-source/SkyDocs`; no absolute or user-specific
-knowledge path is configured.
+paths `../_qdd-docs/knowledge-source/SkyDocs` and
+`../_qdd-docs/knowledge-source/flows`; no absolute or user-specific knowledge
+path is configured.
 
 Versioned team standards follow the same portable rule: copy `docs/standards/`
 to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through

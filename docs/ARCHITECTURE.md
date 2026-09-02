@@ -24,7 +24,8 @@ QDD_Sky/
 │   └── visual/
 ├── docs/
 │   ├── knowledge-source/
-│   │   └── SkyDocs/
+│   │   ├── SkyDocs/
+│   │   └── flows/
 │   └── standards/
 ├── contracts/
 ├── agents/
@@ -48,12 +49,15 @@ repository-level `contracts/format-contracts.json` registry classifies every
 public package as `exact` or `none` and is validated together with the package
 references.
 
-The repository architecture knowledge source is versioned inside
-`docs/knowledge-source/SkyDocs`. Source packages resolve it through
-`../../../docs/knowledge-source/SkyDocs`; flat installed packages resolve the
-installer copy through `../_qdd-docs/knowledge-source/SkyDocs`. No personal,
-absolute, environment-configured, or external documentation root is part of
-this contract.
+The versioned knowledge source has two non-overlapping artifact roots:
+
+- `docs/knowledge-source/SkyDocs` contains one `ARCHITECTURE.md` per repository;
+- `docs/knowledge-source/flows` contains one end-to-end document per business flow, grouped by its
+  owner domain.
+
+Source packages resolve them through `../../../docs/knowledge-source/...`; flat installed packages
+resolve the installer copy through `../_qdd-docs/knowledge-source/...`. No personal, absolute,
+environment-configured, or external documentation root is part of this contract.
 
 ## Public layers
 
@@ -131,7 +135,7 @@ No core component installs or activates an optional package:
 
 A format contract is a versioned `references/` or `templates/` artifact that
 defines an externally recognizable result: for example an MR body, Jira QA
-evidence, a Jira deploy Step, `ARCHITECTURE.md`, `test_plan.md`, a per-case test
+evidence, a Jira deploy Step, `ARCHITECTURE.md`, a cross-repository flow, `test_plan.md`, a per-case test
 result, or release documentation.
 
 - `exact`: headings, order, labels, tables, statuses, links, and conditional

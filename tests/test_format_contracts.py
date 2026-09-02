@@ -84,7 +84,7 @@ class FormatContractRegistryTests(unittest.TestCase):
                 none_count += 1
                 self.assertEqual(entry["contracts"], [], f"{name}: none mode has contracts")
 
-        self.assertEqual(exact_count, 51)
+        self.assertEqual(exact_count, 52)
         self.assertEqual(none_count, 11)
 
     def test_catalog_names_every_registered_public_package(self) -> None:
@@ -515,6 +515,8 @@ class FormatContractRegistryTests(unittest.TestCase):
                 "<project-id-or-path> [report-type] [severity] [output]",
             "capabilities/assurance/sky-document-repository-architecture/SKILL.md":
                 "<repository-name-or-path>",
+            "capabilities/assurance/sky-document-cross-repository-flow/SKILL.md":
+                "<flow-name> [--domain <owner-domain>] [--update]",
             "capabilities/delivery/sky-find-gitlab-repo/SKILL.md":
                 "<search-term> [list|table|web|clone] [limit]",
             "capabilities/delivery/sky-check-npm-registry-auth/SKILL.md":

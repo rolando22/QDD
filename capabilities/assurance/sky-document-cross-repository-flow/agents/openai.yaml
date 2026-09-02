@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Document Cross-Repository Flow"
+  short_description: "Documenta un flujo Sky end-to-end entre repos"
+  default_prompt: "Use $sky-document-cross-repository-flow to create or update this selected Sky flow document."
+policy:
+  allow_implicit_invocation: false

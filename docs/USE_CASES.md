@@ -148,6 +148,23 @@ the evidence already has a `PROVES` verdict. The publication:
 An ambiguous request such as "Adjúntalo donde corresponda" does not identify the
 target and content, so it returns `BLOCKED`.
 
+## Durable cross-repository flow documentation
+
+Use the dedicated capability only when the user explicitly requests a persistent flow document:
+
+```text
+"Documenta el flujo de Payment Link corporativo de punta a punta."
+    → sky-document-cross-repository-flow
+
+"Actualiza el mapa del flujo de fulfillment con la implementación actual."
+    → sky-document-cross-repository-flow
+```
+
+The artifact is stored once under
+`docs/knowledge-source/flows/<owner-domain>/<flow-id>.md`. Repository-specific architecture remains
+in `docs/knowledge-source/SkyDocs`; a chat-only explanation remains with `sky-explore-code`. No
+workflow or scheduler creates or refreshes flow documents implicitly.
+
 ## Optional local deliverables
 
 These are standalone capabilities selected explicitly; no QDD workflow installs
