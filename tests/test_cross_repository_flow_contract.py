@@ -79,7 +79,7 @@ class CrossRepositoryFlowContractTests(unittest.TestCase):
         self.assertIn("wallet-order-settled / payment_link-is", flow)
         self.assertIn("POST /v1/order/cc", flow)
         self.assertIn("NotifyOrder.corpo", flow)
-        self.assertIn("Variantes versionadas de `CREATE_ORDER_CC`", flow)
+        self.assertIn("Divergencia de configuración por ambiente", flow)
         self.assertIn("camino legado queda separado", flow)
         self.assertNotIn("/" + "Users/", flow)
         self.assertNotIn("amqps://", flow)

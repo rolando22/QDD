@@ -50,8 +50,8 @@ transformar el evento al contrato legado `PAYMENT_LINK-IS`.
 |---|---|
 | Confirmado | Creación y envío del link; lectura y autenticación; pago; publicación `wallet-order-settled / payment_link-is`; binding base a `CREATE_ORDER_CC`; `POST /v1/order/cc`; persistencia de la orden; publicación solicitada de `NotifyOrder.corpo`; y consumo por `business-bookings-subscriber`. |
 | Inferencia | El runtime de cada ambiente carga sin reemplazos la configuración versionada y el contenedor genérico `reservation-order-publisher` publica el routing key recibido. |
-| Faltante | Identidad desplegada y prueba runtime por ambiente; receptor HTTP final de Business Bookings; decisión de retiro o soporte del camino legado en mayúsculas. |
-| Contradicho | El mapa histórico conectaba Wallet directamente con `wallet-management-payment-link / PAYMENT_LINK-IS`. El Wallet vigente publica `wallet-order-settled / payment_link-is`; además, las configuraciones base, QA, TSTS y Stage no declaran el mismo binding para `CREATE_ORDER_CC`. |
+| Faltante | Identificar cuál variante de configuración está desplegada en cada ambiente y obtener prueba runtime; receptor HTTP final de Business Bookings; decisión de retiro o soporte del camino legado en mayúsculas. |
+| Contradicho | El mapa histórico conectaba Wallet directamente con `wallet-management-payment-link / PAYMENT_LINK-IS`, pero el Wallet vigente publica `wallet-order-settled / payment_link-is`. El payload `orderManager` tampoco coincide con la forma que lee `reservation-order`. |
 
 ## Vista general
 
@@ -154,8 +154,8 @@ flowchart TD
 - **Comportamiento**: la configuración base asigna el binding a `CREATE_ORDER_CC`; el subscriber
   resuelve el endpoint y reenvía `event.data` al servicio `reservation-order`.
 - **Salida**: `POST /v1/order/cc` con los datos producidos por Wallet.
-- **Evidencia**: `Confirmado` en código y `configuration-development-k8s` base. `Contradicho` para
-  una afirmación multiambiente: QA, TSTS y Stage versionados usan routing keys distintos.
+- **Evidencia**: `Confirmado` en código y `configuration-development-k8s` base. `Faltante` para
+  una afirmación multiambiente: primero debe resolverse qué variante está desplegada en cada uno.
 
 ### Fase 6 — Se crea la orden corporativa
 
@@ -203,7 +203,7 @@ flowchart TD
 | `reservation-order` | endpoint genérico `/publish` | `reservation-order-publisher` | solicita eventos de orden | Confirmado en caller/config; runtime interno inferido por imagen genérica |
 | `business-bookings-subscriber` | endpoint configurado de reserva | Business Bookings | crea o actualiza reserva corporativa | Confirmado hasta caller; receptor faltante |
 | `management-payment-link-subscriber-ms` | `POST /reservation` | `process-payment-link-bl` | procesa camino legado | Confirmado; no pertenece al camino principal vigente |
-| `reservation-order-subscriber` | `POST /v1/reservation-order/link` | `reservation-order-creation` | crea orden del camino legado | Confirmado en TSTS/base; QA contiene un `use_case` divergente |
+| `reservation-order-subscriber` | `POST /v1/reservation-order/link` | `reservation-order-creation` | crea orden del camino legado | Confirmado en TSTS/base; QA configura un valor diferente: `CREATE_ORDER_LINK_testing` |
 
 ### RabbitMQ
 
@@ -214,15 +214,15 @@ flowchart TD
 | Productor no identificado | `wallet-management-payment-link` / `PAYMENT_LINK-IS` | `wallet-management-payment-link` / `management-payment-link-subscriber-ms` | inicia camino legado | Faltante en productor; confirmado en consumidor |
 | `process-payment-link-bl` | `reservation-order` / `created.order.link` | `reservation-order` / `reservation-order-subscriber` | selecciona `CREATE_ORDER_LINK` | Confirmado en código y config; QA tiene `CREATE_ORDER_LINK_testing` |
 
-#### Variantes versionadas de `CREATE_ORDER_CC`
+#### Divergencia de configuración por ambiente
 
 | Fuente | Exchange / routing key | Endpoint | Estado |
 |---|---|---|---|
-| `configuration-development-k8s:reservation-order-subscriber.yml` | `wallet-order-settled / payment_link-is` | `/v1/order/cc` | Confirmado como contrato base |
-| `configuration-development-k8s:reservation-order-subscriber-stage.yml` | `reservation-order / created.order.contact` | `/v1/order/cc` | Contradicho respecto del contrato base |
-| `configuration-development-k8s:reservation-order-subscriber-qa.yml` | `reservation-order / created.order.contactccc` | `/v1/order/cc-tst` | Contradicho; valores de prueba |
-| `configuration-qa-k8s:reservation-order-subscriber.yml` | `reservation-order / created.order.contact` | `/v1/order/cc` | Contradicho respecto del contrato base |
-| `configuration-tsts-k8s:reservation-order-subscriber.yml` | `reservation-order / created.order.contactccc` | `/v1/order/cc-tst` | Contradicho; valores de prueba |
+| `configuration-development-k8s:reservation-order-subscriber.yml` | `wallet-order-settled / payment_link-is` | `/v1/order/cc` | Variante base |
+| `configuration-development-k8s:reservation-order-subscriber-stage.yml` | `reservation-order / created.order.contact` | `/v1/order/cc` | Variante Stage |
+| `configuration-development-k8s:reservation-order-subscriber-qa.yml` | `reservation-order / created.order.contactccc` | `/v1/order/cc-tst` | Variante QA de prueba |
+| `configuration-qa-k8s:reservation-order-subscriber.yml` | `reservation-order / created.order.contact` | `/v1/order/cc` | Variante del repo QA |
+| `configuration-tsts-k8s:reservation-order-subscriber.yml` | `reservation-order / created.order.contactccc` | `/v1/order/cc-tst` | Variante TSTS de prueba |
 
 ### Frontend o navegación
 
@@ -278,7 +278,7 @@ flowchart TD
 - **Evidencia**: `Confirmado` para el comportamiento de código y el contrato base de
   `CREATE_ORDER_CC` sin `hasDlq`; runtime no verificado.
 
-### Datos de `orderManager` con formas distintas
+### Incompatibilidad del contrato `orderManager`
 
 - **Se origina en**: `sky-ms-wallet` — `PublishPaymentProcessUseCase:exec`.
 - **Propagación**: Wallet emite `documentNumber` y `documentType` planos, mientras
@@ -315,8 +315,8 @@ flowchart TD
 
 ## Gaps y preguntas abiertas
 
-- [ ] Determinar qué archivo de `reservation-order-subscriber` carga cada ambiente desplegado y
-  alinear `payment_link-is`, `created.order.contact` y los valores de prueba `contactccc`/`cc-tst`.
+- [ ] Resolver la divergencia de configuración por ambiente: determinar qué archivo de
+  `reservation-order-subscriber` carga cada despliegue y si `contactccc`/`cc-tst` son intencionales.
 - [ ] Corregir o retirar `CREATE_ORDER_LINK_testing` en la configuración QA; no coincide con el caso
   que el subscriber deriva a `URL_CREATION`.
 - [ ] Alinear `orderManager`: Wallet emite campos de documento planos y `reservation-order` espera
