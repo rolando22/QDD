@@ -116,7 +116,8 @@ SOURCE=<absolute-path-to-QDD_Sky>
 SELECTION=<optional: workflow, capabilities, or explicit optional package>
 
 1. Read SOURCE/INSTALL.md, SOURCE/docs/REQUIREMENTS.md,
-   SOURCE/docs/INTEGRATIONS.md, and the target workspace rules. Detect the current Git
+   SOURCE/docs/INTEGRATIONS.md, every `references/installation.md` included by the selected
+   packages, and the target workspace rules. Detect the current Git
    root, Codex or Claude, and its flat skills runtime. If there is more than one
    possible destination, stop and show the exact choices.
 2. If SELECTION is empty, select all five packages under SOURCE/workflows.
@@ -134,7 +135,9 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    Offer setup, but allow the user to defer it or use another installation
    method. Kubernetes defaults to NOT_SELECTED and is offered only when a
    Kubernetes-dependent capability was selected. Use read-only identity or
-   metadata checks; do not validate access by performing a write.
+   metadata checks; do not validate access by performing a write. Suggest available plugins or
+   connectors named by a selected package's installation reference, but never install one
+   automatically. When that reference marks a browser as not required, do not suggest it.
 4. Request one approval for the exact NEW/UPDATE destinations.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the

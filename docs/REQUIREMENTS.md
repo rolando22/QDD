@@ -21,8 +21,10 @@ Resolution order:
 3. the distribution `.env.defaults`;
 4. `BLOCKED_CONFIG` with the missing variable names.
 
-Credential-like variables remain empty in files. The MCP, secret manager, or
-runtime provides credentials only during execution.
+Credential-like variables remain empty in distributed files. A private workspace
+`qdd.env`, MCP, secret manager, or runtime provides credentials only during execution. Capabilities
+may declare a current authoritative source and an in-memory resolver in their package references;
+the resolver must never persist or print the retrieved value.
 
 ## Integrations
 
@@ -46,7 +48,7 @@ Kubernetes-dependent capability.
 | TypeScript and frontend | Node.js and the package manager declared by the repository |
 | RabbitMQ | Code and configuration, plus read-only broker access when applicable |
 | SABRE and SWS | Authorized operational evidence and access |
-| Test PNR | Python 3, allowlisted QA or Stage target, and runtime-injected secrets |
+| Test PNR | Python 3, allowlisted QA or Stage target, and either a private populated `qdd.env` or authenticated `glab` for in-memory subscription resolution; no browser/Turnstile plugin |
 | Optional HTML | Node.js and Playwright |
 
 The knowledge source is not an external integration. The distribution contains repository

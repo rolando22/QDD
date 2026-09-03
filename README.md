@@ -169,7 +169,7 @@ sessions come from the runtime. See
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
 | `sky-triage-sabre` | Available SWS/SABRE evidence; never expose credentials |
-| `sky-create-test-pnr` | Python 3, allowlisted QA/Stage host, exact authorization, `.env.defaults`, and runtime secrets |
+| `sky-create-test-pnr` | Python 3, allowlisted QA/Stage host, exact authorization, and either a private populated `.sky-ai/qdd.env` or authenticated `glab`; no browser/Turnstile dependency |
 | `sky-audit-gitlab-vulnerabilities` | GitLab MCP or authenticated `glab` with vulnerability read access |
 
 ## Authority

@@ -37,7 +37,6 @@ def environment_config(
         homemarket='CL',
         channel='retail',
         point_of_sale='CL',
-        turnstile_token='placeholder',
     )
 
 
@@ -116,6 +115,20 @@ class FailingPassengerClient(FakeClient):
 class EnvironmentSafetyTests(unittest.TestCase):
     def test_package_root_is_derived_from_script_file(self):
         self.assertEqual(create_pnr.PACKAGE_ROOT, SCRIPT_PATH.resolve().parent.parent)
+
+    def test_packaged_plugin_defaults_are_found_from_flat_skills_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            plugin_root = Path(temporary) / 'plugin'
+            package_root = plugin_root / 'skills' / 'sky-create-test-pnr'
+            defaults = plugin_root / 'config' / 'qdd.env.defaults'
+            package_root.mkdir(parents=True)
+            defaults.parent.mkdir(parents=True)
+            defaults.write_text('SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL\n', encoding='utf-8')
+
+            with mock.patch.object(create_pnr, 'PACKAGE_ROOT', package_root):
+                resolved = create_pnr.source_defaults_path()
+
+        self.assertEqual(resolved, defaults)
 
     def test_cli_defaults_to_round_trip_without_literal_market_fallbacks(self):
         parser = create_pnr.build_arg_parser()
@@ -220,6 +233,107 @@ class EnvironmentSafetyTests(unittest.TestCase):
         self.assertEqual(config.homemarket, 'PE')
         self.assertEqual(config.channel, 'business')
         self.assertEqual(config.point_of_sale, 'PE')
+
+    def test_workspace_config_is_discovered_when_config_flag_is_omitted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            config_path = workspace / '.sky-ai' / 'qdd.env'
+            config_path.parent.mkdir()
+            config_path.write_text(
+                '\n'.join(
+                    [
+                        'SKY_TEST_PNR_QA_BASE_URL=https://qa-api.example.test',
+                        'SKY_TEST_PNR_QA_ALLOWED_HOSTS=qa-api.example.test',
+                        'SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL',
+                        'SKY_TEST_PNR_DEFAULT_CHANNEL=retail',
+                        'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=CL',
+                    ]
+                ),
+                encoding='utf-8',
+            )
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.object(create_pnr.Path, 'cwd', return_value=workspace), mock.patch.dict(
+                os.environ, {}, clear=True
+            ):
+                settings = create_pnr.load_settings(None)
+
+        self.assertEqual(
+            settings['SKY_TEST_PNR_QA_BASE_URL'],
+            'https://qa-api.example.test',
+        )
+
+    def test_gitlab_resolution_fills_only_missing_subscriptions_in_memory(self):
+        api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
+        api_keys['farequoting'] = 'already-present'
+
+        def runner(command, **kwargs):
+            self.assertEqual(command[:2], ['glab', 'api'])
+            project_id = command[2].split('/')[1]
+            variables = {
+                '48582467': 'VUE_APP_REGISTRY_SUSCRIPTION_KEY=create-key',
+                '54655193': 'VUE_APP_API_MANAGEMENT_SUBSCRIPTION_KEY=seats-key',
+                '48172866': 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY=passengers-key',
+                '51525388': 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY=payment-key',
+            }
+            return mock.Mock(returncode=0, stdout=variables[project_id], stderr='')
+
+        with mock.patch.object(create_pnr.shutil, 'which', return_value='/usr/bin/glab'):
+            resolved = create_pnr.resolve_gitlab_api_keys(api_keys, 'QA', runner=runner)
+
+        self.assertEqual(resolved['farequoting'], 'already-present')
+        self.assertEqual(resolved['registryCreate'], 'create-key')
+        self.assertEqual(resolved['registrySeats'], 'seats-key')
+        self.assertEqual(resolved['registryPassengers'], 'passengers-key')
+        self.assertEqual(resolved['registryPayment'], 'payment-key')
+
+    def test_gitlab_resolution_failure_redacts_cli_output(self):
+        api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
+        leaked = 'subscription=example-sensitive-value'
+        runner = mock.Mock(return_value=mock.Mock(returncode=1, stdout='', stderr=leaked))
+
+        with mock.patch.object(create_pnr.shutil, 'which', return_value='/usr/bin/glab'):
+            with self.assertRaises(ValueError) as caught:
+                create_pnr.resolve_gitlab_api_keys(api_keys, 'QA', runner=runner)
+
+        self.assertNotIn('example-sensitive-value', str(caught.exception))
+        self.assertIn('authenticate glab', str(caught.exception))
+
+    def test_execute_auto_resolves_missing_subscriptions(self):
+        with mock.patch.object(
+            create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.dict(
+            os.environ,
+            {
+                'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
+                'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+                'SKY_TEST_PNR_DEFAULT_HOMEMARKET': 'CL',
+                'SKY_TEST_PNR_DEFAULT_CHANNEL': 'retail',
+                'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE': 'CL',
+            },
+            clear=True,
+        ), mock.patch.object(
+            create_pnr,
+            'resolve_gitlab_api_keys',
+            return_value={name: 'resolved' for name in create_pnr.API_KEY_ENV_NAMES},
+        ) as resolver:
+            args = create_pnr.build_arg_parser().parse_args(
+                [
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    '2030-02-01',
+                    '--execute',
+                ]
+            )
+            config = create_pnr.load_config(args)
+
+        resolver.assert_called_once()
+        self.assertEqual(config.missing_secrets(), [])
 
     def test_flat_install_does_not_invent_missing_non_secret_defaults(self):
         with mock.patch.object(
@@ -430,6 +544,14 @@ class DeterministicFlowTests(unittest.TestCase):
         )
         payment_calls = [call for call in client.calls if call['path'].endswith('/payment')]
         self.assertEqual([call['method'] for call in payment_calls], ['GET'])
+        passenger_call = next(
+            call for call in client.calls if call['path'].endswith('/update-passengers')
+        )
+        self.assertEqual(
+            passenger_call['path'],
+            '/registry-manager/v2/registry/registry-test-id/update-passengers',
+        )
+        self.assertNotIn('x-turnstile-token', passenger_call['headers'])
 
     def test_failure_after_registry_creation_preserves_redacted_partial_state(self):
         _, search, passenger = valid_inputs()
@@ -457,7 +579,6 @@ class DeterministicFlowTests(unittest.TestCase):
             'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
             'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
             'SKY_TEST_PNR_QA_FAREQUOTING_API_KEY': 'fare-secret',
-            'SKY_TEST_PNR_QA_TURNSTILE_TOKEN': 'turnstile-secret',
         }
         stdout = io.StringIO()
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
@@ -483,7 +604,6 @@ class DeterministicFlowTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertEqual(status, 0)
         self.assertNotIn('fare-secret', output)
-        self.assertNotIn('turnstile-secret', output)
         self.assertEqual(json.loads(output)['passenger'], '<synthetic-redacted>')
 
     def test_http_error_never_includes_response_body(self):

@@ -14,13 +14,15 @@ para estas fechas" is authorization for one controlled reservation; "probemos" o
 mentioning a PNR is not.
 
 Never run this against Prod. Never copy API keys from old apps, chats, logs, screenshots, or
-tracked files. Resolve secrets from runtime environment variables and redact them in every result.
+tracked files. Use a transferable workspace file or resolve the current authoritative GitLab
+configuration in memory, and redact secrets in every result.
 
 ## Reference Loading
 
-Before the dry-run or authorized execution, read `references/safety-contract.md` and
-`references/result-contract.md` completely. Preserve the exact `Resultado PNR` block and the
-separate `Detalle QDD` block without renaming, reordering, merging, or omitting their fields.
+Before the dry-run or authorized execution, read `references/configuration.md`,
+`references/safety-contract.md`, and `references/result-contract.md` completely. Preserve the
+exact `Resultado PNR` block and the separate `Detalle QDD` block without renaming, reordering,
+merging, or omitting their fields.
 
 ## Source Workflow
 
@@ -37,8 +39,9 @@ The captured flow is:
 3. `POST /handling-registry/v1/registry-create`.
 4. `PUT /registry-manager/v1/registry/{registryId}/update-seats` with an empty seats array and
    `hashseat: skip`.
-5. `PATCH /registry-manager/v1/registry/{registryId}/update-passengers` with one ordered synthetic
-   record for every quoted ADT/CHD/INF passenger.
+5. `PATCH /registry-manager/v2/registry/{registryId}/update-passengers` with one ordered synthetic
+   record for every quoted ADT/CHD/INF passenger. This integration endpoint delegates anti-bot
+   protection to WAF/APIM and does not require a browser-bound Turnstile token.
 6. Poll `GET /registry-manager/v1/registry/{registryId}/payment` until a PNR appears, a terminal
    status appears, or the bounded attempt limit is reached.
 
@@ -61,12 +64,11 @@ Ask only for fields that are missing and material:
 
 Resolve the base URL from current environment configuration and require an exact environment host
 allowlist. Reject a production-looking or mismatched host even when the CLI label says QA/Stage.
-Load non-secret defaults from runtime variables or an explicit
-`--config <workspace>/.sky-ai/qdd.env`. In the source distribution only, the
-packaged CLI first reads the repository `.env.defaults`; the explicit workspace
-file overrides those non-secret defaults, and runtime variables override the
-file. In a flat installation there is no hidden path lookup: pass the workspace
-file explicitly or export the required variables.
+Load workspace configuration from runtime variables, an explicit
+`--config <workspace>/.sky-ai/qdd.env`, or the nearest discoverable workspace
+`.sky-ai/qdd.env`. In the source distribution, the packaged CLI first reads the repository
+`.env.defaults`; in a plugin it reads `config/qdd.env.defaults`. The workspace file overrides
+those non-secret defaults, and runtime variables override the file.
 
 For the selected environment, use:
 
@@ -78,19 +80,25 @@ SKY_TEST_PNR_<ENV>_REGISTRY_CREATE_API_KEY
 SKY_TEST_PNR_<ENV>_REGISTRY_SEATS_API_KEY
 SKY_TEST_PNR_<ENV>_REGISTRY_PASSENGERS_API_KEY
 SKY_TEST_PNR_<ENV>_REGISTRY_PAYMENT_API_KEY
-SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN
 ```
 
 Use `.env.example` as the variable inventory. Homemarket, channel, and
 point-of-sale come only from their CLI arguments or
 `SKY_TEST_PNR_DEFAULT_*`; the script has no literal fallback for them. If
-credentials, allowlist, or required non-secret configuration are unavailable,
-return `BLOCKED`; do not guess or ask the user to paste secrets into chat.
+subscription slots are empty, `--execute` resolves the current values through authenticated
+`glab` and keeps them only in memory; `--resolve-config` enables that resolution for preflight.
+Existing runtime/file values always win. The GitLab mapping and both portable modes are defined in
+`references/configuration.md`. Treat those modes as a tested baseline, not a closed allowlist: use
+other available authorized configuration sources when the current context supports them and prove
+their mapping before execution. If credentials, allowlist, or required non-secret configuration
+remain unavailable after those alternatives, return `BLOCKED`; do not guess or ask the user to
+paste secrets into chat.
 
 ## Execution Flow
 
-1. Evaluate a redacted dry-run internally first. It makes no endpoint call and verifies the
-   environment, inputs, configuration, passenger counts, and endpoint plan.
+1. Evaluate a redacted dry-run internally first. It makes no Sky business endpoint call and
+   verifies the environment, inputs, configuration, passenger counts, and endpoint plan. Use
+   `--resolve-config` when the workspace file does not already contain every subscription.
 2. After an explicit creation request passes the gate, continue without asking a second readiness
    question. Execute at most one reservation per authorization.
 3. Do not silently change route or dates and retry after an availability failure.
@@ -105,7 +113,7 @@ Run from the skill directory:
 ```bash
 python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
   --env QA --origin SCL --destination ANF \
-  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT --resolve-config
 
 python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
   --env QA --origin SCL --destination ANF \
@@ -133,7 +141,7 @@ later QA-evidence status.
 ## Safety Rules
 
 - Never execute in Prod or against a production-looking/non-allowlisted base URL.
-- Redact subscription keys, Turnstile tokens, authorization/session values, and personal data.
+- Redact subscription keys, authorization/session values, and personal data.
 - Use only generated synthetic passenger/contact data; never accept customer identity through CLI.
 - Use future dates and bounded polling (`MAX_POLL_ATTEMPTS` and `MAX_POLL_WINDOW_SECONDS`).
 - Never perform payment, retry route/date changes implicitly, or create more than one reservation

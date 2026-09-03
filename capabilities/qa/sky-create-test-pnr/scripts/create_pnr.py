@@ -7,6 +7,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -15,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 
 SCRIPT_ROOT = Path(__file__).resolve().parent
@@ -59,6 +61,19 @@ API_KEY_ENV_NAMES = {
     'registrySeats': 'REGISTRY_SEATS_API_KEY',
     'registryPassengers': 'REGISTRY_PASSENGERS_API_KEY',
     'registryPayment': 'REGISTRY_PAYMENT_API_KEY',
+}
+
+GITLAB_API_KEY_SOURCES = {
+    'farequoting': ('48582467', 'VUE_APP_FAREQUOTING_SUSCRIPTION_KEY'),
+    'registryCreate': ('48582467', 'VUE_APP_REGISTRY_SUSCRIPTION_KEY'),
+    'registrySeats': ('54655193', 'VUE_APP_API_MANAGEMENT_SUBSCRIPTION_KEY'),
+    'registryPassengers': ('48172866', 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY'),
+    'registryPayment': ('51525388', 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY'),
+}
+
+GITLAB_CONFIG_FILES = {
+    'QA': '.env.qa',
+    'STAGE': '.env.stage',
 }
 
 PRODUCTION_HOSTS = {
@@ -106,13 +121,9 @@ class EnvironmentConfig:
     homemarket: str
     channel: str
     point_of_sale: str
-    turnstile_token: str | None
 
     def missing_secrets(self) -> list[str]:
-        missing = [name for name, value in self.api_keys.items() if not value]
-        if not self.turnstile_token:
-            missing.append('turnstileToken')
-        return missing
+        return [name for name, value in self.api_keys.items() if not value]
 
     def redacted(self) -> dict[str, Any]:
         return {
@@ -125,32 +136,65 @@ class EnvironmentConfig:
             'apiKeys': {
                 name: '<set>' if value else '<missing>' for name, value in self.api_keys.items()
             },
-            'turnstileToken': '<set>' if self.turnstile_token else '<missing>',
         }
+
+
+def parse_env_text(text: str, source: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line_number, raw_line in enumerate(text.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('export '):
+            line = line.removeprefix('export ').lstrip()
+        if '=' not in line:
+            raise ValueError(f'Invalid configuration line {line_number} in {source}')
+        key, value = line.split('=', 1)
+        key = key.strip()
+        if not re.fullmatch(r'[A-Z][A-Z0-9_]*', key):
+            raise ValueError(f'Invalid configuration key on line {line_number} in {source}')
+        normalized = value.strip()
+        if len(normalized) >= 2 and normalized[0] == normalized[-1] and normalized[0] in "'\"":
+            normalized = normalized[1:-1]
+        values[key] = normalized
+    return values
 
 
 def parse_env_file(path: Path) -> dict[str, str]:
     if not path.is_file():
         raise ValueError(f'Configuration file does not exist: {path}')
+    return parse_env_text(path.read_text(encoding='utf-8'), str(path))
 
-    values: dict[str, str] = {}
-    for line_number, raw_line in enumerate(path.read_text(encoding='utf-8').splitlines(), start=1):
-        line = raw_line.strip()
-        if not line or line.startswith('#'):
+
+def discover_workspace_config() -> Path | None:
+    candidates: list[Path] = []
+    current = Path.cwd().resolve()
+    for root in (current, *current.parents):
+        candidates.append(root / '.sky-ai' / 'qdd.env')
+
+    if len(PACKAGE_ROOT.parents) > 2:
+        candidates.append(PACKAGE_ROOT.parents[2] / '.sky-ai' / 'qdd.env')
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        if candidate in seen:
             continue
-        if '=' not in line:
-            raise ValueError(f'Invalid configuration line {line_number} in {path}')
-        key, value = line.split('=', 1)
-        key = key.strip()
-        if not re.fullmatch(r'[A-Z][A-Z0-9_]*', key):
-            raise ValueError(f'Invalid configuration key on line {line_number} in {path}')
-        values[key] = value.strip()
-    return values
+        seen.add(candidate)
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def source_defaults_path() -> Path | None:
-    candidate = PACKAGE_ROOT.parents[2] / '.env.defaults'
-    return candidate if candidate.is_file() else None
+    candidates: list[Path] = []
+    if len(PACKAGE_ROOT.parents) > 2:
+        candidates.append(PACKAGE_ROOT.parents[2] / '.env.defaults')
+    if len(PACKAGE_ROOT.parents) > 1:
+        candidates.append(PACKAGE_ROOT.parents[1] / 'config' / 'qdd.env.defaults')
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def load_settings(config_path: str | None) -> dict[str, str]:
@@ -158,8 +202,11 @@ def load_settings(config_path: str | None) -> dict[str, str]:
     defaults_path = source_defaults_path()
     if defaults_path is not None:
         values.update(parse_env_file(defaults_path))
-    if config_path:
-        values.update(parse_env_file(Path(config_path).expanduser().resolve()))
+    resolved_config = (
+        Path(config_path).expanduser().resolve() if config_path else discover_workspace_config()
+    )
+    if resolved_config is not None:
+        values.update(parse_env_file(resolved_config))
     values.update(
         {
             key: value
@@ -177,6 +224,73 @@ def setting_value(settings: dict[str, str], name: str) -> str | None:
 
 def env_value(settings: dict[str, str], env: str, name: str) -> str | None:
     return setting_value(settings, f'SKY_TEST_PNR_{env}_{name}')
+
+
+def resolve_gitlab_api_keys(
+    api_keys: dict[str, str | None],
+    env: str,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+) -> dict[str, str | None]:
+    missing = [name for name, value in api_keys.items() if not value]
+    if not missing:
+        return dict(api_keys)
+    if shutil.which('glab') is None:
+        raise ValueError(
+            'Missing PNR API subscriptions and GitLab CLI is unavailable. '
+            'Provide <workspace>/.sky-ai/qdd.env or install and authenticate glab.'
+        )
+
+    config_file = GITLAB_CONFIG_FILES.get(env)
+    if not config_file:
+        raise ValueError(f'GitLab configuration resolution is unsupported for {env}')
+
+    resolved = dict(api_keys)
+    documents: dict[str, dict[str, str]] = {}
+    for slot in missing:
+        project_id, variable_name = GITLAB_API_KEY_SOURCES[slot]
+        if project_id not in documents:
+            encoded_file = quote(config_file, safe='')
+            endpoint = (
+                f'projects/{project_id}/repository/files/{encoded_file}/raw?ref=main'
+            )
+            try:
+                result = runner(
+                    ['glab', 'api', endpoint],
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError(
+                    f'GitLab configuration lookup failed for project {project_id}; '
+                    'authenticate glab and verify repository access.'
+                ) from exc
+            if result.returncode != 0:
+                raise ValueError(
+                    f'GitLab configuration lookup failed for project {project_id}; '
+                    'authenticate glab and verify repository access.'
+                )
+            try:
+                documents[project_id] = parse_env_text(
+                    result.stdout,
+                    f'GitLab project {project_id} {config_file}',
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f'GitLab configuration from project {project_id} is invalid or unreadable.'
+                ) from exc
+
+        resolved[slot] = setting_value(documents[project_id], variable_name)
+
+    still_missing = [name for name, value in resolved.items() if not value]
+    if still_missing:
+        raise ValueError(
+            'Current GitLab configuration does not contain required PNR subscriptions: '
+            + ', '.join(still_missing)
+        )
+    return resolved
 
 
 def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
@@ -662,16 +776,15 @@ def run_flow(
 
         api_client.request(
             'PATCH',
-            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
+            f'/registry-manager/v2/registry/{registry_id}/update-passengers',
             build_passengers_payload(passenger, search.passengers),
             headers={
                 'homemarket': config.homemarket,
                 'pointofsale': config.point_of_sale,
-                'x-turnstile-token': config.turnstile_token or '',
             },
             credential_slot='registryPassengers',
         )
-        calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
+        calls.append('PATCH /registry-manager/v2/registry/{registryId}/update-passengers')
 
         pnr: str | None = None
         attempts = 0
@@ -716,14 +829,17 @@ def run_flow(
 def load_config(args: argparse.Namespace) -> EnvironmentConfig:
     env = args.env.upper()
     settings = load_settings(args.config)
+    api_keys = {
+        name: env_value(settings, env, env_name)
+        for name, env_name in API_KEY_ENV_NAMES.items()
+    }
+    if (args.execute or args.resolve_config) and any(not value for value in api_keys.values()):
+        api_keys = resolve_gitlab_api_keys(api_keys, env)
     config = EnvironmentConfig(
         env=env,
         base_url=env_value(settings, env, 'BASE_URL') or '',
         allowed_hosts=parse_allowed_hosts(env_value(settings, env, 'ALLOWED_HOSTS')),
-        api_keys={
-            name: env_value(settings, env, env_name)
-            for name, env_name in API_KEY_ENV_NAMES.items()
-        },
+        api_keys=api_keys,
         homemarket=args.homemarket
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET')
         or '',
@@ -733,7 +849,6 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
         point_of_sale=args.point_of_sale
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE')
         or '',
-        turnstile_token=env_value(settings, env, 'TURNSTILE_TOKEN'),
     )
     validate_environment(config)
     return config
@@ -746,7 +861,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--env', choices=['QA', 'STAGE'], required=True)
     parser.add_argument(
         '--config',
-        help='Path to the workspace .sky-ai/qdd.env file. Runtime variables override this file.',
+        help=(
+            'Path to the workspace .sky-ai/qdd.env file. When omitted, discover it from the '
+            'current workspace. Runtime variables override the file.'
+        ),
+    )
+    parser.add_argument(
+        '--resolve-config',
+        action='store_true',
+        help=(
+            'Resolve missing API subscriptions in memory through authenticated glab. '
+            '--execute enables this automatically.'
+        ),
     )
     parser.add_argument(
         '--execute',
@@ -819,7 +945,7 @@ def dry_run_output(
             'POST /farequoting/v1/search/flight?stage=IS',
             'POST /handling-registry/v1/registry-create',
             'PUT /registry-manager/v1/registry/{registryId}/update-seats',
-            'PATCH /registry-manager/v1/registry/{registryId}/update-passengers',
+            'PATCH /registry-manager/v2/registry/{registryId}/update-passengers',
             'GET /registry-manager/v1/registry/{registryId}/payment',
         ],
         'paymentPerformed': False,
