@@ -326,21 +326,18 @@ def build_search_payload(search: SearchParams, point_of_sale: str) -> dict[str, 
 
 
 def _find_cheapest_fare(
-    part_data: dict[str, Any],
+    part_data: list[dict[str, Any]],
     index: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     cheapest_flight: dict[str, Any] | None = None
     cheapest_fare: dict[str, Any] | None = None
     cheapest_price = float('inf')
-    flight_keys = sorted(
-        (key for key in part_data if str(key).isdigit()),
-        key=lambda key: int(key),
-    )
-    if not flight_keys:
+    if not isinstance(part_data, list) or not part_data:
         raise ValueError(f'No flights for itinerary part {index}')
 
-    for key in flight_keys:
-        flight = part_data[key]
+    for flight in part_data:
+        if not isinstance(flight, dict):
+            continue
         for fare in flight.get('fares') or []:
             price = ((fare.get('total') or {}).get('amount')) if isinstance(fare, dict) else None
             if isinstance(price, (int, float)) and price < cheapest_price:
@@ -553,8 +550,10 @@ class SkyApiClient:
             raise ValueError('Request URL escaped the validated non-production origin')
         payload = json.dumps(body).encode('utf-8') if body is not None else None
         request_headers = {
+            'accept': 'application/json',
             'content-type': 'application/json',
             'ocp-apim-subscription-key': subscription_value,
+            'user-agent': 'QDD-Sky/sky-create-test-pnr',
             **(headers or {}),
         }
         request = urllib.request.Request(url, data=payload, method=method, headers=request_headers)

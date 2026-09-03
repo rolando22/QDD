@@ -88,15 +88,15 @@ class FakeClient:
         if path.startswith('/farequoting/'):
             return {
                 'itineraryParts': [
-                    {
-                        '0': {
+                    [
+                        {
                             'segments': [{'flightNumber': '100'}],
                             'fares': [
                                 {'brandId': 'PLUS', 'total': {'amount': 80}},
                                 {'brandId': 'ZERO', 'total': {'amount': 40}},
                             ],
                         }
-                    }
+                    ]
                 ]
             }
         if path == '/handling-registry/v1/registry-create':
@@ -381,12 +381,27 @@ class DeterministicFlowTests(unittest.TestCase):
 
         opener.assert_not_called()
 
+    def test_credentialed_client_identifies_qdd_to_cloudflare(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{}'
+        opener = mock.Mock(return_value=response)
+        client = create_pnr.SkyApiClient(environment_config(), opener=opener)
+
+        client.request('GET', '/health')
+
+        request = opener.call_args.args[0]
+        self.assertEqual(request.get_header('Accept'), 'application/json')
+        self.assertEqual(
+            request.get_header('User-agent'),
+            'QDD-Sky/sky-create-test-pnr',
+        )
+
     def test_cheapest_numeric_fare_is_selected(self):
         flight, fare = create_pnr._find_cheapest_fare(
-            {
-                '0': {'fares': [{'brandId': 'HIGH', 'total': {'amount': 90}}]},
-                '1': {'fares': [{'brandId': 'LOW', 'total': {'amount': 20}}]},
-            },
+            [
+                {'fares': [{'brandId': 'HIGH', 'total': {'amount': 90}}]},
+                {'fares': [{'brandId': 'LOW', 'total': {'amount': 20}}]},
+            ],
             0,
         )
 
