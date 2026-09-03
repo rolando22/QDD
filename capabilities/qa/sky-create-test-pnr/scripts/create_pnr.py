@@ -7,6 +7,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -15,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 
 SCRIPT_ROOT = Path(__file__).resolve().parent
@@ -23,6 +25,7 @@ PACKAGE_ROOT = SCRIPT_ROOT.parent
 MAX_POLL_ATTEMPTS = 30
 MIN_POLL_INTERVAL_SECONDS = 0.5
 MAX_POLL_WINDOW_SECONDS = 120.0
+TERMINAL_PAYMENT_STATUSES = {'CANCELLED', 'EXPIRED', 'FAILED'}
 
 CL_AIRPORTS = {
     'SCL',
@@ -59,6 +62,19 @@ API_KEY_ENV_NAMES = {
     'registrySeats': 'REGISTRY_SEATS_API_KEY',
     'registryPassengers': 'REGISTRY_PASSENGERS_API_KEY',
     'registryPayment': 'REGISTRY_PAYMENT_API_KEY',
+}
+
+GITLAB_API_KEY_SOURCES = {
+    'farequoting': ('48582467', 'VUE_APP_FAREQUOTING_SUSCRIPTION_KEY'),
+    'registryCreate': ('48582467', 'VUE_APP_REGISTRY_SUSCRIPTION_KEY'),
+    'registrySeats': ('54655193', 'VUE_APP_API_MANAGEMENT_SUBSCRIPTION_KEY'),
+    'registryPassengers': ('48172866', 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY'),
+    'registryPayment': ('51525388', 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY'),
+}
+
+GITLAB_CONFIG_FILES = {
+    'QA': '.env.qa',
+    'STAGE': '.env.stage',
 }
 
 PRODUCTION_HOSTS = {
@@ -102,23 +118,25 @@ class EnvironmentConfig:
     env: str
     base_url: str
     allowed_hosts: frozenset[str]
+    registry_direct_base_url: str
+    registry_direct_allowed_hosts: frozenset[str]
     api_keys: dict[str, str | None]
+    turnstile_token: str | None
     homemarket: str
     channel: str
     point_of_sale: str
-    turnstile_token: str | None
 
-    def missing_secrets(self) -> list[str]:
-        missing = [name for name, value in self.api_keys.items() if not value]
-        if not self.turnstile_token:
-            missing.append('turnstileToken')
-        return missing
+    def missing_secrets(self, required_slots: set[str] | None = None) -> list[str]:
+        slots = required_slots or set(self.api_keys)
+        return [name for name in self.api_keys if name in slots and not self.api_keys.get(name)]
 
     def redacted(self) -> dict[str, Any]:
         return {
             'env': self.env,
             'baseUrl': self.base_url,
             'allowedHostCount': len(self.allowed_hosts),
+            'registryDirectBaseUrl': self.registry_direct_base_url,
+            'registryDirectAllowedHostCount': len(self.registry_direct_allowed_hosts),
             'homemarket': self.homemarket,
             'channel': self.channel,
             'pointOfSale': self.point_of_sale,
@@ -129,28 +147,62 @@ class EnvironmentConfig:
         }
 
 
-def parse_env_file(path: Path) -> dict[str, str]:
-    if not path.is_file():
-        raise ValueError(f'Configuration file does not exist: {path}')
-
+def parse_env_text(text: str, source: str) -> dict[str, str]:
     values: dict[str, str] = {}
-    for line_number, raw_line in enumerate(path.read_text(encoding='utf-8').splitlines(), start=1):
+    for line_number, raw_line in enumerate(text.splitlines(), start=1):
         line = raw_line.strip()
         if not line or line.startswith('#'):
             continue
+        if line.startswith('export '):
+            line = line.removeprefix('export ').lstrip()
         if '=' not in line:
-            raise ValueError(f'Invalid configuration line {line_number} in {path}')
+            raise ValueError(f'Invalid configuration line {line_number} in {source}')
         key, value = line.split('=', 1)
         key = key.strip()
         if not re.fullmatch(r'[A-Z][A-Z0-9_]*', key):
-            raise ValueError(f'Invalid configuration key on line {line_number} in {path}')
-        values[key] = value.strip()
+            raise ValueError(f'Invalid configuration key on line {line_number} in {source}')
+        normalized = value.strip()
+        if len(normalized) >= 2 and normalized[0] == normalized[-1] and normalized[0] in "'\"":
+            normalized = normalized[1:-1]
+        values[key] = normalized
     return values
 
 
+def parse_env_file(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        raise ValueError(f'Configuration file does not exist: {path}')
+    return parse_env_text(path.read_text(encoding='utf-8'), str(path))
+
+
+def discover_workspace_config() -> Path | None:
+    candidates: list[Path] = []
+    current = Path.cwd().resolve()
+    for root in (current, *current.parents):
+        candidates.append(root / '.sky-ai' / 'qdd.env')
+
+    if len(PACKAGE_ROOT.parents) > 2:
+        candidates.append(PACKAGE_ROOT.parents[2] / '.sky-ai' / 'qdd.env')
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def source_defaults_path() -> Path | None:
-    candidate = PACKAGE_ROOT.parents[2] / '.env.defaults'
-    return candidate if candidate.is_file() else None
+    candidates: list[Path] = []
+    if len(PACKAGE_ROOT.parents) > 2:
+        candidates.append(PACKAGE_ROOT.parents[2] / '.env.defaults')
+    if len(PACKAGE_ROOT.parents) > 1:
+        candidates.append(PACKAGE_ROOT.parents[1] / 'config' / 'qdd.env.defaults')
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def load_settings(config_path: str | None) -> dict[str, str]:
@@ -158,8 +210,11 @@ def load_settings(config_path: str | None) -> dict[str, str]:
     defaults_path = source_defaults_path()
     if defaults_path is not None:
         values.update(parse_env_file(defaults_path))
-    if config_path:
-        values.update(parse_env_file(Path(config_path).expanduser().resolve()))
+    resolved_config = (
+        Path(config_path).expanduser().resolve() if config_path else discover_workspace_config()
+    )
+    if resolved_config is not None:
+        values.update(parse_env_file(resolved_config))
     values.update(
         {
             key: value
@@ -177,6 +232,105 @@ def setting_value(settings: dict[str, str], name: str) -> str | None:
 
 def env_value(settings: dict[str, str], env: str, name: str) -> str | None:
     return setting_value(settings, f'SKY_TEST_PNR_{env}_{name}')
+
+
+def read_ephemeral_secret(path_text: str) -> str:
+    path = Path(path_text).expanduser().resolve()
+    if not path.is_file():
+        raise ValueError(f'Turnstile token file does not exist: {path}')
+    if path.stat().st_mode & 0o077:
+        raise ValueError('Turnstile token file must only be readable by its owner (chmod 600)')
+    if path.stat().st_size > 8192:
+        raise ValueError('Turnstile token file is unexpectedly large')
+    value = path.read_text(encoding='utf-8').strip()
+    if not value or '\n' in value or '\r' in value:
+        raise ValueError('Turnstile token file must contain exactly one non-empty token')
+    return value
+
+
+def validate_registry_id(value: str) -> str:
+    normalized = value.strip().lower()
+    if not re.fullmatch(r'[a-f0-9]{24}', normalized):
+        raise ValueError('resume_registry_id must be a 24-character hexadecimal registry id')
+    return normalized
+
+
+def resolve_gitlab_api_keys(
+    api_keys: dict[str, str | None],
+    env: str,
+    *,
+    required_slots: set[str] | None = None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+) -> dict[str, str | None]:
+    slots = required_slots or set(api_keys)
+    missing = [name for name in api_keys if name in slots and not api_keys.get(name)]
+    if not missing:
+        return dict(api_keys)
+    if shutil.which('glab') is None:
+        raise ValueError(
+            'Missing PNR API subscriptions and GitLab CLI is unavailable. '
+            'Provide <workspace>/.sky-ai/qdd.env or install and authenticate glab.'
+        )
+
+    config_file = GITLAB_CONFIG_FILES.get(env)
+    if not config_file:
+        raise ValueError(f'GitLab configuration resolution is unsupported for {env}')
+
+    resolved = dict(api_keys)
+    documents: dict[str, dict[str, str]] = {}
+    for slot in missing:
+        project_id, variable_name = GITLAB_API_KEY_SOURCES[slot]
+        if project_id not in documents:
+            encoded_file = quote(config_file, safe='')
+            endpoint = (
+                f'projects/{project_id}/repository/files/{encoded_file}/raw?ref=main'
+            )
+            try:
+                result = runner(
+                    ['glab', 'api', endpoint],
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError(
+                    f'GitLab configuration lookup failed for project {project_id}; '
+                    'authenticate glab and verify repository access.'
+                ) from exc
+            if result.returncode != 0:
+                raise ValueError(
+                    f'GitLab configuration lookup failed for project {project_id}; '
+                    'authenticate glab and verify repository access.'
+                )
+            try:
+                documents[project_id] = parse_env_text(
+                    result.stdout,
+                    f'GitLab project {project_id} {config_file}',
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f'GitLab configuration from project {project_id} is invalid or unreadable.'
+                ) from exc
+
+        resolved[slot] = setting_value(documents[project_id], variable_name)
+
+    still_missing = [name for name, value in resolved.items() if not value]
+    if still_missing:
+        raise ValueError(
+            'Current GitLab configuration does not contain required PNR subscriptions: '
+            + ', '.join(still_missing)
+        )
+    return resolved
+
+
+def required_api_key_slots(passenger_mode: str, resume_registry_id: str | None) -> set[str]:
+    slots = {'registryPayment'}
+    if not resume_registry_id:
+        slots.update({'farequoting', 'registryCreate', 'registrySeats'})
+    if passenger_mode == 'turnstile-v1':
+        slots.add('registryPassengers')
+    return slots
 
 
 def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
@@ -226,6 +380,18 @@ def validate_environment(config: EnvironmentConfig) -> None:
         raise ValueError(f'{config.env} host allowlist is required')
     if host not in config.allowed_hosts:
         raise ValueError(f'Base URL host is not allowlisted for {config.env}')
+    direct = urlparse(config.registry_direct_base_url)
+    if direct.scheme != 'https' or not direct.hostname:
+        raise ValueError('Registry direct base URL must be an HTTPS origin')
+    if direct.username or direct.password or direct.query or direct.fragment:
+        raise ValueError('Registry direct base URL must not contain credentials, query, or fragment')
+    if direct.path not in {'', '/'}:
+        raise ValueError('Registry direct base URL must not contain an API path')
+    direct_host = direct.hostname.lower().rstrip('.')
+    if is_production_host(direct_host):
+        raise ValueError('Production-looking registry direct hosts are forbidden')
+    if direct_host not in config.registry_direct_allowed_hosts:
+        raise ValueError(f'Registry direct base URL host is not allowlisted for {config.env}')
     missing_defaults = [
         name
         for name, value in (
@@ -283,8 +449,8 @@ def validate_inputs(
     birth_date = parse_iso_date(passenger.date_of_birth, 'date_of_birth')
     if birth_date >= current_date:
         raise ValueError('date_of_birth must be in the past')
-    if not passenger.email.lower().endswith('.invalid'):
-        raise ValueError('Synthetic contact email must use the reserved .invalid domain')
+    if passenger.email.lower() != 'qa.pnr@example.com':
+        raise ValueError('Synthetic contact email must be qa.pnr@example.com')
 
 
 def is_domestic_route(origin: str, destination: str) -> bool:
@@ -326,21 +492,18 @@ def build_search_payload(search: SearchParams, point_of_sale: str) -> dict[str, 
 
 
 def _find_cheapest_fare(
-    part_data: dict[str, Any],
+    part_data: list[dict[str, Any]],
     index: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     cheapest_flight: dict[str, Any] | None = None
     cheapest_fare: dict[str, Any] | None = None
     cheapest_price = float('inf')
-    flight_keys = sorted(
-        (key for key in part_data if str(key).isdigit()),
-        key=lambda key: int(key),
-    )
-    if not flight_keys:
+    if not isinstance(part_data, list) or not part_data:
         raise ValueError(f'No flights for itinerary part {index}')
 
-    for key in flight_keys:
-        flight = part_data[key]
+    for flight in part_data:
+        if not isinstance(flight, dict):
+            continue
         for fare in flight.get('fares') or []:
             price = ((fare.get('total') or {}).get('amount')) if isinstance(fare, dict) else None
             if isinstance(price, (int, float)) and price < cheapest_price:
@@ -433,6 +596,13 @@ def _synthetic_birth_date(passenger_type: str, *, today: date | None = None) -> 
     return date(current_date.year - age, 1, 15).isoformat()
 
 
+def _synthetic_first_name(base_name: str, passenger_index: int) -> str:
+    if passenger_index == 1:
+        return base_name
+    suffix = chr(ord('A') + ((passenger_index - 1) % 26))
+    return f'{base_name}{suffix}'
+
+
 def build_passengers_payload(
     passenger: PassengerData,
     passenger_counts: dict[str, int],
@@ -448,7 +618,7 @@ def build_passengers_payload(
                     'passengerIndex': passenger_index,
                     'orderManager': passenger_index == 1,
                     'passengerDetails': {
-                        'firstName': f'{passenger.first_name}{type_index}',
+                        'firstName': _synthetic_first_name(passenger.first_name, passenger_index),
                         'lastName': passenger.last_name,
                     },
                     'documentInfo': {
@@ -533,30 +703,38 @@ class SkyApiClient:
         path: str,
         body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
-        credential_slot: str = 'farequoting',
+        credential_slot: str | None = 'farequoting',
+        *,
+        base_url: str | None = None,
+        allowed_hosts: frozenset[str] | None = None,
     ) -> dict[str, Any]:
-        subscription_value = self.config.api_keys.get(credential_slot)
-        if not subscription_value:
+        subscription_value = self.config.api_keys.get(credential_slot) if credential_slot else None
+        if credential_slot and not subscription_value:
             raise ValueError(f'Missing API key: {credential_slot}')
 
-        url = urljoin(self.config.base_url.rstrip('/') + '/', path.lstrip('/'))
+        request_base_url = base_url or self.config.base_url
+        request_allowed_hosts = allowed_hosts or self.config.allowed_hosts
+        url = urljoin(request_base_url.rstrip('/') + '/', path.lstrip('/'))
         parsed_url = urlparse(url)
-        base_host = urlparse(self.config.base_url).hostname
+        base_host = urlparse(request_base_url).hostname
         request_host = parsed_url.hostname.lower().rstrip('.') if parsed_url.hostname else None
         if (
             parsed_url.scheme != 'https'
             or not request_host
             or request_host != base_host
-            or request_host not in self.config.allowed_hosts
+            or request_host not in request_allowed_hosts
             or is_production_host(request_host)
         ):
             raise ValueError('Request URL escaped the validated non-production origin')
         payload = json.dumps(body).encode('utf-8') if body is not None else None
-        request_headers = {
+        request_headers: dict[str, str] = {
+            'accept': 'application/json',
             'content-type': 'application/json',
-            'ocp-apim-subscription-key': subscription_value,
+            'user-agent': 'QDD-Sky/sky-create-test-pnr',
             **(headers or {}),
         }
+        if subscription_value:
+            request_headers['ocp-apim-subscription-key'] = subscription_value
         request = urllib.request.Request(url, data=payload, method=method, headers=request_headers)
         try:
             with self.opener(request, timeout=self.timeout) as response:
@@ -615,67 +793,127 @@ def run_flow(
     max_attempts: int,
     poll_interval: float,
     *,
+    passenger_mode: str = 'direct-v2',
+    resume_registry_id: str | None = None,
     client: Any | None = None,
     sleeper: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
+    if passenger_mode not in {'direct-v2', 'turnstile-v1'}:
+        raise ValueError('passenger_mode must be direct-v2 or turnstile-v1')
+    if passenger_mode == 'turnstile-v1' and not config.turnstile_token:
+        raise ValueError(
+            'A fresh Turnstile token is required before execution. Provide '
+            '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+        )
     api_client = client or SkyApiClient(config)
     calls: list[str] = []
 
-    flight_data = api_client.request(
-        'POST',
-        '/farequoting/v1/search/flight?stage=IS',
-        build_search_payload(search, config.point_of_sale),
-        headers={'homemarket': config.homemarket, 'channel': 'WEB'},
-        credential_slot='farequoting',
-    )
-    calls.append('POST /farequoting/v1/search/flight?stage=IS')
+    if resume_registry_id:
+        registry_id = validate_registry_id(resume_registry_id)
+    else:
+        flight_data = api_client.request(
+            'POST',
+            '/farequoting/v1/search/flight?stage=IS',
+            build_search_payload(search, config.point_of_sale),
+            headers={'homemarket': config.homemarket, 'channel': 'WEB'},
+            credential_slot='farequoting',
+        )
+        calls.append('POST /farequoting/v1/search/flight?stage=IS')
 
-    registry_response = api_client.request(
-        'POST',
-        '/handling-registry/v1/registry-create',
-        extract_cheapest_bundle(flight_data, search),
-        headers={
-            'homemarket': config.homemarket,
-            'channel': config.channel,
-            'pointofsale': config.point_of_sale,
-        },
-        credential_slot='registryCreate',
-    )
-    calls.append('POST /handling-registry/v1/registry-create')
-    registry_id = registry_response.get('registryId')
-    if not registry_id:
-        raise RuntimeError('Registry response did not include registryId; body redacted')
+        registry_response = api_client.request(
+            'POST',
+            '/registry-manager/v1/registry/create',
+            extract_cheapest_bundle(flight_data, search),
+            headers={
+                'homemarket': config.homemarket,
+                'channel': config.channel,
+                'pointofsale': config.point_of_sale,
+                'hash': str(flight_data.get('hash') or ''),
+            },
+            credential_slot='registryCreate',
+        )
+        calls.append('POST /registry-manager/v1/registry/create')
+        registry_id = registry_response.get('registryId')
+        if not registry_id:
+            raise RuntimeError('Registry response did not include registryId; body redacted')
 
     payment_status = 'NOT_POLLED'
+    pnr: str | None = None
+    attempts = 0
+    should_update_passengers = True
     try:
-        api_client.request(
-            'PUT',
-            f'/registry-manager/v1/registry/{registry_id}/update-seats',
-            {'seats': []},
-            headers={
+        if resume_registry_id:
+            payment_response = api_client.request(
+                'GET',
+                f'/registry-manager/v1/registry/{registry_id}/payment',
+                headers={
+                    'homemarket': config.homemarket,
+                    'pointofsale': config.point_of_sale,
+                },
+                credential_slot='registryPayment',
+            )
+            calls.append('GET /registry-manager/v1/registry/{registryId}/payment')
+            attempts = 1
+            payment_status, pnr = extract_pnr(payment_response)
+            if pnr or payment_status in TERMINAL_PAYMENT_STATUSES:
+                return {
+                    'environment': config.env,
+                    'route': f'{search.origin}-{search.destination}',
+                    'departureDate': search.departure_date,
+                    'returnDate': search.return_date,
+                    'registryId': registry_id,
+                    'pnr': pnr,
+                    'terminalStatus': payment_status if pnr else f'NO_PNR_{payment_status}',
+                    'pollAttempts': attempts,
+                    'callsMade': calls,
+                    'paymentPerformed': False,
+                }
+            should_update_passengers = payment_status == 'NONE'
+
+        if not resume_registry_id:
+            api_client.request(
+                'PUT',
+                f'/registry-manager/v1/registry/{registry_id}/update-seats',
+                {'seats': []},
+                headers={
+                    'homemarket': config.homemarket,
+                    'pointofsale': config.point_of_sale,
+                    'hashseat': 'skip',
+                },
+                credential_slot='registrySeats',
+            )
+            calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
+
+        if should_update_passengers:
+            passenger_headers = {
                 'homemarket': config.homemarket,
                 'pointofsale': config.point_of_sale,
-                'hashseat': 'skip',
-            },
-            credential_slot='registrySeats',
-        )
-        calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
+                'channel': config.channel,
+            }
+            if passenger_mode == 'direct-v2':
+                api_client.request(
+                    'PATCH',
+                    f'/v2/registry/{registry_id}/update-passengers',
+                    build_passengers_payload(passenger, search.passengers),
+                    headers=passenger_headers,
+                    credential_slot=None,
+                    base_url=config.registry_direct_base_url,
+                    allowed_hosts=config.registry_direct_allowed_hosts,
+                )
+                calls.append('PATCH direct /v2/registry/{registryId}/update-passengers')
+            else:
+                api_client.request(
+                    'PATCH',
+                    f'/registry-manager/v1/registry/{registry_id}/update-passengers',
+                    build_passengers_payload(passenger, search.passengers),
+                    headers={
+                        **passenger_headers,
+                        'x-turnstile-token': config.turnstile_token or '',
+                    },
+                    credential_slot='registryPassengers',
+                )
+                calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
 
-        api_client.request(
-            'PATCH',
-            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
-            build_passengers_payload(passenger, search.passengers),
-            headers={
-                'homemarket': config.homemarket,
-                'pointofsale': config.point_of_sale,
-                'x-turnstile-token': config.turnstile_token or '',
-            },
-            credential_slot='registryPassengers',
-        )
-        calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
-
-        pnr: str | None = None
-        attempts = 0
         for attempts in range(1, max_attempts + 1):
             payment_response = api_client.request(
                 'GET',
@@ -688,7 +926,7 @@ def run_flow(
             )
             calls.append('GET /registry-manager/v1/registry/{registryId}/payment')
             payment_status, pnr = extract_pnr(payment_response)
-            if pnr or payment_status in {'CANCELLED', 'EXPIRED'}:
+            if pnr or payment_status in TERMINAL_PAYMENT_STATUSES:
                 break
             if attempts < max_attempts:
                 sleeper(poll_interval)
@@ -717,14 +955,33 @@ def run_flow(
 def load_config(args: argparse.Namespace) -> EnvironmentConfig:
     env = args.env.upper()
     settings = load_settings(args.config)
+    api_keys = {
+        name: env_value(settings, env, env_name)
+        for name, env_name in API_KEY_ENV_NAMES.items()
+    }
+    required_slots = required_api_key_slots(args.passenger_mode, args.resume_registry_id)
+    if (args.execute or args.resolve_config) and any(
+        not api_keys.get(name) for name in required_slots
+    ):
+        api_keys = resolve_gitlab_api_keys(
+            api_keys,
+            env,
+            required_slots=required_slots,
+        )
     config = EnvironmentConfig(
         env=env,
         base_url=env_value(settings, env, 'BASE_URL') or '',
         allowed_hosts=parse_allowed_hosts(env_value(settings, env, 'ALLOWED_HOSTS')),
-        api_keys={
-            name: env_value(settings, env, env_name)
-            for name, env_name in API_KEY_ENV_NAMES.items()
-        },
+        registry_direct_base_url=env_value(settings, env, 'REGISTRY_DIRECT_BASE_URL') or '',
+        registry_direct_allowed_hosts=parse_allowed_hosts(
+            env_value(settings, env, 'REGISTRY_DIRECT_ALLOWED_HOSTS')
+        ),
+        api_keys=api_keys,
+        turnstile_token=(
+            read_ephemeral_secret(args.turnstile_token_file)
+            if args.turnstile_token_file
+            else setting_value(os.environ, f'SKY_TEST_PNR_{env}_TURNSTILE_TOKEN')
+        ),
         homemarket=args.homemarket
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET')
         or '',
@@ -734,7 +991,6 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
         point_of_sale=args.point_of_sale
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE')
         or '',
-        turnstile_token=env_value(settings, env, 'TURNSTILE_TOKEN'),
     )
     validate_environment(config)
     return config
@@ -747,12 +1003,46 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--env', choices=['QA', 'STAGE'], required=True)
     parser.add_argument(
         '--config',
-        help='Path to the workspace .sky-ai/qdd.env file. Runtime variables override this file.',
+        help=(
+            'Path to the workspace .sky-ai/qdd.env file. When omitted, discover it from the '
+            'current workspace. Runtime variables override the file.'
+        ),
+    )
+    parser.add_argument(
+        '--resolve-config',
+        action='store_true',
+        help=(
+            'Resolve missing API subscriptions in memory through authenticated glab. '
+            '--execute enables this automatically.'
+        ),
     )
     parser.add_argument(
         '--execute',
         action='store_true',
         help='Call endpoints. Without this flag, emit only a redacted dry-run.',
+    )
+    parser.add_argument(
+        '--turnstile-token-file',
+        help=(
+            'Path to a chmod 600 file containing one fresh Turnstile token. '
+            'The explicit file overrides SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+        ),
+    )
+    parser.add_argument(
+        '--passenger-mode',
+        choices=['direct-v2', 'turnstile-v1'],
+        default='direct-v2',
+        help=(
+            'Passenger update transport. direct-v2 is automatic and bypasses APIM without '
+            'bypassing anti-bot controls; turnstile-v1 is the browser-token fallback.'
+        ),
+    )
+    parser.add_argument(
+        '--resume-registry-id',
+        help=(
+            'Resume a previously created 24-character registry id. Skips flight search, '
+            'registry creation, and seat update.'
+        ),
     )
     parser.add_argument('--origin', required=True)
     parser.add_argument('--destination', required=True)
@@ -790,7 +1080,7 @@ def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]
         nationality='CL',
         date_of_birth='1990-03-15',
         gender='MALE',
-        email='qa.pnr@example.invalid',
+        email='qa.pnr@example.com',
         phone_area_code='56',
         phone_number='900000000',
         country='CL',
@@ -801,12 +1091,32 @@ def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]
 def dry_run_output(
     config: EnvironmentConfig,
     search: SearchParams,
+    resume_registry_id: str | None = None,
+    passenger_mode: str = 'direct-v2',
 ) -> dict[str, Any]:
+    passenger_endpoint = (
+        'PATCH direct /v2/registry/{registryId}/update-passengers'
+        if passenger_mode == 'direct-v2'
+        else 'PATCH /registry-manager/v1/registry/{registryId}/update-passengers'
+    )
+    endpoint_plan = [
+        passenger_endpoint,
+        'GET /registry-manager/v1/registry/{registryId}/payment',
+    ]
+    if not resume_registry_id:
+        endpoint_plan = [
+            'POST /farequoting/v1/search/flight?stage=IS',
+            'POST /registry-manager/v1/registry/create',
+            'PUT /registry-manager/v1/registry/{registryId}/update-seats',
+            *endpoint_plan,
+        ]
     return {
         'mode': 'dry-run',
         'packageRoot': str(PACKAGE_ROOT),
         'config': config.redacted(),
-        'missingSecrets': config.missing_secrets(),
+        'missingSecrets': config.missing_secrets(
+            required_api_key_slots(passenger_mode, resume_registry_id)
+        ),
         'search': {
             'origin': search.origin,
             'destination': search.destination,
@@ -816,13 +1126,9 @@ def dry_run_output(
             'passengers': search.passengers,
         },
         'passenger': '<synthetic-redacted>',
-        'endpointPlan': [
-            'POST /farequoting/v1/search/flight?stage=IS',
-            'POST /handling-registry/v1/registry-create',
-            'PUT /registry-manager/v1/registry/{registryId}/update-seats',
-            'PATCH /registry-manager/v1/registry/{registryId}/update-passengers',
-            'GET /registry-manager/v1/registry/{registryId}/payment',
-        ],
+        'resumeRegistryId': resume_registry_id,
+        'passengerMode': passenger_mode,
+        'endpointPlan': endpoint_plan,
         'paymentPerformed': False,
     }
 
@@ -845,14 +1151,30 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args)
         search, passenger = build_inputs(args)
         validate_inputs(search, passenger)
+        resume_registry_id = (
+            validate_registry_id(args.resume_registry_id) if args.resume_registry_id else None
+        )
 
         if not args.execute:
-            print(json.dumps(dry_run_output(config, search), indent=2, sort_keys=True))
+            print(
+                json.dumps(
+                    dry_run_output(config, search, resume_registry_id, args.passenger_mode),
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
             return 0
 
-        missing = config.missing_secrets()
+        missing = config.missing_secrets(
+            required_api_key_slots(args.passenger_mode, resume_registry_id)
+        )
         if missing:
             raise ValueError(f'Missing required secrets: {", ".join(missing)}')
+        if args.passenger_mode == 'turnstile-v1' and not config.turnstile_token:
+            raise ValueError(
+                'A fresh Turnstile token is required before execution. Provide '
+                '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+            )
 
         result = run_flow(
             config,
@@ -860,6 +1182,8 @@ def main(argv: list[str] | None = None) -> int:
             passenger,
             max_attempts=args.max_attempts,
             poll_interval=args.poll_interval,
+            passenger_mode=args.passenger_mode,
+            resume_registry_id=resume_registry_id,
         )
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result['pnr'] else 3

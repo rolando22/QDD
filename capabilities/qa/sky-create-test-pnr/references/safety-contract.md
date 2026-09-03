@@ -10,7 +10,9 @@ Required before execution:
 - infant count less than or equal to adult count;
 - one ordered synthetic passenger record per requested passenger and synthetic
   contact data;
-- secrets present outside chat;
+- subscriptions available from the private workspace file or current GitLab configuration;
+- an allowlisted direct non-Prod registry v2 origin; a fresh Turnstile token only when explicit v1
+  fallback mode is selected;
 - one-reservation scope;
 - no payment.
 
@@ -25,9 +27,12 @@ Hard reject:
 ## Deterministic implementation
 
 `scripts/create_pnr.py` resolves its package from `__file__`, requires HTTPS and an exact
-environment-specific hostname allowlist, and reads configuration only from
-`SKY_TEST_PNR_<ENV>_*` variables. There is no default host, dummy token, CLI host override, payload
-printing mode, or payment mutation.
+environment-specific hostname allowlist, and reads configuration from `SKY_TEST_PNR_<ENV>_*`
+variables, the workspace `qdd.env`, distribution defaults, or current GitLab source files through
+authenticated `glab`. GitLab values stay in process memory. Both API and direct-registry origins
+require exact environment-specific host allowlists. There is no CLI host override, payload
+printing mode, or payment mutation. In v1 fallback, the fresh Turnstile token is accepted only
+from a protected file or runtime environment and is always redacted.
 
 Credentialed HTTP requests reject redirects instead of forwarding subscription
 keys or tokens to a second origin. Every constructed request must also remain on
@@ -41,10 +46,14 @@ The fixed call sequence is:
 
 1. search flights;
 2. choose the cheapest numeric fare per itinerary;
-3. create the registry;
+3. create the registry through the current registry-manager endpoint with the Farequoting hash;
 4. update empty seats;
-5. update every requested passenger with one ordered synthetic record;
+5. update every requested passenger through the direct v2 controller by default; use published
+   APIM v1 and a fresh Turnstile token only as an explicit fallback;
 6. poll payment status with `GET` until a PNR or terminal status appears.
 
 HTTP response bodies are not included in errors. Dry-run output exposes only set/missing secret
 state and a redacted passenger marker.
+
+When a failure happens after registry creation, resume that registry with
+`--resume-registry-id`; repeated creation is forbidden. Resume skips search, creation, and seats.

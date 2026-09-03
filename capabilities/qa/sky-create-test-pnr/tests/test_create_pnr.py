@@ -33,11 +33,13 @@ def environment_config(
         env=env,
         base_url=base_url,
         allowed_hosts=allowed_hosts,
+        registry_direct_base_url='https://registry-direct.example.test',
+        registry_direct_allowed_hosts=frozenset({'registry-direct.example.test'}),
         api_keys={name: 'secret-value' for name in create_pnr.API_KEY_ENV_NAMES},
+        turnstile_token='fresh-turnstile-token',
         homemarket='CL',
         channel='retail',
         point_of_sale='CL',
-        turnstile_token='placeholder',
     )
 
 
@@ -63,7 +65,7 @@ def valid_inputs(*, departure_days: int = 30, return_days: int | None = None):
         nationality='CL',
         date_of_birth='1990-03-15',
         gender='MALE',
-        email='qa.pnr@example.invalid',
+        email='qa.pnr@example.com',
         phone_area_code='56',
         phone_number='900000000',
         country='CL',
@@ -75,7 +77,15 @@ class FakeClient:
     def __init__(self):
         self.calls = []
 
-    def request(self, method, path, body=None, headers=None, credential_slot='farequoting'):
+    def request(
+        self,
+        method,
+        path,
+        body=None,
+        headers=None,
+        credential_slot='farequoting',
+        **kwargs,
+    ):
         self.calls.append(
             {
                 'method': method,
@@ -83,23 +93,25 @@ class FakeClient:
                 'body': body,
                 'headers': headers,
                 'credential_slot': credential_slot,
+                **kwargs,
             }
         )
         if path.startswith('/farequoting/'):
             return {
+                'hash': 'farequoting-hash',
                 'itineraryParts': [
-                    {
-                        '0': {
+                    [
+                        {
                             'segments': [{'flightNumber': '100'}],
                             'fares': [
                                 {'brandId': 'PLUS', 'total': {'amount': 80}},
                                 {'brandId': 'ZERO', 'total': {'amount': 40}},
                             ],
                         }
-                    }
+                    ]
                 ]
             }
-        if path == '/handling-registry/v1/registry-create':
+        if path == '/registry-manager/v1/registry/create':
             return {'registryId': 'registry-test-id'}
         if path.endswith('/payment'):
             return {'registryStatus': {'lastStatusValue': 'PAYMENT_PENDING'}, 'pnr': 'ABC123'}
@@ -107,15 +119,92 @@ class FakeClient:
 
 
 class FailingPassengerClient(FakeClient):
-    def request(self, method, path, body=None, headers=None, credential_slot='farequoting'):
+    def request(self, method, path, body=None, headers=None, credential_slot='farequoting', **kwargs):
         if path.endswith('/update-passengers'):
             raise RuntimeError('HTTP 400 PATCH update-passengers; response body redacted')
-        return super().request(method, path, body, headers, credential_slot)
+        return super().request(method, path, body, headers, credential_slot, **kwargs)
+
+
+class ResumeClient(FakeClient):
+    def __init__(self):
+        super().__init__()
+        self.payment_requests = 0
+
+    def request(self, method, path, body=None, headers=None, credential_slot='farequoting', **kwargs):
+        if path.endswith('/payment'):
+            self.calls.append(
+                {
+                    'method': method,
+                    'path': path,
+                    'body': body,
+                    'headers': headers,
+                    'credential_slot': credential_slot,
+                    **kwargs,
+                }
+            )
+            self.payment_requests += 1
+            if self.payment_requests == 1:
+                return {'registryStatus': {'lastStatusValue': 'NONE'}}
+            return {'registryStatus': {'lastStatusValue': 'PAYMENT_PENDING'}, 'pnr': 'ABC123'}
+        return super().request(method, path, body, headers, credential_slot, **kwargs)
+
+
+class PendingResumeClient(ResumeClient):
+    def request(self, method, path, body=None, headers=None, credential_slot='farequoting', **kwargs):
+        if path.endswith('/payment'):
+            self.calls.append(
+                {
+                    'method': method,
+                    'path': path,
+                    'body': body,
+                    'headers': headers,
+                    'credential_slot': credential_slot,
+                    **kwargs,
+                }
+            )
+            self.payment_requests += 1
+            if self.payment_requests == 1:
+                return {'registryStatus': {'lastStatusValue': 'PENDING'}}
+            return {'registryStatus': {'lastStatusValue': 'PAYMENT_PENDING'}, 'pnr': 'ABC123'}
+        return super().request(method, path, body, headers, credential_slot, **kwargs)
 
 
 class EnvironmentSafetyTests(unittest.TestCase):
+    def test_direct_mode_requires_only_the_subscriptions_it_calls(self):
+        self.assertEqual(
+            create_pnr.required_api_key_slots('direct-v2', None),
+            {'farequoting', 'registryCreate', 'registrySeats', 'registryPayment'},
+        )
+        self.assertEqual(
+            create_pnr.required_api_key_slots(
+                'direct-v2',
+                '6a99bf8a2ac7e8c6caef8b61',
+            ),
+            {'registryPayment'},
+        )
+
+    def test_turnstile_fallback_requires_passenger_subscription(self):
+        self.assertIn(
+            'registryPassengers',
+            create_pnr.required_api_key_slots('turnstile-v1', None),
+        )
+
     def test_package_root_is_derived_from_script_file(self):
         self.assertEqual(create_pnr.PACKAGE_ROOT, SCRIPT_PATH.resolve().parent.parent)
+
+    def test_packaged_plugin_defaults_are_found_from_flat_skills_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            plugin_root = Path(temporary) / 'plugin'
+            package_root = plugin_root / 'skills' / 'sky-create-test-pnr'
+            defaults = plugin_root / 'config' / 'qdd.env.defaults'
+            package_root.mkdir(parents=True)
+            defaults.parent.mkdir(parents=True)
+            defaults.write_text('SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL\n', encoding='utf-8')
+
+            with mock.patch.object(create_pnr, 'PACKAGE_ROOT', package_root):
+                resolved = create_pnr.source_defaults_path()
+
+        self.assertEqual(resolved, defaults)
 
     def test_cli_defaults_to_round_trip_without_literal_market_fallbacks(self):
         parser = create_pnr.build_arg_parser()
@@ -186,6 +275,8 @@ class EnvironmentSafetyTests(unittest.TestCase):
                     [
                         'SKY_TEST_PNR_QA_BASE_URL=https://file-api.example.test',
                         'SKY_TEST_PNR_QA_ALLOWED_HOSTS=file-api.example.test,runtime-api.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL=https://registry-direct.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS=registry-direct.example.test',
                         'SKY_TEST_PNR_DEFAULT_HOMEMARKET=PE',
                         'SKY_TEST_PNR_DEFAULT_CHANNEL=business',
                         'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=PE',
@@ -221,14 +312,175 @@ class EnvironmentSafetyTests(unittest.TestCase):
         self.assertEqual(config.channel, 'business')
         self.assertEqual(config.point_of_sale, 'PE')
 
-    def test_flat_install_does_not_invent_missing_non_secret_defaults(self):
+    def test_workspace_config_is_discovered_when_config_flag_is_omitted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            config_path = workspace / '.sky-ai' / 'qdd.env'
+            config_path.parent.mkdir()
+            config_path.write_text(
+                '\n'.join(
+                    [
+                        'SKY_TEST_PNR_QA_BASE_URL=https://qa-api.example.test',
+                        'SKY_TEST_PNR_QA_ALLOWED_HOSTS=qa-api.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL=https://registry-direct.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS=registry-direct.example.test',
+                        'SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL',
+                        'SKY_TEST_PNR_DEFAULT_CHANNEL=retail',
+                        'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=CL',
+                    ]
+                ),
+                encoding='utf-8',
+            )
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.object(create_pnr.Path, 'cwd', return_value=workspace), mock.patch.dict(
+                os.environ, {}, clear=True
+            ):
+                settings = create_pnr.load_settings(None)
+
+        self.assertEqual(
+            settings['SKY_TEST_PNR_QA_BASE_URL'],
+            'https://qa-api.example.test',
+        )
+
+    def test_turnstile_token_is_runtime_only_not_loaded_from_qdd_env(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = Path(temporary) / 'qdd.env'
+            config_path.write_text(
+                '\n'.join(
+                    [
+                        'SKY_TEST_PNR_QA_BASE_URL=https://qa-api.example.test',
+                        'SKY_TEST_PNR_QA_ALLOWED_HOSTS=qa-api.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL=https://registry-direct.example.test',
+                        'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS=registry-direct.example.test',
+                        'SKY_TEST_PNR_QA_TURNSTILE_TOKEN=stale-file-token',
+                        'SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL',
+                        'SKY_TEST_PNR_DEFAULT_CHANNEL=retail',
+                        'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=CL',
+                    ]
+                ),
+                encoding='utf-8',
+            )
+            args = create_pnr.build_arg_parser().parse_args(
+                [
+                    '--config',
+                    str(config_path),
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    '2030-02-01',
+                ]
+            )
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.dict(os.environ, {}, clear=True):
+                config = create_pnr.load_config(args)
+
+            self.assertIsNone(config.turnstile_token)
+
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.dict(
+                os.environ,
+                {'SKY_TEST_PNR_QA_TURNSTILE_TOKEN': 'fresh-runtime-token'},
+                clear=True,
+            ):
+                config = create_pnr.load_config(args)
+
+        self.assertEqual(config.turnstile_token, 'fresh-runtime-token')
+
+    def test_gitlab_resolution_fills_only_missing_subscriptions_in_memory(self):
+        api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
+        api_keys['farequoting'] = 'already-present'
+
+        def runner(command, **kwargs):
+            self.assertEqual(command[:2], ['glab', 'api'])
+            project_id = command[2].split('/')[1]
+            variables = {
+                '48582467': 'VUE_APP_REGISTRY_SUSCRIPTION_KEY=create-key',
+                '54655193': 'VUE_APP_API_MANAGEMENT_SUBSCRIPTION_KEY=seats-key',
+                '48172866': 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY=passengers-key',
+                '51525388': 'VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY=payment-key',
+            }
+            return mock.Mock(returncode=0, stdout=variables[project_id], stderr='')
+
+        with mock.patch.object(create_pnr.shutil, 'which', return_value='/usr/bin/glab'):
+            resolved = create_pnr.resolve_gitlab_api_keys(api_keys, 'QA', runner=runner)
+
+        self.assertEqual(resolved['farequoting'], 'already-present')
+        self.assertEqual(resolved['registryCreate'], 'create-key')
+        self.assertEqual(resolved['registrySeats'], 'seats-key')
+        self.assertEqual(resolved['registryPassengers'], 'passengers-key')
+        self.assertEqual(resolved['registryPayment'], 'payment-key')
+
+    def test_gitlab_resolution_failure_redacts_cli_output(self):
+        api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
+        leaked = 'subscription=example-sensitive-value'
+        runner = mock.Mock(return_value=mock.Mock(returncode=1, stdout='', stderr=leaked))
+
+        with mock.patch.object(create_pnr.shutil, 'which', return_value='/usr/bin/glab'):
+            with self.assertRaises(ValueError) as caught:
+                create_pnr.resolve_gitlab_api_keys(api_keys, 'QA', runner=runner)
+
+        self.assertNotIn('example-sensitive-value', str(caught.exception))
+        self.assertIn('authenticate glab', str(caught.exception))
+
+    def test_execute_auto_resolves_missing_subscriptions(self):
         with mock.patch.object(
             create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.object(
+            create_pnr, 'discover_workspace_config', return_value=None
         ), mock.patch.dict(
             os.environ,
             {
                 'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
                 'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+                'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL': 'https://registry-direct.example.test',
+                'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS': 'registry-direct.example.test',
+                'SKY_TEST_PNR_DEFAULT_HOMEMARKET': 'CL',
+                'SKY_TEST_PNR_DEFAULT_CHANNEL': 'retail',
+                'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE': 'CL',
+            },
+            clear=True,
+        ), mock.patch.object(
+            create_pnr,
+            'resolve_gitlab_api_keys',
+            return_value={name: 'resolved' for name in create_pnr.API_KEY_ENV_NAMES},
+        ) as resolver:
+            args = create_pnr.build_arg_parser().parse_args(
+                [
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    '2030-02-01',
+                    '--execute',
+                ]
+            )
+            config = create_pnr.load_config(args)
+
+        resolver.assert_called_once()
+        self.assertEqual(config.missing_secrets(), [])
+
+    def test_flat_install_does_not_invent_missing_non_secret_defaults(self):
+        with mock.patch.object(
+            create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.object(
+            create_pnr, 'discover_workspace_config', return_value=None
+        ), mock.patch.dict(
+            os.environ,
+            {
+                'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
+                'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+                'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL': 'https://registry-direct.example.test',
+                'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS': 'registry-direct.example.test',
             },
             clear=True,
         ):
@@ -315,11 +567,23 @@ class InputSafetyTests(unittest.TestCase):
     def test_contact_email_must_be_synthetic(self):
         today, search, passenger = valid_inputs()
         real_email = create_pnr.PassengerData(
-            **{**passenger.__dict__, 'email': 'customer@example.com'}
+            **{**passenger.__dict__, 'email': 'customer@company.test'}
         )
 
-        with self.assertRaisesRegex(ValueError, r'\.invalid'):
+        with self.assertRaisesRegex(ValueError, r'qa\.pnr@example\.com'):
             create_pnr.validate_inputs(search, real_email, today=today)
+
+    def test_synthetic_names_are_sabre_compatible_and_have_no_digits(self):
+        _, _, passenger = valid_inputs()
+
+        payload = create_pnr.build_passengers_payload(
+            passenger,
+            {'ADT': 2, 'CHD': 1, 'INF': 0},
+        )
+
+        names = [item['passengerDetails']['firstName'] for item in payload['passengers']]
+        self.assertEqual(names, ['QATEST', 'QATESTB', 'QATESTC'])
+        self.assertTrue(all(name.isalpha() for name in names))
 
     def test_cli_rejects_unbounded_or_aggressive_polling(self):
         future = (date.today() + timedelta(days=30)).isoformat()
@@ -381,12 +645,27 @@ class DeterministicFlowTests(unittest.TestCase):
 
         opener.assert_not_called()
 
+    def test_credentialed_client_identifies_qdd_to_cloudflare(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{}'
+        opener = mock.Mock(return_value=response)
+        client = create_pnr.SkyApiClient(environment_config(), opener=opener)
+
+        client.request('GET', '/health')
+
+        request = opener.call_args.args[0]
+        self.assertEqual(request.get_header('Accept'), 'application/json')
+        self.assertEqual(
+            request.get_header('User-agent'),
+            'QDD-Sky/sky-create-test-pnr',
+        )
+
     def test_cheapest_numeric_fare_is_selected(self):
         flight, fare = create_pnr._find_cheapest_fare(
-            {
-                '0': {'fares': [{'brandId': 'HIGH', 'total': {'amount': 90}}]},
-                '1': {'fares': [{'brandId': 'LOW', 'total': {'amount': 20}}]},
-            },
+            [
+                {'fares': [{'brandId': 'HIGH', 'total': {'amount': 90}}]},
+                {'fares': [{'brandId': 'LOW', 'total': {'amount': 20}}]},
+            ],
             0,
         )
 
@@ -413,8 +692,142 @@ class DeterministicFlowTests(unittest.TestCase):
             [call['method'] for call in client.calls],
             ['POST', 'POST', 'PUT', 'PATCH', 'GET'],
         )
+        registry_call = client.calls[1]
+        self.assertEqual(registry_call['path'], '/registry-manager/v1/registry/create')
+        self.assertEqual(registry_call['headers']['hash'], 'farequoting-hash')
         payment_calls = [call for call in client.calls if call['path'].endswith('/payment')]
         self.assertEqual([call['method'] for call in payment_calls], ['GET'])
+        passenger_call = next(
+            call for call in client.calls if call['path'].endswith('/update-passengers')
+        )
+        self.assertEqual(
+            passenger_call['path'],
+            '/v2/registry/registry-test-id/update-passengers',
+        )
+        self.assertNotIn('x-turnstile-token', passenger_call['headers'])
+        self.assertIsNone(passenger_call['credential_slot'])
+        self.assertEqual(
+            passenger_call['base_url'],
+            'https://registry-direct.example.test',
+        )
+
+    def test_missing_turnstile_token_blocks_before_any_network_call(self):
+        _, search, passenger = valid_inputs()
+        client = FakeClient()
+        config = create_pnr.EnvironmentConfig(
+            **{**environment_config().__dict__, 'turnstile_token': None}
+        )
+
+        with self.assertRaisesRegex(ValueError, 'fresh Turnstile token'):
+            create_pnr.run_flow(
+                config,
+                search,
+                passenger,
+                max_attempts=1,
+                poll_interval=0,
+                passenger_mode='turnstile-v1',
+                client=client,
+            )
+
+        self.assertEqual(client.calls, [])
+
+    def test_resume_registry_skips_creation_and_seats(self):
+        _, search, passenger = valid_inputs()
+        client = ResumeClient()
+        registry_id = '6a99bf8a2ac7e8c6caef8b61'
+
+        result = create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            resume_registry_id=registry_id,
+            client=client,
+            sleeper=lambda _: None,
+        )
+
+        self.assertEqual(result['registryId'], registry_id)
+        self.assertEqual([call['method'] for call in client.calls], ['GET', 'PATCH', 'GET'])
+        self.assertEqual(
+            client.calls[1]['path'],
+            f'/v2/registry/{registry_id}/update-passengers',
+        )
+
+    def test_turnstile_v1_is_an_explicit_fallback(self):
+        _, search, passenger = valid_inputs()
+        client = ResumeClient()
+
+        create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            passenger_mode='turnstile-v1',
+            resume_registry_id='6a99bf8a2ac7e8c6caef8b61',
+            client=client,
+            sleeper=lambda _: None,
+        )
+
+        self.assertEqual(
+            client.calls[1]['path'],
+            '/registry-manager/v1/registry/6a99bf8a2ac7e8c6caef8b61/update-passengers',
+        )
+        self.assertEqual(
+            client.calls[1]['headers']['x-turnstile-token'],
+            'fresh-turnstile-token',
+        )
+
+    def test_resume_terminal_failure_does_not_repeat_passenger_mutation(self):
+        _, search, passenger = valid_inputs()
+        client = FakeClient()
+        client.request = mock.Mock(
+            return_value={'registryStatus': {'lastStatusValue': 'FAILED'}}
+        )
+
+        result = create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            resume_registry_id='6a99bf8a2ac7e8c6caef8b61',
+            client=client,
+        )
+
+        self.assertEqual(result['terminalStatus'], 'NO_PNR_FAILED')
+        self.assertEqual(client.request.call_count, 1)
+        self.assertTrue(client.request.call_args.args[1].endswith('/payment'))
+
+    def test_resume_pending_registry_only_polls_and_does_not_repeat_passenger_mutation(self):
+        _, search, passenger = valid_inputs()
+        client = PendingResumeClient()
+
+        result = create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            resume_registry_id='6a99bf8a2ac7e8c6caef8b61',
+            client=client,
+            sleeper=lambda _: None,
+        )
+
+        self.assertEqual(result['pnr'], 'ABC123')
+        self.assertEqual([call['method'] for call in client.calls], ['GET', 'GET'])
+
+    def test_ephemeral_token_file_requires_owner_only_permissions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            token_path = Path(temporary) / 'turnstile-token'
+            token_path.write_text('fresh-token\n', encoding='utf-8')
+            token_path.chmod(0o644)
+            with self.assertRaisesRegex(ValueError, 'chmod 600'):
+                create_pnr.read_ephemeral_secret(str(token_path))
+
+            token_path.chmod(0o600)
+            self.assertEqual(create_pnr.read_ephemeral_secret(str(token_path)), 'fresh-token')
 
     def test_failure_after_registry_creation_preserves_redacted_partial_state(self):
         _, search, passenger = valid_inputs()
@@ -441,8 +854,9 @@ class DeterministicFlowTests(unittest.TestCase):
         env = {
             'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
             'SKY_TEST_PNR_QA_ALLOWED_HOSTS': 'qa-api.example.test',
+            'SKY_TEST_PNR_QA_REGISTRY_DIRECT_BASE_URL': 'https://registry-direct.example.test',
+            'SKY_TEST_PNR_QA_REGISTRY_DIRECT_ALLOWED_HOSTS': 'registry-direct.example.test',
             'SKY_TEST_PNR_QA_FAREQUOTING_API_KEY': 'fare-secret',
-            'SKY_TEST_PNR_QA_TURNSTILE_TOKEN': 'turnstile-secret',
         }
         stdout = io.StringIO()
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
@@ -468,7 +882,6 @@ class DeterministicFlowTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertEqual(status, 0)
         self.assertNotIn('fare-secret', output)
-        self.assertNotIn('turnstile-secret', output)
         self.assertEqual(json.loads(output)['passenger'], '<synthetic-redacted>')
 
     def test_http_error_never_includes_response_body(self):

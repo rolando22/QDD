@@ -14,13 +14,15 @@ para estas fechas" is authorization for one controlled reservation; "probemos" o
 mentioning a PNR is not.
 
 Never run this against Prod. Never copy API keys from old apps, chats, logs, screenshots, or
-tracked files. Resolve secrets from runtime environment variables and redact them in every result.
+tracked files. Use a transferable workspace file or resolve the current authoritative GitLab
+configuration in memory, and redact secrets in every result.
 
 ## Reference Loading
 
-Before the dry-run or authorized execution, read `references/safety-contract.md` and
-`references/result-contract.md` completely. Preserve the exact `Resultado PNR` block and the
-separate `Detalle QDD` block without renaming, reordering, merging, or omitting their fields.
+Before the dry-run or authorized execution, read `references/configuration.md`,
+`references/safety-contract.md`, and `references/result-contract.md` completely. Preserve the
+exact `Resultado PNR` block and the separate `Detalle QDD` block without renaming, reordering,
+merging, or omitting their fields.
 
 ## Source Workflow
 
@@ -34,11 +36,14 @@ The captured flow is:
 
 1. `POST /farequoting/v1/search/flight?stage=IS`.
 2. Pick the cheapest numeric fare per itinerary part.
-3. `POST /handling-registry/v1/registry-create`.
+3. `POST /registry-manager/v1/registry/create` with the `hash` returned by Farequoting.
 4. `PUT /registry-manager/v1/registry/{registryId}/update-seats` with an empty seats array and
    `hashseat: skip`.
-5. `PATCH /registry-manager/v1/registry/{registryId}/update-passengers` with one ordered synthetic
-   record for every quoted ADT/CHD/INF passenger.
+5. By default, call the allowlisted registry service directly with
+   `PATCH /v2/registry/{registryId}/update-passengers`. This deployed non-Prod controller has no
+   Turnstile guard and needs no APIM subscription. Send one ordered synthetic record for
+   every quoted ADT/CHD/INF passenger. Use the APIM v1 + fresh Turnstile mode only as a fallback when
+   current evidence shows the direct route is unavailable.
 6. Poll `GET /registry-manager/v1/registry/{registryId}/payment` until a PNR appears, a terminal
    status appears, or the bounded attempt limit is reached.
 
@@ -61,18 +66,19 @@ Ask only for fields that are missing and material:
 
 Resolve the base URL from current environment configuration and require an exact environment host
 allowlist. Reject a production-looking or mismatched host even when the CLI label says QA/Stage.
-Load non-secret defaults from runtime variables or an explicit
-`--config <workspace>/.sky-ai/qdd.env`. In the source distribution only, the
-packaged CLI first reads the repository `.env.defaults`; the explicit workspace
-file overrides those non-secret defaults, and runtime variables override the
-file. In a flat installation there is no hidden path lookup: pass the workspace
-file explicitly or export the required variables.
+Load workspace configuration from runtime variables, an explicit
+`--config <workspace>/.sky-ai/qdd.env`, or the nearest discoverable workspace
+`.sky-ai/qdd.env`. In the source distribution, the packaged CLI first reads the repository
+`.env.defaults`; in a plugin it reads `config/qdd.env.defaults`. The workspace file overrides
+those non-secret defaults, and runtime variables override the file.
 
 For the selected environment, use:
 
 ```text
 SKY_TEST_PNR_<ENV>_BASE_URL
 SKY_TEST_PNR_<ENV>_ALLOWED_HOSTS
+SKY_TEST_PNR_<ENV>_REGISTRY_DIRECT_BASE_URL
+SKY_TEST_PNR_<ENV>_REGISTRY_DIRECT_ALLOWED_HOSTS
 SKY_TEST_PNR_<ENV>_FAREQUOTING_API_KEY
 SKY_TEST_PNR_<ENV>_REGISTRY_CREATE_API_KEY
 SKY_TEST_PNR_<ENV>_REGISTRY_SEATS_API_KEY
@@ -84,18 +90,31 @@ SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN
 Use `.env.example` as the variable inventory. Homemarket, channel, and
 point-of-sale come only from their CLI arguments or
 `SKY_TEST_PNR_DEFAULT_*`; the script has no literal fallback for them. If
-credentials, allowlist, or required non-secret configuration are unavailable,
-return `BLOCKED`; do not guess or ask the user to paste secrets into chat.
+subscription slots are empty, `--execute` resolves the current values through authenticated
+`glab` and keeps them only in memory; `--resolve-config` enables that resolution for preflight.
+Existing runtime/file subscription values always win. The default `direct-v2` passenger mode is
+automatic and requires no user input. A Turnstile token is needed only for explicit
+`--passenger-mode turnstile-v1`; it is ephemeral and must not be stored in the transferable
+`qdd.env`. Provide it through a protected `--turnstile-token-file` or runtime environment variable.
+The GitLab mapping and portable modes are defined in `references/configuration.md`. Treat them as a tested
+baseline, not a closed allowlist: use
+other available authorized configuration sources when the current context supports them and prove
+their mapping before execution. If credentials, allowlist, or required non-secret configuration
+remain unavailable after those alternatives, return `BLOCKED`; do not guess or ask the user to
+paste secrets into chat.
 
 ## Execution Flow
 
-1. Evaluate a redacted dry-run internally first. It makes no endpoint call and verifies the
-   environment, inputs, configuration, passenger counts, and endpoint plan.
+1. Evaluate a redacted dry-run internally first. It makes no Sky business endpoint call and
+   verifies the environment, inputs, configuration, passenger counts, and endpoint plan. Use
+   `--resolve-config` when the workspace file does not already contain every subscription.
 2. After an explicit creation request passes the gate, continue without asking a second readiness
    question. Execute at most one reservation per authorization.
 3. Do not silently change route or dates and retry after an availability failure.
 4. If a `registryId` was created but no PNR appears, preserve the registry, completed calls, and
-   last payment status as partial state.
+   last payment status as partial state. After correcting the prerequisite, use
+   `--resume-registry-id <id>`; add a new Turnstile token only for explicit v1 fallback. Never
+   create a replacement registry.
 5. If the flow fails with SABRE/SWS/host, timeout, 502/503/504, token, or provider signatures, hand
    off to `sky-triage-sabre`. If a created entity needs QA/Stage runtime tracing, use
    `sky-inspect-k8s-workload`.
@@ -105,11 +124,23 @@ Run from the skill directory:
 ```bash
 python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
   --env QA --origin SCL --destination ANF \
-  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT --resolve-config
 
 python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
   --env QA --origin SCL --destination ANF \
   --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT --execute
+
+python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
+  --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
+  --resume-registry-id <existing-registry-id> --execute
+
+# Fallback only after direct-v2 is proven unavailable:
+python3 -B scripts/create_pnr.py --config <workspace>/.sky-ai/qdd.env \
+  --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
+  --resume-registry-id <existing-registry-id> --passenger-mode turnstile-v1 \
+  --turnstile-token-file <private-temporary-file> --execute
 ```
 
 ## Output Format
@@ -133,7 +164,11 @@ later QA-evidence status.
 ## Safety Rules
 
 - Never execute in Prod or against a production-looking/non-allowlisted base URL.
-- Redact subscription keys, Turnstile tokens, authorization/session values, and personal data.
+- Redact subscription keys, authorization/session values, and personal data.
+- Prefer the allowlisted direct non-Prod v2 route. Never treat it as authorization for Prod or an
+  unvalidated host.
+- In v1 fallback mode, never print, persist in source, or reuse a Turnstile token. Obtain it from
+  the legitimate non-Prod browser flow and consume it immediately.
 - Use only generated synthetic passenger/contact data; never accept customer identity through CLI.
 - Use future dates and bounded polling (`MAX_POLL_ATTEMPTS` and `MAX_POLL_WINDOW_SECONDS`).
 - Never perform payment, retry route/date changes implicitly, or create more than one reservation
