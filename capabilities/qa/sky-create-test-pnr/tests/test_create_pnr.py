@@ -302,6 +302,8 @@ class EnvironmentSafetyTests(unittest.TestCase):
     def test_execute_auto_resolves_missing_subscriptions(self):
         with mock.patch.object(
             create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.object(
+            create_pnr, 'discover_workspace_config', return_value=None
         ), mock.patch.dict(
             os.environ,
             {
@@ -338,6 +340,8 @@ class EnvironmentSafetyTests(unittest.TestCase):
     def test_flat_install_does_not_invent_missing_non_secret_defaults(self):
         with mock.patch.object(
             create_pnr, 'source_defaults_path', return_value=None
+        ), mock.patch.object(
+            create_pnr, 'discover_workspace_config', return_value=None
         ), mock.patch.dict(
             os.environ,
             {
