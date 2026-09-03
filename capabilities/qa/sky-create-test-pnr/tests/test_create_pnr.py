@@ -86,6 +86,7 @@ class FakeClient:
         )
         if path.startswith('/farequoting/'):
             return {
+                'hash': 'farequoting-hash',
                 'itineraryParts': [
                     [
                         {
@@ -98,7 +99,7 @@ class FakeClient:
                     ]
                 ]
             }
-        if path == '/handling-registry/v1/registry-create':
+        if path == '/registry-manager/v1/registry/create':
             return {'registryId': 'registry-test-id'}
         if path.endswith('/payment'):
             return {'registryStatus': {'lastStatusValue': 'PAYMENT_PENDING'}, 'pnr': 'ABC123'}
@@ -546,6 +547,9 @@ class DeterministicFlowTests(unittest.TestCase):
             [call['method'] for call in client.calls],
             ['POST', 'POST', 'PUT', 'PATCH', 'GET'],
         )
+        registry_call = client.calls[1]
+        self.assertEqual(registry_call['path'], '/registry-manager/v1/registry/create')
+        self.assertEqual(registry_call['headers']['hash'], 'farequoting-hash')
         payment_calls = [call for call in client.calls if call['path'].endswith('/payment')]
         self.assertEqual([call['method'] for call in payment_calls], ['GET'])
         passenger_call = next(

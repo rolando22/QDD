@@ -36,7 +36,7 @@ The captured flow is:
 
 1. `POST /farequoting/v1/search/flight?stage=IS`.
 2. Pick the cheapest numeric fare per itinerary part.
-3. `POST /handling-registry/v1/registry-create`.
+3. `POST /registry-manager/v1/registry/create` with the `hash` returned by Farequoting.
 4. `PUT /registry-manager/v1/registry/{registryId}/update-seats` with an empty seats array and
    `hashseat: skip`.
 5. `PATCH /registry-manager/v2/registry/{registryId}/update-passengers` with one ordered synthetic

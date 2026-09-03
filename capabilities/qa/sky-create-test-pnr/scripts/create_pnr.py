@@ -745,16 +745,17 @@ def run_flow(
 
     registry_response = api_client.request(
         'POST',
-        '/handling-registry/v1/registry-create',
+        '/registry-manager/v1/registry/create',
         extract_cheapest_bundle(flight_data, search),
         headers={
             'homemarket': config.homemarket,
             'channel': config.channel,
             'pointofsale': config.point_of_sale,
+            'hash': str(flight_data.get('hash') or ''),
         },
         credential_slot='registryCreate',
     )
-    calls.append('POST /handling-registry/v1/registry-create')
+    calls.append('POST /registry-manager/v1/registry/create')
     registry_id = registry_response.get('registryId')
     if not registry_id:
         raise RuntimeError('Registry response did not include registryId; body redacted')
@@ -943,7 +944,7 @@ def dry_run_output(
         'passenger': '<synthetic-redacted>',
         'endpointPlan': [
             'POST /farequoting/v1/search/flight?stage=IS',
-            'POST /handling-registry/v1/registry-create',
+            'POST /registry-manager/v1/registry/create',
             'PUT /registry-manager/v1/registry/{registryId}/update-seats',
             'PATCH /registry-manager/v2/registry/{registryId}/update-passengers',
             'GET /registry-manager/v1/registry/{registryId}/payment',

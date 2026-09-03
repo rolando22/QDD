@@ -42,7 +42,7 @@ The fixed call sequence is:
 
 1. search flights;
 2. choose the cheapest numeric fare per itinerary;
-3. create the registry;
+3. create the registry through the current registry-manager endpoint with the Farequoting hash;
 4. update empty seats;
 5. update every requested passenger with one ordered synthetic record through the v2 endpoint;
 6. poll payment status with `GET` until a PNR or terminal status appears.
