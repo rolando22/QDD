@@ -34,6 +34,7 @@ def environment_config(
         base_url=base_url,
         allowed_hosts=allowed_hosts,
         api_keys={name: 'secret-value' for name in create_pnr.API_KEY_ENV_NAMES},
+        turnstile_token='fresh-turnstile-token',
         homemarket='CL',
         channel='retail',
         point_of_sale='CL',
@@ -263,6 +264,54 @@ class EnvironmentSafetyTests(unittest.TestCase):
             settings['SKY_TEST_PNR_QA_BASE_URL'],
             'https://qa-api.example.test',
         )
+
+    def test_turnstile_token_is_runtime_only_not_loaded_from_qdd_env(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config_path = Path(temporary) / 'qdd.env'
+            config_path.write_text(
+                '\n'.join(
+                    [
+                        'SKY_TEST_PNR_QA_BASE_URL=https://qa-api.example.test',
+                        'SKY_TEST_PNR_QA_ALLOWED_HOSTS=qa-api.example.test',
+                        'SKY_TEST_PNR_QA_TURNSTILE_TOKEN=stale-file-token',
+                        'SKY_TEST_PNR_DEFAULT_HOMEMARKET=CL',
+                        'SKY_TEST_PNR_DEFAULT_CHANNEL=retail',
+                        'SKY_TEST_PNR_DEFAULT_POINT_OF_SALE=CL',
+                    ]
+                ),
+                encoding='utf-8',
+            )
+            args = create_pnr.build_arg_parser().parse_args(
+                [
+                    '--config',
+                    str(config_path),
+                    '--env',
+                    'QA',
+                    '--origin',
+                    'SCL',
+                    '--destination',
+                    'ANF',
+                    '--departure-date',
+                    '2030-02-01',
+                ]
+            )
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.dict(os.environ, {}, clear=True):
+                config = create_pnr.load_config(args)
+
+            self.assertIsNone(config.turnstile_token)
+
+            with mock.patch.object(
+                create_pnr, 'source_defaults_path', return_value=None
+            ), mock.patch.dict(
+                os.environ,
+                {'SKY_TEST_PNR_QA_TURNSTILE_TOKEN': 'fresh-runtime-token'},
+                clear=True,
+            ):
+                config = create_pnr.load_config(args)
+
+        self.assertEqual(config.turnstile_token, 'fresh-runtime-token')
 
     def test_gitlab_resolution_fills_only_missing_subscriptions_in_memory(self):
         api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
@@ -557,9 +606,65 @@ class DeterministicFlowTests(unittest.TestCase):
         )
         self.assertEqual(
             passenger_call['path'],
-            '/registry-manager/v2/registry/registry-test-id/update-passengers',
+            '/registry-manager/v1/registry/registry-test-id/update-passengers',
         )
-        self.assertNotIn('x-turnstile-token', passenger_call['headers'])
+        self.assertEqual(
+            passenger_call['headers']['x-turnstile-token'],
+            'fresh-turnstile-token',
+        )
+
+    def test_missing_turnstile_token_blocks_before_any_network_call(self):
+        _, search, passenger = valid_inputs()
+        client = FakeClient()
+        config = create_pnr.EnvironmentConfig(
+            **{**environment_config().__dict__, 'turnstile_token': None}
+        )
+
+        with self.assertRaisesRegex(ValueError, 'fresh Turnstile token'):
+            create_pnr.run_flow(
+                config,
+                search,
+                passenger,
+                max_attempts=1,
+                poll_interval=0,
+                client=client,
+            )
+
+        self.assertEqual(client.calls, [])
+
+    def test_resume_registry_skips_creation_and_seats(self):
+        _, search, passenger = valid_inputs()
+        client = FakeClient()
+        registry_id = '6a99bf8a2ac7e8c6caef8b61'
+
+        result = create_pnr.run_flow(
+            environment_config(),
+            search,
+            passenger,
+            max_attempts=1,
+            poll_interval=0,
+            resume_registry_id=registry_id,
+            client=client,
+            sleeper=lambda _: None,
+        )
+
+        self.assertEqual(result['registryId'], registry_id)
+        self.assertEqual([call['method'] for call in client.calls], ['PATCH', 'GET'])
+        self.assertEqual(
+            client.calls[0]['path'],
+            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
+        )
+
+    def test_ephemeral_token_file_requires_owner_only_permissions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            token_path = Path(temporary) / 'turnstile-token'
+            token_path.write_text('fresh-token\n', encoding='utf-8')
+            token_path.chmod(0o644)
+            with self.assertRaisesRegex(ValueError, 'chmod 600'):
+                create_pnr.read_ephemeral_secret(str(token_path))
+
+            token_path.chmod(0o600)
+            self.assertEqual(create_pnr.read_ephemeral_secret(str(token_path)), 'fresh-token')
 
     def test_failure_after_registry_creation_preserves_redacted_partial_state(self):
         _, search, passenger = valid_inputs()

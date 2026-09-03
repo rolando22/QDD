@@ -48,7 +48,7 @@ Kubernetes-dependent capability.
 | TypeScript and frontend | Node.js and the package manager declared by the repository |
 | RabbitMQ | Code and configuration, plus read-only broker access when applicable |
 | SABRE and SWS | Authorized operational evidence and access |
-| Test PNR | Python 3, allowlisted QA or Stage target, and either a private populated `qdd.env` or authenticated `glab` for in-memory subscription resolution; no browser/Turnstile plugin |
+| Test PNR | Python 3, allowlisted QA or Stage target, either a private populated `qdd.env` or authenticated `glab` for in-memory subscription resolution, and a fresh Turnstile token; a controllable browser enables autonomous acquisition, with a protected token-file fallback |
 | Optional HTML | Node.js and Playwright |
 
 The knowledge source is not an external integration. The distribution contains repository

@@ -11,6 +11,7 @@ Required before execution:
 - one ordered synthetic passenger record per requested passenger and synthetic
   contact data;
 - subscriptions available from the private workspace file or current GitLab configuration;
+- a fresh Turnstile token supplied at execution time from the legitimate non-Prod browser flow;
 - one-reservation scope;
 - no payment.
 
@@ -27,8 +28,9 @@ Hard reject:
 `scripts/create_pnr.py` resolves its package from `__file__`, requires HTTPS and an exact
 environment-specific hostname allowlist, and reads configuration from `SKY_TEST_PNR_<ENV>_*`
 variables, the workspace `qdd.env`, distribution defaults, or current GitLab source files through
-authenticated `glab`. GitLab values stay in process memory. There is no default host, Turnstile
-token, CLI host override, payload printing mode, or payment mutation.
+authenticated `glab`. GitLab values stay in process memory. There is no default host, CLI host
+override, payload printing mode, or payment mutation. The fresh Turnstile token is accepted only
+from a protected file or runtime environment and is always redacted.
 
 Credentialed HTTP requests reject redirects instead of forwarding subscription
 keys or tokens to a second origin. Every constructed request must also remain on
@@ -44,8 +46,12 @@ The fixed call sequence is:
 2. choose the cheapest numeric fare per itinerary;
 3. create the registry through the current registry-manager endpoint with the Farequoting hash;
 4. update empty seats;
-5. update every requested passenger with one ordered synthetic record through the v2 endpoint;
+5. update every requested passenger with one ordered synthetic record through the published v1
+   endpoint and a fresh Turnstile token;
 6. poll payment status with `GET` until a PNR or terminal status appears.
 
 HTTP response bodies are not included in errors. Dry-run output exposes only set/missing secret
 state and a redacted passenger marker.
+
+When a failure happens after registry creation, resume that registry with
+`--resume-registry-id`; repeated creation is forbidden. Resume skips search, creation, and seats.

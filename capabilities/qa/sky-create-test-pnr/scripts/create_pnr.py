@@ -118,6 +118,7 @@ class EnvironmentConfig:
     base_url: str
     allowed_hosts: frozenset[str]
     api_keys: dict[str, str | None]
+    turnstile_token: str | None
     homemarket: str
     channel: str
     point_of_sale: str
@@ -136,6 +137,7 @@ class EnvironmentConfig:
             'apiKeys': {
                 name: '<set>' if value else '<missing>' for name, value in self.api_keys.items()
             },
+            'turnstileToken': '<set>' if self.turnstile_token else '<missing>',
         }
 
 
@@ -224,6 +226,27 @@ def setting_value(settings: dict[str, str], name: str) -> str | None:
 
 def env_value(settings: dict[str, str], env: str, name: str) -> str | None:
     return setting_value(settings, f'SKY_TEST_PNR_{env}_{name}')
+
+
+def read_ephemeral_secret(path_text: str) -> str:
+    path = Path(path_text).expanduser().resolve()
+    if not path.is_file():
+        raise ValueError(f'Turnstile token file does not exist: {path}')
+    if path.stat().st_mode & 0o077:
+        raise ValueError('Turnstile token file must only be readable by its owner (chmod 600)')
+    if path.stat().st_size > 8192:
+        raise ValueError('Turnstile token file is unexpectedly large')
+    value = path.read_text(encoding='utf-8').strip()
+    if not value or '\n' in value or '\r' in value:
+        raise ValueError('Turnstile token file must contain exactly one non-empty token')
+    return value
+
+
+def validate_registry_id(value: str) -> str:
+    normalized = value.strip().lower()
+    if not re.fullmatch(r'[a-f0-9]{24}', normalized):
+        raise ValueError('resume_registry_id must be a 24-character hexadecimal registry id')
+    return normalized
 
 
 def resolve_gitlab_api_keys(
@@ -728,64 +751,75 @@ def run_flow(
     max_attempts: int,
     poll_interval: float,
     *,
+    resume_registry_id: str | None = None,
     client: Any | None = None,
     sleeper: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
+    if not config.turnstile_token:
+        raise ValueError(
+            'A fresh Turnstile token is required before execution. Provide '
+            '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+        )
     api_client = client or SkyApiClient(config)
     calls: list[str] = []
 
-    flight_data = api_client.request(
-        'POST',
-        '/farequoting/v1/search/flight?stage=IS',
-        build_search_payload(search, config.point_of_sale),
-        headers={'homemarket': config.homemarket, 'channel': 'WEB'},
-        credential_slot='farequoting',
-    )
-    calls.append('POST /farequoting/v1/search/flight?stage=IS')
+    if resume_registry_id:
+        registry_id = validate_registry_id(resume_registry_id)
+    else:
+        flight_data = api_client.request(
+            'POST',
+            '/farequoting/v1/search/flight?stage=IS',
+            build_search_payload(search, config.point_of_sale),
+            headers={'homemarket': config.homemarket, 'channel': 'WEB'},
+            credential_slot='farequoting',
+        )
+        calls.append('POST /farequoting/v1/search/flight?stage=IS')
 
-    registry_response = api_client.request(
-        'POST',
-        '/registry-manager/v1/registry/create',
-        extract_cheapest_bundle(flight_data, search),
-        headers={
-            'homemarket': config.homemarket,
-            'channel': config.channel,
-            'pointofsale': config.point_of_sale,
-            'hash': str(flight_data.get('hash') or ''),
-        },
-        credential_slot='registryCreate',
-    )
-    calls.append('POST /registry-manager/v1/registry/create')
-    registry_id = registry_response.get('registryId')
-    if not registry_id:
-        raise RuntimeError('Registry response did not include registryId; body redacted')
+        registry_response = api_client.request(
+            'POST',
+            '/registry-manager/v1/registry/create',
+            extract_cheapest_bundle(flight_data, search),
+            headers={
+                'homemarket': config.homemarket,
+                'channel': config.channel,
+                'pointofsale': config.point_of_sale,
+                'hash': str(flight_data.get('hash') or ''),
+            },
+            credential_slot='registryCreate',
+        )
+        calls.append('POST /registry-manager/v1/registry/create')
+        registry_id = registry_response.get('registryId')
+        if not registry_id:
+            raise RuntimeError('Registry response did not include registryId; body redacted')
 
     payment_status = 'NOT_POLLED'
     try:
-        api_client.request(
-            'PUT',
-            f'/registry-manager/v1/registry/{registry_id}/update-seats',
-            {'seats': []},
-            headers={
-                'homemarket': config.homemarket,
-                'pointofsale': config.point_of_sale,
-                'hashseat': 'skip',
-            },
-            credential_slot='registrySeats',
-        )
-        calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
+        if not resume_registry_id:
+            api_client.request(
+                'PUT',
+                f'/registry-manager/v1/registry/{registry_id}/update-seats',
+                {'seats': []},
+                headers={
+                    'homemarket': config.homemarket,
+                    'pointofsale': config.point_of_sale,
+                    'hashseat': 'skip',
+                },
+                credential_slot='registrySeats',
+            )
+            calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
 
         api_client.request(
             'PATCH',
-            f'/registry-manager/v2/registry/{registry_id}/update-passengers',
+            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
             build_passengers_payload(passenger, search.passengers),
             headers={
                 'homemarket': config.homemarket,
                 'pointofsale': config.point_of_sale,
+                'x-turnstile-token': config.turnstile_token,
             },
             credential_slot='registryPassengers',
         )
-        calls.append('PATCH /registry-manager/v2/registry/{registryId}/update-passengers')
+        calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
 
         pnr: str | None = None
         attempts = 0
@@ -841,6 +875,11 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
         base_url=env_value(settings, env, 'BASE_URL') or '',
         allowed_hosts=parse_allowed_hosts(env_value(settings, env, 'ALLOWED_HOSTS')),
         api_keys=api_keys,
+        turnstile_token=(
+            read_ephemeral_secret(args.turnstile_token_file)
+            if args.turnstile_token_file
+            else setting_value(os.environ, f'SKY_TEST_PNR_{env}_TURNSTILE_TOKEN')
+        ),
         homemarket=args.homemarket
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET')
         or '',
@@ -879,6 +918,20 @@ def build_arg_parser() -> argparse.ArgumentParser:
         '--execute',
         action='store_true',
         help='Call endpoints. Without this flag, emit only a redacted dry-run.',
+    )
+    parser.add_argument(
+        '--turnstile-token-file',
+        help=(
+            'Path to a chmod 600 file containing one fresh Turnstile token. '
+            'The explicit file overrides SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+        ),
+    )
+    parser.add_argument(
+        '--resume-registry-id',
+        help=(
+            'Resume a previously created 24-character registry id. Skips flight search, '
+            'registry creation, and seat update.'
+        ),
     )
     parser.add_argument('--origin', required=True)
     parser.add_argument('--destination', required=True)
@@ -927,7 +980,19 @@ def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]
 def dry_run_output(
     config: EnvironmentConfig,
     search: SearchParams,
+    resume_registry_id: str | None = None,
 ) -> dict[str, Any]:
+    endpoint_plan = [
+        'PATCH /registry-manager/v1/registry/{registryId}/update-passengers',
+        'GET /registry-manager/v1/registry/{registryId}/payment',
+    ]
+    if not resume_registry_id:
+        endpoint_plan = [
+            'POST /farequoting/v1/search/flight?stage=IS',
+            'POST /registry-manager/v1/registry/create',
+            'PUT /registry-manager/v1/registry/{registryId}/update-seats',
+            *endpoint_plan,
+        ]
     return {
         'mode': 'dry-run',
         'packageRoot': str(PACKAGE_ROOT),
@@ -942,13 +1007,8 @@ def dry_run_output(
             'passengers': search.passengers,
         },
         'passenger': '<synthetic-redacted>',
-        'endpointPlan': [
-            'POST /farequoting/v1/search/flight?stage=IS',
-            'POST /registry-manager/v1/registry/create',
-            'PUT /registry-manager/v1/registry/{registryId}/update-seats',
-            'PATCH /registry-manager/v2/registry/{registryId}/update-passengers',
-            'GET /registry-manager/v1/registry/{registryId}/payment',
-        ],
+        'resumeRegistryId': resume_registry_id,
+        'endpointPlan': endpoint_plan,
         'paymentPerformed': False,
     }
 
@@ -971,14 +1031,28 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args)
         search, passenger = build_inputs(args)
         validate_inputs(search, passenger)
+        resume_registry_id = (
+            validate_registry_id(args.resume_registry_id) if args.resume_registry_id else None
+        )
 
         if not args.execute:
-            print(json.dumps(dry_run_output(config, search), indent=2, sort_keys=True))
+            print(
+                json.dumps(
+                    dry_run_output(config, search, resume_registry_id),
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
             return 0
 
         missing = config.missing_secrets()
         if missing:
             raise ValueError(f'Missing required secrets: {", ".join(missing)}')
+        if not config.turnstile_token:
+            raise ValueError(
+                'A fresh Turnstile token is required before execution. Provide '
+                '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
+            )
 
         result = run_flow(
             config,
@@ -986,6 +1060,7 @@ def main(argv: list[str] | None = None) -> int:
             passenger,
             max_attempts=args.max_attempts,
             poll_interval=args.poll_interval,
+            resume_registry_id=resume_registry_id,
         )
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result['pnr'] else 3

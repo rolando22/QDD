@@ -40,14 +40,28 @@ only after the available authorized alternatives are exhausted.
 ## Turnstile and browser tooling
 
 The passenger operation uses
-`PATCH /registry-manager/v2/registry/{registryId}/update-passengers`. Its anti-bot boundary is
-delegated to WAF/APIM, so this flow has no Turnstile secret and requires no browser, Agent Browser,
-or browser plugin. The packaged implementation deliberately uses v2.
+`PATCH /registry-manager/v1/registry/{registryId}/update-passengers`. Current QA evidence shows
+that the application image contains a v2 controller but external APIM returns 404 before reaching
+the service; therefore v2 must not be assumed available. The published v1 operation is guarded by
+Cloudflare Turnstile and requires a fresh `x-turnstile-token`.
 
-If that server contract changes, inspect the current backend and client contracts and adapt the
-flow when a safe authorized path is proven. Browser tooling may be proposed when the current
-contract genuinely requires a browser interaction, but never scrape or bypass an anti-bot
-challenge.
+A Turnstile token is short-lived and may be single-use. It is not part of the transferable
+`qdd.env`. Use one of these execution-time modes:
+
+1. When the host has a controllable browser (for example Agent Browser, Playwright, or a native
+   browser tool), open the legitimate QA/Stage passenger-detail flow, execute its configured
+   Turnstile widget, capture the callback token only in process memory or a private temporary file,
+   and invoke the CLI immediately.
+2. Without browser control, ask the user to obtain a fresh token from that same legitimate
+   non-Prod flow and place only the token in a local `chmod 600` file. Accept the path, never the
+   token text in chat.
+3. A different current authorized route or tool may be used when the AI proves the target
+   environment, endpoint publication, authentication contract, and immediate consumer first.
+   This is an evidence baseline, not a closed list.
+
+Pass the token with `--turnstile-token-file <path>` or the runtime-only variable
+`SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN`. The explicit file takes precedence. Never log, echo, commit,
+or keep the token in the portable file. Do not scrape, defeat, or bypass the challenge.
 
 ## Preflight commands
 
@@ -64,5 +78,15 @@ This may read GitLab configuration but does not call Sky business endpoints. Aut
 ```bash
 python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
   --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
-  --execute
+  --turnstile-token-file <private-temporary-file> --execute
+```
+
+If a failed attempt already returned a `registryId`, preserve it and resume instead of creating a
+second registry:
+
+```bash
+python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
+  --resume-registry-id <existing-registry-id> \
+  --turnstile-token-file <private-temporary-file> --execute
 ```
