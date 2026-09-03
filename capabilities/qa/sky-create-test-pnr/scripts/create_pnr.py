@@ -25,6 +25,7 @@ PACKAGE_ROOT = SCRIPT_ROOT.parent
 MAX_POLL_ATTEMPTS = 30
 MIN_POLL_INTERVAL_SECONDS = 0.5
 MAX_POLL_WINDOW_SECONDS = 120.0
+TERMINAL_PAYMENT_STATUSES = {'CANCELLED', 'EXPIRED', 'FAILED'}
 
 CL_AIRPORTS = {
     'SCL',
@@ -117,20 +118,25 @@ class EnvironmentConfig:
     env: str
     base_url: str
     allowed_hosts: frozenset[str]
+    registry_direct_base_url: str
+    registry_direct_allowed_hosts: frozenset[str]
     api_keys: dict[str, str | None]
     turnstile_token: str | None
     homemarket: str
     channel: str
     point_of_sale: str
 
-    def missing_secrets(self) -> list[str]:
-        return [name for name, value in self.api_keys.items() if not value]
+    def missing_secrets(self, required_slots: set[str] | None = None) -> list[str]:
+        slots = required_slots or set(self.api_keys)
+        return [name for name in self.api_keys if name in slots and not self.api_keys.get(name)]
 
     def redacted(self) -> dict[str, Any]:
         return {
             'env': self.env,
             'baseUrl': self.base_url,
             'allowedHostCount': len(self.allowed_hosts),
+            'registryDirectBaseUrl': self.registry_direct_base_url,
+            'registryDirectAllowedHostCount': len(self.registry_direct_allowed_hosts),
             'homemarket': self.homemarket,
             'channel': self.channel,
             'pointOfSale': self.point_of_sale,
@@ -253,9 +259,11 @@ def resolve_gitlab_api_keys(
     api_keys: dict[str, str | None],
     env: str,
     *,
+    required_slots: set[str] | None = None,
     runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, str | None]:
-    missing = [name for name, value in api_keys.items() if not value]
+    slots = required_slots or set(api_keys)
+    missing = [name for name in api_keys if name in slots and not api_keys.get(name)]
     if not missing:
         return dict(api_keys)
     if shutil.which('glab') is None:
@@ -316,6 +324,15 @@ def resolve_gitlab_api_keys(
     return resolved
 
 
+def required_api_key_slots(passenger_mode: str, resume_registry_id: str | None) -> set[str]:
+    slots = {'registryPayment'}
+    if not resume_registry_id:
+        slots.update({'farequoting', 'registryCreate', 'registrySeats'})
+    if passenger_mode == 'turnstile-v1':
+        slots.add('registryPassengers')
+    return slots
+
+
 def parse_allowed_hosts(raw: str | None) -> frozenset[str]:
     if not raw:
         return frozenset()
@@ -363,6 +380,18 @@ def validate_environment(config: EnvironmentConfig) -> None:
         raise ValueError(f'{config.env} host allowlist is required')
     if host not in config.allowed_hosts:
         raise ValueError(f'Base URL host is not allowlisted for {config.env}')
+    direct = urlparse(config.registry_direct_base_url)
+    if direct.scheme != 'https' or not direct.hostname:
+        raise ValueError('Registry direct base URL must be an HTTPS origin')
+    if direct.username or direct.password or direct.query or direct.fragment:
+        raise ValueError('Registry direct base URL must not contain credentials, query, or fragment')
+    if direct.path not in {'', '/'}:
+        raise ValueError('Registry direct base URL must not contain an API path')
+    direct_host = direct.hostname.lower().rstrip('.')
+    if is_production_host(direct_host):
+        raise ValueError('Production-looking registry direct hosts are forbidden')
+    if direct_host not in config.registry_direct_allowed_hosts:
+        raise ValueError(f'Registry direct base URL host is not allowlisted for {config.env}')
     missing_defaults = [
         name
         for name, value in (
@@ -420,8 +449,8 @@ def validate_inputs(
     birth_date = parse_iso_date(passenger.date_of_birth, 'date_of_birth')
     if birth_date >= current_date:
         raise ValueError('date_of_birth must be in the past')
-    if not passenger.email.lower().endswith('.invalid'):
-        raise ValueError('Synthetic contact email must use the reserved .invalid domain')
+    if passenger.email.lower() != 'qa.pnr@example.com':
+        raise ValueError('Synthetic contact email must be qa.pnr@example.com')
 
 
 def is_domestic_route(origin: str, destination: str) -> bool:
@@ -567,6 +596,13 @@ def _synthetic_birth_date(passenger_type: str, *, today: date | None = None) -> 
     return date(current_date.year - age, 1, 15).isoformat()
 
 
+def _synthetic_first_name(base_name: str, passenger_index: int) -> str:
+    if passenger_index == 1:
+        return base_name
+    suffix = chr(ord('A') + ((passenger_index - 1) % 26))
+    return f'{base_name}{suffix}'
+
+
 def build_passengers_payload(
     passenger: PassengerData,
     passenger_counts: dict[str, int],
@@ -582,7 +618,7 @@ def build_passengers_payload(
                     'passengerIndex': passenger_index,
                     'orderManager': passenger_index == 1,
                     'passengerDetails': {
-                        'firstName': f'{passenger.first_name}{type_index}',
+                        'firstName': _synthetic_first_name(passenger.first_name, passenger_index),
                         'lastName': passenger.last_name,
                     },
                     'documentInfo': {
@@ -667,32 +703,38 @@ class SkyApiClient:
         path: str,
         body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
-        credential_slot: str = 'farequoting',
+        credential_slot: str | None = 'farequoting',
+        *,
+        base_url: str | None = None,
+        allowed_hosts: frozenset[str] | None = None,
     ) -> dict[str, Any]:
-        subscription_value = self.config.api_keys.get(credential_slot)
-        if not subscription_value:
+        subscription_value = self.config.api_keys.get(credential_slot) if credential_slot else None
+        if credential_slot and not subscription_value:
             raise ValueError(f'Missing API key: {credential_slot}')
 
-        url = urljoin(self.config.base_url.rstrip('/') + '/', path.lstrip('/'))
+        request_base_url = base_url or self.config.base_url
+        request_allowed_hosts = allowed_hosts or self.config.allowed_hosts
+        url = urljoin(request_base_url.rstrip('/') + '/', path.lstrip('/'))
         parsed_url = urlparse(url)
-        base_host = urlparse(self.config.base_url).hostname
+        base_host = urlparse(request_base_url).hostname
         request_host = parsed_url.hostname.lower().rstrip('.') if parsed_url.hostname else None
         if (
             parsed_url.scheme != 'https'
             or not request_host
             or request_host != base_host
-            or request_host not in self.config.allowed_hosts
+            or request_host not in request_allowed_hosts
             or is_production_host(request_host)
         ):
             raise ValueError('Request URL escaped the validated non-production origin')
         payload = json.dumps(body).encode('utf-8') if body is not None else None
-        request_headers = {
+        request_headers: dict[str, str] = {
             'accept': 'application/json',
             'content-type': 'application/json',
-            'ocp-apim-subscription-key': subscription_value,
             'user-agent': 'QDD-Sky/sky-create-test-pnr',
             **(headers or {}),
         }
+        if subscription_value:
+            request_headers['ocp-apim-subscription-key'] = subscription_value
         request = urllib.request.Request(url, data=payload, method=method, headers=request_headers)
         try:
             with self.opener(request, timeout=self.timeout) as response:
@@ -751,11 +793,14 @@ def run_flow(
     max_attempts: int,
     poll_interval: float,
     *,
+    passenger_mode: str = 'direct-v2',
     resume_registry_id: str | None = None,
     client: Any | None = None,
     sleeper: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
-    if not config.turnstile_token:
+    if passenger_mode not in {'direct-v2', 'turnstile-v1'}:
+        raise ValueError('passenger_mode must be direct-v2 or turnstile-v1')
+    if passenger_mode == 'turnstile-v1' and not config.turnstile_token:
         raise ValueError(
             'A fresh Turnstile token is required before execution. Provide '
             '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
@@ -793,7 +838,38 @@ def run_flow(
             raise RuntimeError('Registry response did not include registryId; body redacted')
 
     payment_status = 'NOT_POLLED'
+    pnr: str | None = None
+    attempts = 0
+    should_update_passengers = True
     try:
+        if resume_registry_id:
+            payment_response = api_client.request(
+                'GET',
+                f'/registry-manager/v1/registry/{registry_id}/payment',
+                headers={
+                    'homemarket': config.homemarket,
+                    'pointofsale': config.point_of_sale,
+                },
+                credential_slot='registryPayment',
+            )
+            calls.append('GET /registry-manager/v1/registry/{registryId}/payment')
+            attempts = 1
+            payment_status, pnr = extract_pnr(payment_response)
+            if pnr or payment_status in TERMINAL_PAYMENT_STATUSES:
+                return {
+                    'environment': config.env,
+                    'route': f'{search.origin}-{search.destination}',
+                    'departureDate': search.departure_date,
+                    'returnDate': search.return_date,
+                    'registryId': registry_id,
+                    'pnr': pnr,
+                    'terminalStatus': payment_status if pnr else f'NO_PNR_{payment_status}',
+                    'pollAttempts': attempts,
+                    'callsMade': calls,
+                    'paymentPerformed': False,
+                }
+            should_update_passengers = payment_status == 'NONE'
+
         if not resume_registry_id:
             api_client.request(
                 'PUT',
@@ -808,21 +884,36 @@ def run_flow(
             )
             calls.append('PUT /registry-manager/v1/registry/{registryId}/update-seats')
 
-        api_client.request(
-            'PATCH',
-            f'/registry-manager/v1/registry/{registry_id}/update-passengers',
-            build_passengers_payload(passenger, search.passengers),
-            headers={
+        if should_update_passengers:
+            passenger_headers = {
                 'homemarket': config.homemarket,
                 'pointofsale': config.point_of_sale,
-                'x-turnstile-token': config.turnstile_token,
-            },
-            credential_slot='registryPassengers',
-        )
-        calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
+                'channel': config.channel,
+            }
+            if passenger_mode == 'direct-v2':
+                api_client.request(
+                    'PATCH',
+                    f'/v2/registry/{registry_id}/update-passengers',
+                    build_passengers_payload(passenger, search.passengers),
+                    headers=passenger_headers,
+                    credential_slot=None,
+                    base_url=config.registry_direct_base_url,
+                    allowed_hosts=config.registry_direct_allowed_hosts,
+                )
+                calls.append('PATCH direct /v2/registry/{registryId}/update-passengers')
+            else:
+                api_client.request(
+                    'PATCH',
+                    f'/registry-manager/v1/registry/{registry_id}/update-passengers',
+                    build_passengers_payload(passenger, search.passengers),
+                    headers={
+                        **passenger_headers,
+                        'x-turnstile-token': config.turnstile_token or '',
+                    },
+                    credential_slot='registryPassengers',
+                )
+                calls.append('PATCH /registry-manager/v1/registry/{registryId}/update-passengers')
 
-        pnr: str | None = None
-        attempts = 0
         for attempts in range(1, max_attempts + 1):
             payment_response = api_client.request(
                 'GET',
@@ -835,7 +926,7 @@ def run_flow(
             )
             calls.append('GET /registry-manager/v1/registry/{registryId}/payment')
             payment_status, pnr = extract_pnr(payment_response)
-            if pnr or payment_status in {'CANCELLED', 'EXPIRED'}:
+            if pnr or payment_status in TERMINAL_PAYMENT_STATUSES:
                 break
             if attempts < max_attempts:
                 sleeper(poll_interval)
@@ -868,12 +959,23 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
         name: env_value(settings, env, env_name)
         for name, env_name in API_KEY_ENV_NAMES.items()
     }
-    if (args.execute or args.resolve_config) and any(not value for value in api_keys.values()):
-        api_keys = resolve_gitlab_api_keys(api_keys, env)
+    required_slots = required_api_key_slots(args.passenger_mode, args.resume_registry_id)
+    if (args.execute or args.resolve_config) and any(
+        not api_keys.get(name) for name in required_slots
+    ):
+        api_keys = resolve_gitlab_api_keys(
+            api_keys,
+            env,
+            required_slots=required_slots,
+        )
     config = EnvironmentConfig(
         env=env,
         base_url=env_value(settings, env, 'BASE_URL') or '',
         allowed_hosts=parse_allowed_hosts(env_value(settings, env, 'ALLOWED_HOSTS')),
+        registry_direct_base_url=env_value(settings, env, 'REGISTRY_DIRECT_BASE_URL') or '',
+        registry_direct_allowed_hosts=parse_allowed_hosts(
+            env_value(settings, env, 'REGISTRY_DIRECT_ALLOWED_HOSTS')
+        ),
         api_keys=api_keys,
         turnstile_token=(
             read_ephemeral_secret(args.turnstile_token_file)
@@ -927,6 +1029,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        '--passenger-mode',
+        choices=['direct-v2', 'turnstile-v1'],
+        default='direct-v2',
+        help=(
+            'Passenger update transport. direct-v2 is automatic and bypasses APIM without '
+            'bypassing anti-bot controls; turnstile-v1 is the browser-token fallback.'
+        ),
+    )
+    parser.add_argument(
         '--resume-registry-id',
         help=(
             'Resume a previously created 24-character registry id. Skips flight search, '
@@ -969,7 +1080,7 @@ def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]
         nationality='CL',
         date_of_birth='1990-03-15',
         gender='MALE',
-        email='qa.pnr@example.invalid',
+        email='qa.pnr@example.com',
         phone_area_code='56',
         phone_number='900000000',
         country='CL',
@@ -981,9 +1092,15 @@ def dry_run_output(
     config: EnvironmentConfig,
     search: SearchParams,
     resume_registry_id: str | None = None,
+    passenger_mode: str = 'direct-v2',
 ) -> dict[str, Any]:
+    passenger_endpoint = (
+        'PATCH direct /v2/registry/{registryId}/update-passengers'
+        if passenger_mode == 'direct-v2'
+        else 'PATCH /registry-manager/v1/registry/{registryId}/update-passengers'
+    )
     endpoint_plan = [
-        'PATCH /registry-manager/v1/registry/{registryId}/update-passengers',
+        passenger_endpoint,
         'GET /registry-manager/v1/registry/{registryId}/payment',
     ]
     if not resume_registry_id:
@@ -997,7 +1114,9 @@ def dry_run_output(
         'mode': 'dry-run',
         'packageRoot': str(PACKAGE_ROOT),
         'config': config.redacted(),
-        'missingSecrets': config.missing_secrets(),
+        'missingSecrets': config.missing_secrets(
+            required_api_key_slots(passenger_mode, resume_registry_id)
+        ),
         'search': {
             'origin': search.origin,
             'destination': search.destination,
@@ -1008,6 +1127,7 @@ def dry_run_output(
         },
         'passenger': '<synthetic-redacted>',
         'resumeRegistryId': resume_registry_id,
+        'passengerMode': passenger_mode,
         'endpointPlan': endpoint_plan,
         'paymentPerformed': False,
     }
@@ -1038,17 +1158,19 @@ def main(argv: list[str] | None = None) -> int:
         if not args.execute:
             print(
                 json.dumps(
-                    dry_run_output(config, search, resume_registry_id),
+                    dry_run_output(config, search, resume_registry_id, args.passenger_mode),
                     indent=2,
                     sort_keys=True,
                 )
             )
             return 0
 
-        missing = config.missing_secrets()
+        missing = config.missing_secrets(
+            required_api_key_slots(args.passenger_mode, resume_registry_id)
+        )
         if missing:
             raise ValueError(f'Missing required secrets: {", ".join(missing)}')
-        if not config.turnstile_token:
+        if args.passenger_mode == 'turnstile-v1' and not config.turnstile_token:
             raise ValueError(
                 'A fresh Turnstile token is required before execution. Provide '
                 '--turnstile-token-file or SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
@@ -1060,6 +1182,7 @@ def main(argv: list[str] | None = None) -> int:
             passenger,
             max_attempts=args.max_attempts,
             poll_interval=args.poll_interval,
+            passenger_mode=args.passenger_mode,
             resume_registry_id=resume_registry_id,
         )
         print(json.dumps(result, indent=2, sort_keys=True))

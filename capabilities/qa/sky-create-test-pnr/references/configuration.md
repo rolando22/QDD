@@ -37,13 +37,22 @@ read-only source to find the current mapping. Validate its environment, producer
 consumer before use; never treat an old checkout as current without verification. Return `BLOCKED`
 only after the available authorized alternatives are exhausted.
 
-## Turnstile and browser tooling
+## Automatic passenger update and Turnstile fallback
 
-The passenger operation uses
-`PATCH /registry-manager/v1/registry/{registryId}/update-passengers`. Current QA evidence shows
-that the application image contains a v2 controller but external APIM returns 404 before reaching
-the service; therefore v2 must not be assumed available. The published v1 operation is guarded by
-Cloudflare Turnstile and requires a fresh `x-turnstile-token`.
+The default `direct-v2` mode calls the allowlisted non-Prod registry service origin directly:
+`PATCH /v2/registry/{registryId}/update-passengers`. Current QA evidence proves this deployed
+controller is reachable and has no Turnstile guard. External APIM `/registry-manager/v2/...`
+returns 404, so do not prepend the APIM product path to this direct call. The direct URL and its
+separate exact host allowlist come from `SKY_TEST_PNR_<ENV>_REGISTRY_DIRECT_BASE_URL` and
+`SKY_TEST_PNR_<ENV>_REGISTRY_DIRECT_ALLOWED_HOSTS`.
+
+This is the initial automatic path: do not ask the user for a token or browser interaction before
+trying it. It does not bypass a challenge; it uses the backend's purpose-built v2 controller.
+
+Use `--passenger-mode turnstile-v1` only after current evidence shows the direct route is
+unavailable. That fallback calls APIM
+`PATCH /registry-manager/v1/registry/{registryId}/update-passengers` and requires a fresh
+`x-turnstile-token`.
 
 A Turnstile token is short-lived and may be single-use. It is not part of the transferable
 `qdd.env`. Use one of these execution-time modes:
@@ -59,7 +68,7 @@ A Turnstile token is short-lived and may be single-use. It is not part of the tr
    environment, endpoint publication, authentication contract, and immediate consumer first.
    This is an evidence baseline, not a closed list.
 
-Pass the token with `--turnstile-token-file <path>` or the runtime-only variable
+In fallback mode, pass the token with `--turnstile-token-file <path>` or the runtime-only variable
 `SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN`. The explicit file takes precedence. Never log, echo, commit,
 or keep the token in the portable file. Do not scrape, defeat, or bypass the challenge.
 
@@ -78,7 +87,7 @@ This may read GitLab configuration but does not call Sky business endpoints. Aut
 ```bash
 python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
   --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
-  --turnstile-token-file <private-temporary-file> --execute
+  --execute
 ```
 
 If a failed attempt already returned a `registryId`, preserve it and resume instead of creating a
@@ -87,6 +96,14 @@ second registry:
 ```bash
 python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
   --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
-  --resume-registry-id <existing-registry-id> \
+  --resume-registry-id <existing-registry-id> --execute
+```
+
+Fallback only after direct-v2 is proven unavailable:
+
+```bash
+python3 -B scripts/create_pnr.py --env QA --origin SCL --destination ANF \
+  --departure-date YYYY-MM-DD --return-date YYYY-MM-DD --flight-type RT \
+  --resume-registry-id <existing-registry-id> --passenger-mode turnstile-v1 \
   --turnstile-token-file <private-temporary-file> --execute
 ```
