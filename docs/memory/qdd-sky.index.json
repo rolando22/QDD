@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "source": "qdd-sky.md",
+  "entries": [
+    {
+      "id": "feature-flag-boundary",
+      "heading": "Verify what a feature flag actually controls",
+      "domains": ["feature flags", "runtime configuration", "rollout"],
+      "keywords_es": ["bandera", "flag", "habilitar", "deshabilitar", "reinicio", "recarga", "kill switch", "registros en vuelo"],
+      "keywords_en": ["feature flag", "toggle", "enable", "disable", "restart", "reload", "kill switch", "in-flight records"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change"],
+      "priority": 90
+    },
+    {
+      "id": "scheduled-processing-sla",
+      "heading": "Calculate the effective SLA of scheduled processing",
+      "domains": ["scheduler", "cron", "service level"],
+      "keywords_es": ["cron", "scheduler", "programado", "umbral", "cadencia", "sla", "reintentos", "edad"],
+      "keywords_en": ["cron", "scheduler", "scheduled", "threshold", "cadence", "sla", "retries", "age"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change"],
+      "priority": 88
+    },
+    {
+      "id": "async-failure-recovery",
+      "heading": "Classify recovery for persisted asynchronous failures",
+      "domains": ["asynchronous processing", "recovery", "persistence"],
+      "keywords_es": ["asincrono", "persistido", "recuperacion", "reintento", "idempotencia", "deduplicacion", "backoff", "estado intermedio", "estado fallido"],
+      "keywords_en": ["async", "persisted", "recovery", "retry", "idempotency", "deduplication", "backoff", "intermediate state", "failed state"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 96
+    },
+    {
+      "id": "shared-business-authority",
+      "heading": "Keep one authority for shared business values",
+      "domains": ["business values", "contracts", "distributed systems"],
+      "keywords_es": ["fuente de verdad", "autoridad", "valor compartido", "recalcular", "propagar", "consistencia"],
+      "keywords_en": ["source of truth", "authority", "shared value", "recalculate", "propagate", "consistency"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-fix-qa-findings"],
+      "priority": 86
+    },
+    {
+      "id": "time-boundary-semantics",
+      "heading": "Preserve time semantics across boundaries",
+      "domains": ["time", "timezone", "dates"],
+      "keywords_es": ["hora", "fecha", "zona horaria", "timezone", "utc", "horario de verano", "cambio de dia", "instante"],
+      "keywords_en": ["time", "date", "timezone", "utc", "daylight saving", "date rollover", "instant"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 84
+    },
+    {
+      "id": "terminal-state-concurrency",
+      "heading": "Protect terminal state from concurrent writes",
+      "domains": ["concurrency", "persistence", "state transitions"],
+      "keywords_es": ["concurrencia", "race condition", "estado terminal", "escrituras simultaneas", "actualizacion atomica", "compare and set", "transaccion"],
+      "keywords_en": ["concurrency", "race condition", "terminal state", "concurrent writes", "atomic update", "compare and set", "transaction"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 95
+    },
+    {
+      "id": "collection-business-meaning",
+      "heading": "Select collection elements by business meaning",
+      "domains": ["collections", "itinerary", "business semantics"],
+      "keywords_es": ["coleccion", "lista", "primero", "ultimo", "segmento", "itinerario", "ida", "vuelta", "posicion"],
+      "keywords_en": ["collection", "list", "first", "last", "segment", "itinerary", "outbound", "round trip", "position"],
+      "workflows": ["sky-take-ticket", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 80
+    },
+    {
+      "id": "explicit-ui-states",
+      "heading": "Model user-visible states explicitly",
+      "domains": ["frontend", "user interface", "asynchronous state"],
+      "keywords_es": ["pantalla", "estado vacio", "cargando", "resultado", "error 500", "request pendiente", "solicitud pendiente", "ui asincrona"],
+      "keywords_en": ["screen", "empty state", "loading", "results", "error 500", "pending request", "async ui"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 89
+    },
+    {
+      "id": "stable-business-identity",
+      "heading": "Do not use mutable presentation URLs as business identity",
+      "domains": ["urls", "identity", "persistence"],
+      "keywords_es": ["url", "identidad", "tracking", "query params", "parametros", "canonicalizar", "codificar url", "clave de persistencia"],
+      "keywords_en": ["url", "identity", "tracking", "query params", "parameters", "canonicalize", "encode url", "persistence key"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 83
+    },
+    {
+      "id": "complete-cache-contract",
+      "heading": "Include every result-changing input in the cache contract",
+      "domains": ["cache", "request contract", "data correctness"],
+      "keywords_es": ["cache", "cache key", "clave de cache", "parametro", "resultado", "colision", "filtro", "ttl"],
+      "keywords_en": ["cache", "cache key", "request parameter", "result", "collision", "filter", "ttl"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 91
+    },
+    {
+      "id": "runtime-use-before-deprecation",
+      "heading": "Verify runtime use before deprecating a component",
+      "domains": ["architecture", "deprecation", "runtime topology"],
+      "keywords_es": ["deprecar", "eliminar servicio", "repositorio vacio", "imagen desplegada", "configuracion efectiva", "callers", "trafico", "consumidores"],
+      "keywords_en": ["deprecate", "remove service", "empty repository", "deployed image", "effective configuration", "callers", "traffic", "consumers"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-prepare-release"],
+      "priority": 90
+    },
+    {
+      "id": "correlate-before-aggregating",
+      "heading": "Correlate before aggregating",
+      "domains": ["observability", "analytics", "incident investigation"],
+      "keywords_es": ["correlacion", "porcentaje", "muestra", "denominador", "ventana de tiempo", "identificador", "logs", "metricas"],
+      "keywords_en": ["correlation", "percentage", "sample", "denominator", "time window", "identifier", "logs", "metrics"],
+      "workflows": ["sky-investigate-issue", "sky-verify-change"],
+      "priority": 94
+    },
+    {
+      "id": "classify-outcomes",
+      "heading": "Classify outcomes before counting failures",
+      "domains": ["failure analysis", "observability", "error classification"],
+      "keywords_es": ["clasificar errores", "fallas", "guard de negocio", "transporte", "proveedor", "codigo de proveedor", "categoria de proveedor", "correlador", "error normalizado", "error envuelto", "parsing", "causa raiz", "error generico"],
+      "keywords_en": ["classify errors", "failures", "business guard", "transport", "provider", "provider code", "provider category", "correlation identifier", "normalized error", "wrapped error", "parsing", "root cause", "generic error"],
+      "workflows": ["sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 92
+    },
+    {
+      "id": "prove-boundary-progress",
+      "heading": "Prove progress at the expected boundary",
+      "domains": ["health", "asynchronous processing", "observability"],
+      "keywords_es": ["progreso", "health", "salud", "logs silenciosos", "cola", "pendiente", "trabajo externo", "avanzo"],
+      "keywords_en": ["progress", "health", "quiet logs", "queue", "pending", "external work", "advanced"],
+      "workflows": ["sky-investigate-issue", "sky-verify-change", "sky-prepare-release"],
+      "priority": 93
+    },
+    {
+      "id": "external-state-reconciliation",
+      "heading": "Verify external state after changing its declaration",
+      "domains": ["declarative configuration", "deployment", "external state"],
+      "keywords_es": ["configuracion declarativa", "estado externo", "despliegue", "manifiesto", "decorador", "branch protection", "import map", "binding existente"],
+      "keywords_en": ["declarative configuration", "external state", "deployment", "manifest", "decorator", "branch protection", "import map", "existing binding"],
+      "workflows": ["sky-take-ticket", "sky-investigate-issue", "sky-verify-change", "sky-fix-qa-findings", "sky-prepare-release"],
+      "priority": 93
+    },
+    {
+      "id": "unavailable-evidence-gap",
+      "heading": "Preserve unavailable evidence as a gap",
+      "domains": ["evidence", "access", "investigation"],
+      "keywords_es": ["sin acceso", "evidencia faltante", "permiso", "alternativa read only", "no disponible", "bloqueado"],
+      "keywords_en": ["no access", "missing evidence", "permission", "read-only alternative", "unavailable", "blocked"],
+      "workflows": ["sky-investigate-issue", "sky-verify-change", "sky-prepare-release", "sky-fix-qa-findings"],
+      "priority": 87
+    },
+    {
+      "id": "runtime-faithful-mocks",
+      "heading": "Keep mocks faithful to runtime shape",
+      "domains": ["testing", "mocks", "runtime compatibility"],
+      "keywords_es": ["mock", "forma runtime", "serializacion", "transpilacion", "commonjs", "esm", "provider", "codigo emitido"],
+      "keywords_en": ["mock", "runtime shape", "serialization", "transpilation", "commonjs", "esm", "provider", "emitted code"],
+      "workflows": ["sky-take-ticket", "sky-verify-change", "sky-fix-qa-findings"],
+      "priority": 85
+    },
+    {
+      "id": "repeated-measurement",
+      "heading": "Measure cost or performance from repeated runs",
+      "domains": ["performance", "cost", "benchmarking"],
+      "keywords_es": ["performance", "rendimiento", "costo", "tokens", "benchmark", "muestra", "varianza", "cache", "repeticiones"],
+      "keywords_en": ["performance", "cost", "tokens", "benchmark", "sample", "variance", "cache", "repetitions"],
+      "workflows": ["sky-verify-change", "sky-prepare-release"],
+      "priority": 78
+    },
+    {
+      "id": "final-state-documents",
+      "heading": "Write durable documents as the final definition",
+      "domains": ["documentation", "architecture", "decision records"],
+      "keywords_es": ["documento", "estado final", "arquitectura", "decision", "historia de borrador", "alternativas descartadas", "ownership"],
+      "keywords_en": ["document", "final state", "architecture", "decision", "draft history", "discarded alternatives", "ownership"],
+      "workflows": ["sky-take-ticket", "sky-prepare-release", "sky-fix-qa-findings"],
+      "priority": 76
+    }
+  ]
+}

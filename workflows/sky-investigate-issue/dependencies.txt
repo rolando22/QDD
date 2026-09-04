@@ -1,3 +1,4 @@
+sky-retrieve-memory
 sky-explore-code
 sky-inspect-k8s-workload
 sky-query-dynatrace

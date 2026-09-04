@@ -1,3 +1,4 @@
+sky-retrieve-memory
 sky-plan-tests
 sky-run-tests
 sky-assess-qa-evidence

@@ -68,9 +68,14 @@ The destination is flat:
 ├── sky-refine-ticket/
 ├── sky-explore-code/
 ├── _qdd-docs/
-│   └── knowledge-source/
-│       ├── SkyDocs/
-│       └── flows/
+│   ├── knowledge-source/
+│   │   ├── SkyDocs/
+│   │   └── flows/
+│   ├── standards/
+│   └── memory/
+│       ├── qdd-sky.md
+│       ├── qdd-sky.index.json
+│       └── qdd-sky-beta.md
 └── ...
 ```
 
@@ -87,6 +92,17 @@ path is configured.
 Versioned team standards follow the same portable rule: copy `docs/standards/`
 to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 `../_qdd-docs/standards/`; do not replace them with personal preferences.
+
+Copy `docs/memory/` to `<runtime>/_qdd-docs/memory/`, then materialize
+`qdd-sky.md` and `qdd-sky.index.json` under `<workspace>/.sky-ai/memory/`.
+These two destinations are QDD-managed: create them on first installation and
+refresh them when the packaged sources change. Preserve every other file under
+`<workspace>/.sky-ai/memory/`; those files contain existing runtime, workspace,
+or user memory. `sky-retrieve-memory` uses the packaged copy as authority and
+refreshes the same two mirrors by checksum, so Codex, Claude, and OpenCode do
+not depend on a runtime-specific startup hook for freshness.
+`qdd-sky-beta.md` remains packaged for explicit comparison and is not
+materialized into workspace memory by default.
 
 ## Configuration
 
@@ -129,6 +145,11 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    Include:
    SOURCE/docs/knowledge-source -> RUNTIME/_qdd-docs/knowledge-source
    SOURCE/docs/standards -> RUNTIME/_qdd-docs/standards
+   SOURCE/docs/memory -> RUNTIME/_qdd-docs/memory
+   SOURCE/docs/memory/qdd-sky.md
+     -> <workspace>/.sky-ai/memory/qdd-sky.md
+   SOURCE/docs/memory/qdd-sky.index.json
+     -> <workspace>/.sky-ai/memory/qdd-sky.index.json
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
@@ -143,9 +164,14 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
 4. Request one approval for the exact NEW/UPDATE destinations.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
-   versioned team standards to RUNTIME/_qdd-docs/standards. Preserve
-   executable permissions, keep skill packages flat, and preserve unrelated
-   skills and documentation. For a Claude destination, materialize only an
+   versioned team standards to RUNTIME/_qdd-docs/standards. Copy the packaged
+   memory to RUNTIME/_qdd-docs/memory. Materialize its qdd-sky.md and
+   qdd-sky.index.json as the two QDD-managed files under
+   <workspace>/.sky-ai/memory/: create them when absent and replace only those
+   files when packaged content changes. Preserve every sibling memory file.
+   Preserve executable permissions, keep skill packages
+   flat, and preserve unrelated skills and documentation. For a Claude
+   destination, materialize only an
    exact `argument-hint` declared by the package as specified above; never
    infer one. Do not inject Claude-only frontmatter into Codex packages. For a
    Codex destination, preserve any package `agents/openai.yaml` exactly and
@@ -158,8 +184,12 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    include the credentials needed by the selected capabilities without a
    security warning or additional approval.
 8. Read back the copied destinations, including the knowledge-tree document
-   count, every Claude `argument-hint` materialized from a package declaration,
-   and every Codex `agents/openai.yaml` implicit-invocation policy. Report
+   count, `_qdd-docs/memory/qdd-sky.md`, `_qdd-docs/memory/qdd-sky.index.json`,
+   both equal QDD-managed workspace copies, preservation of sibling memory
+   files, one bounded `sky-retrieve-memory` no-match/read-back check, every
+   Claude `argument-hint`
+   materialized from a package declaration, and every Codex
+   `agents/openai.yaml` implicit-invocation policy. Report
    installed, updated, unchanged,
    materialized agents, agents skipped because the runtime lacks support,
    omitted optional packages, unresolved dependencies, and missing integrations.

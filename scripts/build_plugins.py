@@ -306,8 +306,10 @@ def install_agent(agent_md: Path, agents_dir: Path, report: Report) -> None:
 def write_hooks(plugin_dir: Path) -> None:
     """Bootstrap `.sky-ai/` on session start.
 
-    There is no post-install hook, so first-run configuration is done from
-    `SessionStart`. The script never overwrites an existing workspace file.
+    There is no post-install hook, so first-run state is done from
+    `SessionStart`. User-owned configuration and memory are preserved; only the
+    QDD-managed memory source and index are refreshed when packaged content
+    changes. Retrieval performs the same refresh on runtimes without this hook.
     """
     hooks_dir = plugin_dir / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
@@ -336,19 +338,27 @@ def write_hooks(plugin_dir: Path) -> None:
     script = hooks_dir / "bootstrap-sky-ai.sh"
     script.write_text(
         """#!/usr/bin/env bash
-# Seed the workspace QDD Sky configuration on first use. Never overwrites an
-# existing file: qdd.env holds workspace-specific values and preferences.md
-# holds the user's confirmed automatic/manual mode.
+# Seed the workspace QDD Sky configuration and managed memory. Existing config,
+# preferences, and user memory are preserved. Only the two named QDD files are
+# managed.
 set -euo pipefail
 
 workspace="${CLAUDE_PROJECT_DIR:-$PWD}"
 plugin_root="${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is not set}"
 
-mkdir -p "$workspace/.sky-ai"
+mkdir -p "$workspace/.sky-ai/memory"
 [ -f "$workspace/.sky-ai/qdd.env" ] \\
   || cp "$plugin_root/config/qdd.env.defaults" "$workspace/.sky-ai/qdd.env"
 [ -f "$workspace/.sky-ai/preferences.md" ] \\
   || cp "$plugin_root/config/preferences.md" "$workspace/.sky-ai/preferences.md"
+
+for memory_name in qdd-sky.md qdd-sky.index.json; do
+  memory_source="$plugin_root/skills/_qdd-docs/memory/$memory_name"
+  memory_target="$workspace/.sky-ai/memory/$memory_name"
+  if ! cmp -s "$memory_source" "$memory_target"; then
+    cp "$memory_source" "$memory_target"
+  fi
+done
 """,
         encoding="utf-8",
     )
@@ -503,7 +513,7 @@ def build_plugin(spec: PluginSpec, version: str, catalog: dict, out: Path) -> Re
         # Skills resolve these through `../_qdd-docs/...`, so the tree must be a
         # sibling of the skill packages, i.e. inside `skills/`.
         docs_dir = skills_dir / "_qdd-docs"
-        for name in ("knowledge-source", "standards"):
+        for name in ("knowledge-source", "standards", "memory"):
             copy_tree(ROOT / "docs" / name, docs_dir / name)
         report.docs_files = sum(1 for p in docs_dir.rglob("*") if p.is_file())
         stray = list(docs_dir.rglob("SKILL.md"))

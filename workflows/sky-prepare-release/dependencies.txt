@@ -1,3 +1,4 @@
+sky-retrieve-memory
 sky-write-release-notes
 sky-manage-jira-release
 sky-update-release-metadata

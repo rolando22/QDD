@@ -688,6 +688,10 @@ class FlatInstallClosureTests(unittest.TestCase):
                 ROOT / "docs" / "standards",
                 runtime / "_qdd-docs" / "standards",
             )
+            shutil.copytree(
+                ROOT / "docs" / "memory",
+                runtime / "_qdd-docs" / "memory",
+            )
 
             self.assertEqual(
                 len(
@@ -706,6 +710,12 @@ class FlatInstallClosureTests(unittest.TestCase):
                     / "standards"
                     / "sky-delivery-destinations.md"
                 ).is_file()
+            )
+            self.assertTrue(
+                (runtime / "_qdd-docs" / "memory" / "qdd-sky.md").is_file()
+            )
+            self.assertTrue(
+                (runtime / "_qdd-docs" / "memory" / "qdd-sky-beta.md").is_file()
             )
 
             for name in packages:

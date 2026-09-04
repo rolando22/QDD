@@ -215,6 +215,8 @@ class PluginBuildTests(unittest.TestCase):
             (docs / "knowledge-source" / "flows" / "mdp" / "payment-link-corpo.md").is_file()
         )
         self.assertTrue((docs / "standards" / "sky-delivery-destinations.md").is_file())
+        self.assertTrue((docs / "memory" / "qdd-sky.md").is_file())
+        self.assertTrue((docs / "memory" / "qdd-sky-beta.md").is_file())
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())
 
@@ -364,6 +366,15 @@ class PluginBuildTests(unittest.TestCase):
         for seeded in ("qdd.env.defaults", "preferences.md"):
             self.assertTrue((self.out / "config" / seeded).is_file())
 
+        qdd_memory = self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.md"
+        self.assertTrue(qdd_memory.is_file())
+        self.assertTrue(
+            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.index.json").is_file()
+        )
+        self.assertTrue(
+            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky-beta.md").is_file()
+        )
+
     def test_bootstrap_hook_seeds_once_and_preserves_existing_configuration(self) -> None:
         with tempfile.TemporaryDirectory() as workspace:
             environment = {
@@ -378,8 +389,74 @@ class PluginBuildTests(unittest.TestCase):
             self.assertTrue(preferences.is_file())
             preferences.write_text("user choice", encoding="utf-8")
 
+            memory_dir = Path(workspace) / ".sky-ai" / "memory"
+            managed_memory = memory_dir / "qdd-sky.md"
+            managed_index = memory_dir / "qdd-sky.index.json"
+            user_memory = memory_dir / "user.md"
+            packaged_memory = self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.md"
+            packaged_index = (
+                self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.index.json"
+            )
+            self.assertEqual(
+                managed_memory.read_text(encoding="utf-8"),
+                packaged_memory.read_text(encoding="utf-8"),
+            )
+            self.assertEqual(managed_index.read_bytes(), packaged_index.read_bytes())
+            managed_memory.write_text("old QDD seed", encoding="utf-8")
+            managed_index.write_text("{}\n", encoding="utf-8")
+            user_memory.write_text("user memory", encoding="utf-8")
+
             self.assertEqual(subprocess.run([script], env=environment).returncode, 0)
             self.assertEqual(preferences.read_text(encoding="utf-8"), "user choice")
+            self.assertEqual(user_memory.read_text(encoding="utf-8"), "user memory")
+            self.assertEqual(
+                managed_memory.read_text(encoding="utf-8"),
+                packaged_memory.read_text(encoding="utf-8"),
+            )
+            self.assertEqual(managed_index.read_bytes(), packaged_index.read_bytes())
+
+    def test_installed_retriever_uses_packaged_memory_and_preserves_siblings(self) -> None:
+        retriever = (
+            self.out
+            / "skills"
+            / "sky-retrieve-memory"
+            / "scripts"
+            / "retrieve_memory.py"
+        )
+        self.assertTrue(retriever.stat().st_mode & 0o111)
+        with tempfile.TemporaryDirectory() as workspace:
+            memory_dir = Path(workspace) / ".sky-ai" / "memory"
+            memory_dir.mkdir(parents=True)
+            personal = memory_dir / "personal.md"
+            personal.write_bytes(b"personal memory\n")
+            (memory_dir / "qdd-sky.md").write_text("stale\n", encoding="utf-8")
+            (memory_dir / "qdd-sky.index.json").write_text("{}\n", encoding="utf-8")
+
+            result = subprocess.run(
+                [
+                    "python3",
+                    str(retriever),
+                    "--workflow",
+                    "sky-investigate-issue",
+                    "--query",
+                    "pantalla vacia error 500",
+                    "--workspace",
+                    workspace,
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            packaged = self.out / "skills" / "_qdd-docs" / "memory"
+            self.assertIn("### Model user-visible states explicitly", result.stdout)
+            self.assertNotIn("# QDD Sky memory", result.stdout)
+            self.assertEqual(personal.read_bytes(), b"personal memory\n")
+            for name in ("qdd-sky.md", "qdd-sky.index.json"):
+                self.assertEqual(
+                    (memory_dir / name).read_bytes(),
+                    (packaged / name).read_bytes(),
+                )
 
 
 if __name__ == "__main__":

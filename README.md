@@ -2,7 +2,13 @@
 
 Portable workflows, capabilities, and read-only assurance agents for Sky
 development. Use a workflow for a complete common outcome. Use a capability for
-one bounded operation.
+one bounded operation. Every full installation also seeds the curated
+[QDD Sky memory](docs/memory/qdd-sky.md) with reusable operational knowledge.
+An indexed local retriever supplies at most three relevant learnings instead of
+loading the complete file. Updates refresh only the two QDD-managed memory
+files and preserve existing user/runtime memory. This guarantees bounded QDD
+context; total model-token savings remain workload-dependent and measurable
+only from runtime usage telemetry.
 
 ## Principles
 
@@ -87,7 +93,7 @@ idempotent Jira `Relates` work after exact approval.
 ### Assurance and documentation
 
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
-`sky-consult-knowledge-source`,
+`sky-retrieve-memory`, `sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-document-cross-repository-flow`,
 `sky-jira-report`, and
 `sky-write-postmortem`.
@@ -156,6 +162,7 @@ sessions come from the runtime. See
 
 | Capabilities | Requirement |
 |---|---|
+| `sky-retrieve-memory` | Python 3 and the packaged `docs/memory` source/index; offline and credential-free |
 | `sky-refine-ticket`, `sky-jira-report` | Read-only Atlassian MCP |
 | `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
 | `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
@@ -225,6 +232,9 @@ work without multi-agent support. See
 - [Interactive presentation](https://qurable.github.io/QDD-Sky/presentacion/)
 - [Contribution guide](https://qurable.github.io/QDD-Sky/#aporte=new-package)
 - [Architecture](docs/ARCHITECTURE.md)
+- [QDD Sky seed memory](docs/memory/qdd-sky.md)
+- [QDD Sky expanded memory beta](docs/memory/qdd-sky-beta.md) — packaged for
+  explicit comparison, not loaded into workspace memory by default
 - [Output format contracts](docs/FORMAT_CONTRACTS.md)
 - [Embedded knowledge source](docs/knowledge-source/README.md)
 - [Operational glossary](docs/CATALOG.md)

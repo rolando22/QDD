@@ -11,6 +11,15 @@ Parse one QA iteration, distinguish actionable defects from environment or
 upstream decisions, apply only supported fixes to existing feature branches,
 validate them, and return `RETEST_READY` or a precise blocker.
 
+## Workspace Memory
+
+After loading strict owner contracts, invoke `sky-retrieve-memory` exactly once
+with this workflow name and a 3-8 keyword query for the requested boundary. Use
+only the returned entries; never open the complete QDD memory as fallback.
+Combine them with runtime-provided personal memory without replacing it.
+Current repository, remote, deployment, and runtime evidence takes precedence.
+Missing or unmatched QDD memory does not block QA remediation.
+
 ## Reference Loading
 
 Read `references/retest-handoff.md` and `references/fix-state-contract.md`

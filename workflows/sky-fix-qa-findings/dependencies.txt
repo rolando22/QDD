@@ -1,3 +1,4 @@
+sky-retrieve-memory
 sky-consult-knowledge-source
 sky-find-gitlab-repo
 sky-clone-gitlab-repo
