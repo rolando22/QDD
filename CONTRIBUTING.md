@@ -26,6 +26,19 @@ Before completing a repository-wide format-contract change, run:
 python3 scripts/run_tests.py
 ```
 
+## Release increments
+
+Every pull request receives `release:minor` by default. Select one of these
+labels before merging to control the next version published to `release-beta`:
+
+- `release:major`
+- `release:minor`
+- `release:patch`
+
+The workflow calculates the next version from the highest version already
+published to `release-beta` or as a `vX.Y.Z` tag. Existing prerelease tags are
+also considered, so no version file needs to be maintained by contributors.
+
 Update `README.md` and `docs/CATALOG.md` for every public name, trigger,
 responsibility, or package change. Update requirements, architecture, use cases,
 and handoffs when installation, authority, or composition changes.

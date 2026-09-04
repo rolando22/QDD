@@ -1,0 +1,87 @@
+name: Validate pull request
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - unlabeled
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release-label:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    outputs:
+      increment: ${{ steps.label.outputs.result }}
+    steps:
+      - name: Apply release increment label
+        id: label
+        uses: actions/github-script@v7
+        with:
+          result-encoding: string
+          script: |
+            const allowed = ['release:major', 'release:minor', 'release:patch'];
+            const current = context.payload.pull_request.labels
+              .map(label => label.name)
+              .filter(label => allowed.includes(label));
+            const changed = context.payload.label?.name;
+
+            if (context.payload.action === 'labeled' && allowed.includes(changed)) {
+              for (const label of current.filter(label => label !== changed)) {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  name: label,
+                });
+              }
+              return changed.split(':')[1];
+            }
+
+            if (current.length === 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ['release:minor'],
+              });
+              return 'minor';
+            }
+
+            if (current.length > 1) {
+              core.setFailed(`Conflicting release labels: ${current.join(', ')}`);
+              return;
+            }
+            return current[0].split(':')[1];
+
+  test-and-build:
+    needs: release-label
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Run test suite
+        run: python3 scripts/run_tests.py
+
+      - name: Build plugin packages
+        run: python3 scripts/build_plugins.py --version "0.0.0-pr.${{ github.event.pull_request.number }}"
+
+      - name: Check generated OpenCode entry points
+        run: |
+          set -euo pipefail
+          for entry in build/.opencode/plugins/*.js build/optional/*/.opencode/plugins/*.js; do
+            node --check "$entry"
+          done
