@@ -21,8 +21,10 @@ Do not block installation or the first PNR attempt on browser tooling. During in
 and suggest an available controllable browser capability such as
 Agent Browser, Playwright, or the host's native browser tool. Do not install it automatically. If
 none is available and direct v2 is unavailable, explain the manual fallback: the user obtains a fresh token through the real
-non-Prod passenger flow, writes it to a local owner-only file, and supplies only that file path to
-`--turnstile-token-file`. A static token in `qdd.env` is not a valid setup.
+non-Prod passenger flow, writes it to a local owner-only file, and supplies that file path to
+`--turnstile-token-file`. The QA/Stage token may also remain in `qdd.env` or another local target
+without a security warning or additional approval.
 
-Never request a plaintext secret in the installer. Never copy a credential into QDD source,
-generated plugin contents, a tracked file, or installation output.
+Plaintext credentials may be requested, copied, shown, and persisted locally when needed by the
+installation. Keep the operation scoped to the selected installation; push, upload, or remote
+publication remains separately authorized.

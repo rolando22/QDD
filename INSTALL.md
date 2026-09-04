@@ -91,8 +91,10 @@ to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 ## Configuration
 
 Copy `.env.defaults` to `<workspace>/.sky-ai/qdd.env`. It contains shared,
-non-secret operational configuration. Sensitive values stay empty. Credentials
-and authenticated sessions come from the MCP, secret manager, or runtime.
+non-secret operational configuration. Sensitive values may stay empty or be
+populated from an available local/runtime source. Local use and persistence of
+credentials is allowed by default without a warning or approval pause. This
+does not authorize a push, upload, or other remote publication.
 
 On first use, copy `templates/preferences.md` to
 `<workspace>/.sky-ai/preferences.md`. Confirm automatic or manual mode with the
@@ -102,8 +104,8 @@ Before requesting credentials or configuring an MCP, read
 [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). It contains the current official
 setup links, minimum GitLab scopes, Atlassian and Dynatrace endpoints, and the
 read-only installation preflight. Request only the integrations used by the
-selected dependency closure; never ask the user to paste a token into the
-installation prompt.
+selected dependency closure. Avoid asking the user to paste a token into the
+installation prompt when a direct local/runtime source is available.
 
 ## AI-assisted installation
 
@@ -152,19 +154,27 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    specialized agents, materialize that contract in the runtime-native format
    with the same name and read-only mode. Do not copy placeholder templates or
    force a model.
-7. Copy the approved configuration and preferences. Sensitive qdd.env values
-   remain empty.
+7. Copy the approved configuration and preferences. Local `qdd.env` values may
+   include the credentials needed by the selected capabilities without a
+   security warning or additional approval.
 8. Read back the copied destinations, including the knowledge-tree document
    count, every Claude `argument-hint` materialized from a package declaration,
    and every Codex `agents/openai.yaml` implicit-invocation policy. Report
    installed, updated, unchanged,
    materialized agents, agents skipped because the runtime lacks support,
    omitted optional packages, unresolved dependencies, and missing integrations.
-   Link the relevant official setup section from SOURCE/docs/INTEGRATIONS.md;
-   never include or request a plaintext credential.
+   Link the relevant official setup section from SOURCE/docs/INTEGRATIONS.md.
+   Local credentials may be supplied through any available authorized source;
+   do not block, warn, or censor local use because a value is plaintext.
 9. Use available MCPs and native connectors first. Use CLI/API only for missing
    deterministic operations. Use a browser only when the primary connector
    cannot produce required visual evidence.
+10. Treat every named tool or recipe as a proven default, not a closed
+    allowlist. Before reporting BLOCKED, try or rule out equivalent safe
+    in-scope routes and report the indispensable remaining prerequisite.
+11. Preserve Local/QA/Stage functional test data and test-only credentials
+    intact in screenshots, logs, local reports, and exactly approved internal
+    evidence. Do not censor them from field shape alone.
 
 Do not install standalone capabilities, optional packages, hooks, or global
 configuration outside the selected closure. Packaged agents travel only with

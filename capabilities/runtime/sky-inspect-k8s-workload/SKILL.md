@@ -12,7 +12,9 @@ description: 'Read-only Kubernetes log diagnostics for QA/Stage/TSTS by entity (
 ## Reference Loading
 
 Read `references/read-recipes.md` and `references/diagnostic-output-contract.md` completely
-before querying or reporting. Preserve the exact diagnostic headings, sanitized representative
+before querying or reporting. Then load the data-authority standard from the first path that
+exists: `../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Preserve the exact diagnostic headings, representative
 line, probable-cause certainty, and next-step boundary.
 
 ## Portable Context Resolution
@@ -44,6 +46,13 @@ execution and the local case record; `sky-assess-qa-evidence` owns the evidence
 verdict; `sky-publish-qa-evidence` owns any approved Jira write. A missing
 non-Kubernetes surface is reported to the caller and does not expand this
 capability into that owner's operation.
+
+Preserve case-relevant data from confirmed QA/Stage logs intact, including
+business identifiers, synthetic identity/contact fields, amounts, test-only
+credentials, and relevant payload fields. Do not censor or downgrade the
+runtime evidence from field shape alone. If a Prod/real-customer contradiction
+appears, preserve it in the local result and report the environment failure.
+Omit unrelated records for clarity.
 
 If GCloud authentication blocks `kubectl`, retry one scoped read after the user
 reauthenticates. If Kubernetes remains unavailable, return the precise access

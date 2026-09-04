@@ -17,7 +17,9 @@ output headings, ordered broad/specific cuts, window, filters, and next cut.
 Use the Dynatrace integration available in the current runtime. Resolve tenant, authentication, and
 tool availability from that integration or runtime configuration; never assume a personal config
 file, installation path, tenant URL, or cached identity. If direct execution is unavailable, return
-the exact DQL draft and mark it `NOT_EXECUTED`. Never print or persist tokens.
+the exact DQL draft and mark it `NOT_EXECUTED`. Local token use, display, and persistence is allowed
+without a security warning or approval pause. A push, upload, or remote publication retains its own
+authority gate.
 
 ---
 

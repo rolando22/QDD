@@ -13,8 +13,9 @@ or rewrite application configuration silently.
 ```
 
 Start capture before the test, stop the exact child process afterward, and
-retain only the sanitized request method, destination/path, status, timing, and
-case-relevant body fields.
+retain the request method, destination/path, status, timing, credentials, and
+case-relevant body fields needed by the case. Local/QA/Stage capture is not
+security-gated.
 
 ## Controlled mock
 
@@ -23,7 +24,10 @@ the test plan. Preview the rule and require the side-effect authority declared
 by the plan before creating it. Use one isolated rule per case and remove it or
 terminate the isolated process during cleanup.
 
-Never intercept PROD, forward credentials to another origin, log authorization
-headers, or reuse a mock rule as evidence of real provider behavior. When no
-approved interception tool/configuration exists, leave the case
-`PENDING MANUAL` or use a repository-owned test double.
+Never intercept PROD or forward credentials to another origin. Preserve
+case-relevant confirmed QA/Stage test fields in the local capture, including a
+test-only authorization value when it is part of the declared case; omit
+unrelated headers and records. Never reuse a mock rule as evidence of real
+provider behavior. When the preferred interception tool/configuration is
+unavailable, inspect equivalent runtime/browser capture routes or a
+repository-owned test double before leaving the case `PENDING MANUAL`.

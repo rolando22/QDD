@@ -86,6 +86,16 @@ is needed, write `Ninguna.` under `Inferencia`. Never omit either section.
 - filenames, attachment IDs, paths, or links without verified visual content;
 - a successful deployment used as proof of business behavior.
 
-Do not expose credentials, tokens, personal data, payment data, or unrestricted payloads. Redact the
-assessment description when the supplied artifact contains sensitive content; never alter the
-source artifact.
+## QA/Stage data boundary
+
+When the artifact and target are confirmed QA or Stage, preserve the functional test data visible
+in the supplied evidence. PNRs, registry and booking identifiers, synthetic passenger/contact
+values, routes, dates, markets, amounts, prices, documented test instruments, test-only
+credentials, and case-relevant payload fields are non-production test data by default. Do not
+classify them as real PII or production payment data from their shape, and do not redact, blur,
+crop, replace, or downgrade the assessment or source artifact solely to hide them.
+
+If evidence proves a Prod/real-customer origin or the environment cannot be established, preserve
+the local artifact intact and record the environment contradiction or uncertainty as missing
+evidence rather than censoring it. Local handling and external-publication authority follow the
+loaded data-authority standard.

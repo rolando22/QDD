@@ -57,6 +57,8 @@ title, numbered sections, order, field labels, and priority vocabulary.
 - Do not create branches, inspect unrelated repositories, or implement.
 - Do not turn an assumption into a requirement or a future idea into current
   scope.
-- Do not include personal paths, owners, tenants, or credentials.
+- The local specification may include relevant paths, owners, tenants, data, and credentials without
+  a security warning or approval pause. Omit unrelated details for clarity. Remote publication
+  retains its own authority gate.
 - An illustrative code block without unified-diff form is not allowed. If the
   source does not prove an exact diff, describe the required behavior instead.

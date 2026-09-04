@@ -12,8 +12,10 @@
 
 Never classify from signature alone when the request, response, or business effect contradicts it.
 
-The literal `BinarySecurityToken` signal may support the session/token bucket,
-but its value is never evidence. Record only `PRESENTE/REDACTED`.
+The literal `BinarySecurityToken` signal may support the session/token bucket.
+Record `PRESENTE` in the compact classification and preserve the exact value
+when it is part of relevant local evidence. Local handling has no security gate;
+push or publication retains its own authority requirement.
 
 This capability classifies the supplied evidence read-only and terminates with
 the confirmed signals, candidate classification, missing evidence, and next

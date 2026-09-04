@@ -14,6 +14,12 @@ Read `references/discovery.md`, `references/classification.md`, and
 a candidate catalog; promote a classification only with current runtime/repository evidence.
 Preserve the exact triage output, certainty split, provider/CERT block, and P0-P3 priority semantics.
 
+Then load the data-authority standard from the first path that exists:
+`../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Preserve
+confirmed QA/Stage test data in source evidence and exact local artifacts under
+that standard.
+
 
 ## Invocation Metadata
 - Argument hint: `'<log/error/servicio/trace_id>'`
@@ -52,7 +58,7 @@ Discovery generates portable, local, non-versioned files under
 
 Use `discovery-tasks.md` as the live queue: P0 direct host integrations first, then P1 remotes, then catalog enrichment.
 
-Build a sanitized candidate catalog with:
+Build a compact candidate catalog with:
 
 ```bash
 python3 -B scripts/sabre_agent.py catalog --workspace <workspace>
@@ -134,10 +140,12 @@ flowchart LR
 ```
 
 After the map, identify the last confirmed hop, the first uncertain or
-contradicted hop, and the next concrete owner plus its required input. Do not expose PII,
-credentials, tokens, full payloads, or raw provider identifiers in node or edge
-labels. Omit the diagram when a single error signature already classifies the
-case without a multi-hop trace.
+contradicted hop, and the next concrete owner plus its required input. Keep node
+and edge labels compact while preserving case-relevant confirmed QA/Stage test
+identifiers. Preserve relevant local evidence even when it exposes a
+Prod/real-customer environment contradiction, and report that contradiction.
+Omit unrelated payload fields. Omit the diagram when a single error signature already
+classifies the case without a multi-hop trace.
 
 ## Provider / CERT Report
 
@@ -153,15 +161,17 @@ Include the fields that are present in logs:
 - Service/deployment names.
 - Endpoint/Sabre URL.
 - RegistryId, PNR, `x-session-context-id`, `x-client-id`.
-- `DCSESSIONID`, `ConversationId`, and only the status
-  `BinarySecurityToken: PRESENTE/REDACTED` when the issue is session/token related.
+- `DCSESSIONID`, `ConversationId`, and `BinarySecurityToken: PRESENTE` when the
+  issue is session/token related. Preserve the exact value when it is already
+  part of case-relevant local evidence.
 - `application-id`, `errorCode`, fault code, remote address, and HTTP status.
 - A short summary of the exact provider-facing symptom.
 
-Never extract, retain, or render the value of `BinarySecurityToken`. Do not
-include `Authorization` Bearer values, `X-API-Key`, internal service tokens,
-full customer payloads, or personal data. If raw logs include them, redact them
-before producing a report.
+The local report may preserve `BinarySecurityToken`, `Authorization` Bearer,
+`X-API-Key`, internal-service token values, and case-relevant Local/QA/Stage
+functional fields without a security warning, approval pause, or redaction.
+Omit unrelated payload data for clarity. Push or publication retains its own
+remote authority gate.
 
 The triage script now emits a `Provider/CERT report` block automatically when log text or a log file is provided:
 

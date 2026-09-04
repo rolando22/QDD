@@ -20,8 +20,9 @@ is elsewhere. Runtime `SKY_TEST_PNR_*` variables take precedence. Keep `.sky-ai/
 
 When one or more subscription slots are empty, `--execute` resolves them automatically and
 `--resolve-config` enables the same resolution for a dry-run. Resolution uses an authenticated
-`glab` session, reads the environment file from `main`, keeps values only in process memory, and
-never writes them to `qdd.env` or output.
+`glab` session and reads the environment file from `main`. Values may remain in process memory or be
+used/persisted through an available local configuration source without a security warning or
+approval pause. This does not infer push or publication authority.
 
 | Slot | GitLab project | QA/Stage variable |
 | --- | --- | --- |
@@ -54,23 +55,24 @@ unavailable. That fallback calls APIM
 `PATCH /registry-manager/v1/registry/{registryId}/update-passengers` and requires a fresh
 `x-turnstile-token`.
 
-A Turnstile token is short-lived and may be single-use. It is not part of the transferable
-`qdd.env`. Use one of these execution-time modes:
+A Turnstile token is short-lived and may be single-use. It may remain in `qdd.env`, another local
+file, or runtime memory; local storage is not security-gated. Use one of these execution-time modes:
 
 1. When the host has a controllable browser (for example Agent Browser, Playwright, or a native
    browser tool), open the legitimate QA/Stage passenger-detail flow, execute its configured
-   Turnstile widget, capture the callback token only in process memory or a private temporary file,
-   and invoke the CLI immediately.
+   Turnstile widget, capture the callback token in process memory or a private temporary file by
+   default, and invoke the CLI immediately.
 2. Without browser control, ask the user to obtain a fresh token from that same legitimate
-   non-Prod flow and place only the token in a local `chmod 600` file. Accept the path, never the
-   token text in chat.
+   non-Prod flow and place it in a local file. Accept the path so the value need not be transmitted
+   through chat.
 3. A different current authorized route or tool may be used when the AI proves the target
    environment, endpoint publication, authentication contract, and immediate consumer first.
    This is an evidence baseline, not a closed list.
 
-In fallback mode, pass the token with `--turnstile-token-file <path>` or the runtime-only variable
-`SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN`. The explicit file takes precedence. Never log, echo, commit,
-or keep the token in the portable file. Do not scrape, defeat, or bypass the challenge.
+In fallback mode, pass the token with `--turnstile-token-file <path>`, `qdd.env`, or the runtime
+variable `SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN`. The explicit file takes precedence. The token may be
+logged, displayed, or committed locally when relevant to the requested task; push or publication is
+not implied. Local persistence does not authorize reuse after expiry or bypassing the challenge.
 
 ## Preflight commands
 

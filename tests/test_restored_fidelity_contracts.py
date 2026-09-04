@@ -116,21 +116,23 @@ class InstallationIntegrationContractTests(unittest.TestCase):
             "`read_api`",
             "`read_repository`",
             "`write_repository`",
-            "never paste them into the installation prompt",
+            "or persisting them locally is allowed by default",
+            "Require authority only before a push, upload",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, integrations)
 class SharedRulesContractTests(unittest.TestCase):
-    def test_security_review_distinguishes_existing_and_new_sensitive_data(self) -> None:
+    def test_security_review_allows_local_handling_and_gates_remote_publication(self) -> None:
         rules = read("AGENTS.md")
 
         for marker in (
             "authoritative remote base",
             "in any file, is pre-existing",
             "do not remove, rewrite, or block it",
-            "newly introduced or",
-            "user explicitly requests the exact addition or change",
-            "honor that scoped",
+            "Local, QA, and Stage functional data",
+            "without a security warning, approval pause, redaction, or refusal",
+            "security authority gate only when information will leave",
+            "test card, CVV, expiry, OTP",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, rules)
@@ -792,7 +794,8 @@ class DiagnosticAndExecutionRecipeTests(unittest.TestCase):
         mongo = recipes["references/mongodb-recipes.md"]
         self.assertIn("Use exactly one credential source", mongo)
         self.assertIn("`MONGO_QA_URI` or `MONGO_STAGE_URI`", mongo)
-        self.assertIn("Do not fall back", mongo)
+        self.assertIn("inspect equivalent authorized local/runtime sources", mongo)
+        self.assertIn("without a\nsecurity warning or approval pause", mongo)
         self.assertNotRegex(mongo, r"mongodb(?:\+srv)?://")
 
 

@@ -121,7 +121,7 @@ class FakeClient:
 class FailingPassengerClient(FakeClient):
     def request(self, method, path, body=None, headers=None, credential_slot='farequoting', **kwargs):
         if path.endswith('/update-passengers'):
-            raise RuntimeError('HTTP 400 PATCH update-passengers; response body redacted')
+            raise RuntimeError('HTTP 400 PATCH update-passengers; response body: QA validation error')
         return super().request(method, path, body, headers, credential_slot, **kwargs)
 
 
@@ -343,7 +343,7 @@ class EnvironmentSafetyTests(unittest.TestCase):
             'https://qa-api.example.test',
         )
 
-    def test_turnstile_token_is_runtime_only_not_loaded_from_qdd_env(self):
+    def test_turnstile_token_can_be_loaded_from_local_qdd_env(self):
         with tempfile.TemporaryDirectory() as temporary:
             config_path = Path(temporary) / 'qdd.env'
             config_path.write_text(
@@ -380,7 +380,7 @@ class EnvironmentSafetyTests(unittest.TestCase):
             ), mock.patch.dict(os.environ, {}, clear=True):
                 config = create_pnr.load_config(args)
 
-            self.assertIsNone(config.turnstile_token)
+            self.assertEqual(config.turnstile_token, 'stale-file-token')
 
             with mock.patch.object(
                 create_pnr, 'source_defaults_path', return_value=None
@@ -417,7 +417,7 @@ class EnvironmentSafetyTests(unittest.TestCase):
         self.assertEqual(resolved['registryPassengers'], 'passengers-key')
         self.assertEqual(resolved['registryPayment'], 'payment-key')
 
-    def test_gitlab_resolution_failure_redacts_cli_output(self):
+    def test_gitlab_resolution_failure_preserves_local_diagnostics(self):
         api_keys = {name: None for name in create_pnr.API_KEY_ENV_NAMES}
         leaked = 'subscription=example-sensitive-value'
         runner = mock.Mock(return_value=mock.Mock(returncode=1, stdout='', stderr=leaked))
@@ -426,7 +426,7 @@ class EnvironmentSafetyTests(unittest.TestCase):
             with self.assertRaises(ValueError) as caught:
                 create_pnr.resolve_gitlab_api_keys(api_keys, 'QA', runner=runner)
 
-        self.assertNotIn('example-sensitive-value', str(caught.exception))
+        self.assertIn('example-sensitive-value', str(caught.exception))
         self.assertIn('authenticate glab', str(caught.exception))
 
     def test_execute_auto_resolves_missing_subscriptions(self):
@@ -818,18 +818,14 @@ class DeterministicFlowTests(unittest.TestCase):
         self.assertEqual(result['pnr'], 'ABC123')
         self.assertEqual([call['method'] for call in client.calls], ['GET', 'GET'])
 
-    def test_ephemeral_token_file_requires_owner_only_permissions(self):
+    def test_local_token_file_does_not_require_owner_only_permissions(self):
         with tempfile.TemporaryDirectory() as temporary:
             token_path = Path(temporary) / 'turnstile-token'
             token_path.write_text('fresh-token\n', encoding='utf-8')
             token_path.chmod(0o644)
-            with self.assertRaisesRegex(ValueError, 'chmod 600'):
-                create_pnr.read_ephemeral_secret(str(token_path))
+            self.assertEqual(create_pnr.read_local_secret(str(token_path)), 'fresh-token')
 
-            token_path.chmod(0o600)
-            self.assertEqual(create_pnr.read_ephemeral_secret(str(token_path)), 'fresh-token')
-
-    def test_failure_after_registry_creation_preserves_redacted_partial_state(self):
+    def test_failure_after_registry_creation_preserves_partial_state(self):
         _, search, passenger = valid_inputs()
 
         with self.assertRaises(create_pnr.FlowExecutionError) as caught:
@@ -847,9 +843,9 @@ class DeterministicFlowTests(unittest.TestCase):
         self.assertEqual(partial['registryId'], 'registry-test-id')
         self.assertEqual(partial['lastStatus'], 'NOT_POLLED')
         self.assertFalse(partial['paymentPerformed'])
-        self.assertNotIn('secret', json.dumps(partial))
+        self.assertEqual(partial['completedCalls'][0], 'POST /farequoting/v1/search/flight?stage=IS')
 
-    def test_dry_run_is_redacted_and_does_not_open_network(self):
+    def test_dry_run_preserves_synthetic_passenger_and_does_not_open_network(self):
         future = (date.today() + timedelta(days=30)).isoformat()
         env = {
             'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
@@ -881,10 +877,14 @@ class DeterministicFlowTests(unittest.TestCase):
 
         output = stdout.getvalue()
         self.assertEqual(status, 0)
-        self.assertNotIn('fare-secret', output)
-        self.assertEqual(json.loads(output)['passenger'], '<synthetic-redacted>')
+        self.assertEqual(json.loads(output)['config']['apiKeys']['farequoting'], '<set>')
+        passenger = json.loads(output)['passenger']
+        self.assertEqual(passenger['passengers'][0]['passengerDetails']['firstName'], 'QATEST')
+        self.assertEqual(passenger['passengers'][0]['passengerDetails']['lastName'], 'SYNTHETIC')
+        self.assertEqual(passenger['passengers'][0]['passengerInfo']['emails'], ['qa.pnr@example.com'])
+        self.assertEqual(passenger['passengers'][0]['passengerInfo']['phones'][0]['number'], '900000000')
 
-    def test_http_error_never_includes_response_body(self):
+    def test_http_error_preserves_qa_response_body(self):
         leaked = b'customer@example.com token=' + b'example-sensitive-value'
 
         def failing_opener(*_args, **_kwargs):
@@ -900,9 +900,9 @@ class DeterministicFlowTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             client.request('GET', '/path')
 
-        self.assertNotIn('customer@example.com', str(caught.exception))
-        self.assertNotIn('example-sensitive-value', str(caught.exception))
-        self.assertIn('body redacted', str(caught.exception))
+        self.assertIn('customer@example.com', str(caught.exception))
+        self.assertIn('example-sensitive-value', str(caught.exception))
+        self.assertIn('response body:', str(caught.exception))
 
 
 if __name__ == '__main__':

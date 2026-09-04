@@ -20,9 +20,10 @@
 | --- | --- | --- | --- |
 | [recurso] | [delete/restore/stop rule] | [autorización] | [resultado]
 
-Do not include credentials, connection strings, tokens, personal data, or
-copy-paste commands containing secrets. Refer to runtime-provided variables by
-name only.
+Preserve case-relevant Local/QA/Stage test data. Relevant credentials,
+connection strings, and copy-paste commands may remain in this local report
+without a security warning or approval pause. Omit unrelated content for
+clarity. Remote publication retains its own authority gate.
 
 ## Verificación final
 

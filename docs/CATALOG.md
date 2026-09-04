@@ -22,6 +22,20 @@ la capability es dueña de una operación; el agent audita, pero no ejecuta ni
 publica. Dividir un workflow en capabilities no permite perder pasos ni cambiar
 su estado final.
 
+Dos reglas compartidas completan ese modelo:
+
+- las recetas y herramientas nombradas son rutas probadas, no listas cerradas;
+  antes de `BLOCKED`, QDD intenta o descarta con evidencia las alternativas
+  equivalentes disponibles dentro del alcance autorizado;
+- los datos funcionales y credenciales de Local/QA/Stage son datos no
+  productivos y se conservan intactos. Su lectura, uso, visualización y
+  persistencia local, incluidos commits locales, no lleva warning ni gate; la
+  autoridad se exige recién para push, upload u otra escritura remota;
+- si una alternativa o corrección aportada por el usuario demuestra una mejora
+  reutilizable, QDD completa el pedido y recomienda de forma no bloqueante el
+  workflow, capability, contrato de agente o regla compartida que conviene
+  actualizar, junto con una validación enfocada.
+
 ## Qué entrada elegir
 
 - Use un workflow si el pedido nombra un resultado completo: tomar un ticket,
@@ -123,7 +137,7 @@ Confluence sin aprobación.
 | `sky-trace-contract` | Seguir productor, payload, transporte, consumidor, persistencia y efecto observable entre límites. | Entrega la traza primaria; para alto riesgo puede pasar por `contract_trace_auditor`. |
 | `sky-find-gitlab-repo` | Resolver un proyecto GitLab y su checkout local por nombre, URL o identificador. | Solo resuelve identidad y ubicación; no clona. |
 | `sky-clone-gitlab-repo` | Clonar un proyecto GitLab ya resuelto en un destino explícito. | Entrega el checkout local; no decide qué repositorio corresponde. |
-| `sky-check-npm-registry-auth` | Verificar scope y registry npm de un repositorio y aplicar solo una reparación aprobada con placeholder de ambiente. | No expone credenciales ni amplía el cambio fuera del `.npmrc` autorizado. |
+| `sky-check-npm-registry-auth` | Verificar scope y registry npm de un repositorio y aplicar una reparación local con placeholder o token disponible. | La reparación local no lleva warning ni aprobación de seguridad; push o publicación conservan su gate remoto. |
 | `sky-implement-mobile-change` | Implementar un cambio definido en un repositorio móvil Sky (React Native) respetando sus capas y convenciones verificadas en el código actual. | Entrega el diff de producción; la verificación en dispositivo pertenece a `sky-run-mobile-app` y la validación final a `sky-run-local-validation`. |
 | `sky-iterate-local-findings` | Iterar interactivamente una rama ya implementada con el desarrollador: rebase sobre la base actualizada, ejecución local verificada y corrección de hallazgos reportados. | Todo queda sin commit: el desarrollador es dueño de la historia. Las iteraciones QA formales pertenecen a `sky-fix-qa-findings`; la mecánica de release a sus capabilities. |
 | `sky-commit-changes` | Crear un commit local desde un alcance staged intencional. | No decide el contenido ni publica la rama. |
@@ -136,10 +150,10 @@ Confluence sin aprobación.
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
 | `sky-plan-tests` | Seleccionar estrategias y casos según superficie, riesgo, ambiente y efecto observable. | Es dueña del `test_plan.md` cuando se necesita artefacto; no ejecuta pruebas. |
-| `sky-run-tests` | Ejecutar los casos o suites seleccionados y conservar los estados normalizados y detallados. | Produce registros de ejecución; no evalúa suficiencia de evidencia ni publica en Jira. |
+| `sky-run-tests` | Ejecutar los casos o suites seleccionados y conservar los estados normalizados y detallados. | Produce registros de ejecución y conserva datos de prueba QA/Stage intactos; no evalúa suficiencia de evidencia ni publica en Jira. |
 | `sky-verify-deployment` | Comparar la identidad esperada con los artefactos desplegados. | Es de solo lectura; una identidad no verificada bloquea la aceptación del candidato esperado. |
-| `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario; no ejecuta el caso ni publica la evidencia. |
-| `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Solo posee la escritura aprobada y su read-back; no cambia el veredicto. |
+| `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario sin censurar datos de prueba QA/Stage; no ejecuta el caso ni publica la evidencia. |
+| `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Publica el medio QA/Stage aprobado intacto y verifica su read-back; no cambia el veredicto. |
 | `sky-create-test-pnr` | Crear una reserva sintética controlada en QA o Stage, sin pago y en un host permitido. | Requiere autorización para esa mutación no-PROD; devuelve el fixture al flujo de verificación. |
 | `sky-run-mobile-app` | Lanzar la app móvil Sky en simulador/emulador y recorrer escenarios declarados de forma autónoma vía el MCP móvil, recolectando evidencia runtime. | Produce resultados de ejecución por caso; no evalúa suficiencia de evidencia (eso es de `sky-assess-qa-evidence`) ni publica en Jira. |
 

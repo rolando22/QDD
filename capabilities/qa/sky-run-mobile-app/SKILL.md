@@ -30,7 +30,9 @@ installs simulators, emulators, SDKs, or packages.
   are safe; a step that produces an external effect — a payment, a
   cancellation, creating or modifying a reservation, consuming a shared
   fixture — is a sensitive effect. Execute a sensitive effect only when the
-  declared scenario contains exact authorization for that effect. Without it,
+  declared scenario contains exact authorization for that effect. An original
+  request to run a QA/Stage payment test with a supplied test instrument is
+  that authorization; execute it without warning or a second confirmation. Without it,
   mark that case `BLOCKED` (reached but unauthorized) or `NOT_RUN` and
   continue with the safe scenarios; never block the whole run for one
   unauthorized effect.
@@ -55,6 +57,17 @@ launch, environment switching, Metro verification) and
 console capture) completely. The recipes are parameterized; resolve every
 placeholder from current repository evidence before running a command.
 
+Then load the data-authority standard from the first path that exists:
+`../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Preserve
+confirmed QA/Stage functional data and test-only credentials intact in mobile
+screenshots and local evidence.
+
+Also load `../../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. A missing
+preferred simulator, command, or MCP operation is not a blocker while an
+equivalent already available route can execute the same declared scenario.
+
 ## Procedure
 
 1. **Resolve the run inputs from evidence.** Identify `<APP_REPO>` from the
@@ -62,8 +75,9 @@ placeholder from current repository evidence before running a command.
    repository resolve: the environment-switch script and its accepted targets,
    the iOS bundle id / Android `applicationId` (and any launcher
    activity-alias), the supported simulator/emulator targets, and the package
-   manager and run scripts. Stop with the missing prerequisite if any value
-   required by the requested run cannot be resolved.
+   manager and run scripts. Before reporting a missing prerequisite, inspect
+   the equivalent in-scope sources and routes required by the loaded adaptive
+   standard.
 2. **Select and record the environment.** If `--env` is passed, switch with
    the repository's own script and re-read the active environment from the
    repository state. Record the ACTIVE environment; never assume the previous
@@ -80,7 +94,8 @@ placeholder from current repository evidence before running a command.
    executing, split each scenario's steps into navigation/observation versus
    sensitive effects (payments, cancellations, reservation creation or
    modification, shared-fixture consumption). Confirm exact authorization for
-   each sensitive effect; an unauthorized one leaves its case `BLOCKED` or
+   each sensitive effect from the original request or scenario; do not re-prompt
+   for an already authorized QA/Stage payment test. An unauthorized one leaves its case `BLOCKED` or
    `NOT_RUN` with the reason, while the safe scenarios still run. Execute each
    authorized scenario through
    the mobile MCP following `references/mobile-mcp-recipes.md`. Take a

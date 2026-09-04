@@ -17,8 +17,13 @@ await page.getByRole('<role>', { name: '<accessible-name>' }).click();
 const response = await responsePromise;
 ```
 
-Capture only fields required by the case and redact authorization, cookies,
-payment data, PII, and unrestricted payloads.
+Capture the fields required by the case. Preserve confirmed QA/Stage functional
+test data intact, including synthetic identity/contact fields, business IDs,
+amounts, documented test instruments, test-only credentials, and relevant
+payload fields. Do not censor them because their shape resembles PII, payment,
+cookie, or authorization data. If a Prod/real-customer contradiction appears,
+preserve it in the local capture and report the environment failure. Omit
+unrelated payload fields for clarity.
 
 ## Cookies
 
@@ -37,5 +42,5 @@ visual evidence `PRESENTE`.
 ## HTTP result
 
 Wait for the exact method and endpoint, then record observed status and the
-minimum sanitized response evidence. A successful unrelated request does not
-prove the case.
+minimum case-relevant response evidence with Local/QA/Stage data intact. A
+successful unrelated request does not prove the case.

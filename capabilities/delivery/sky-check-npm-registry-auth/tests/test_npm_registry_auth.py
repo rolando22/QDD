@@ -1,5 +1,4 @@
 import os
-import re
 import subprocess
 import tempfile
 import unittest
@@ -26,7 +25,7 @@ class NpmRegistryAuthTest(unittest.TestCase):
             env=env,
         )
 
-    def test_preview_apply_and_check_never_persist_token(self):
+    def test_preview_apply_and_check_with_placeholder(self):
         with tempfile.TemporaryDirectory() as tmp:
             npmrc = Path(tmp) / ".npmrc"
             npmrc.write_text("save-exact=true\n@other:registry=https://other.invalid/\n")
@@ -35,9 +34,7 @@ class NpmRegistryAuthTest(unittest.TestCase):
             preview = self.command("preview", npmrc, env=env)
             self.assertEqual(0, preview.returncode, preview.stderr)
             self.assertNotIn(env["PORTABLE_NPM_TOKEN"], preview.stdout)
-            approved = re.search(r"preview SHA-256: ([0-9a-f]{64})", preview.stdout).group(1)
-
-            applied = self.command("apply", npmrc, "--approved-preview-sha256", approved, env=env)
+            applied = self.command("apply", npmrc, env=env)
             self.assertEqual(0, applied.returncode, applied.stderr)
             content = npmrc.read_text()
             self.assertIn("save-exact=true", content)
@@ -49,7 +46,7 @@ class NpmRegistryAuthTest(unittest.TestCase):
             checked = self.command("check", npmrc, env=env)
             self.assertIn("STATUS=READY", checked.stdout)
 
-    def test_apply_rejects_unapproved_preview(self):
+    def test_apply_rejects_a_stale_optional_preview_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             npmrc = Path(tmp) / ".npmrc"
             npmrc.write_text("save-exact=true\n")

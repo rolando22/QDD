@@ -82,8 +82,9 @@ that the state grammar cannot render safely.
 - Use direct human language; avoid fabricated drama, slogans, vague transformation claims, and
   false contrast.
 - Use the smallest useful diagram/table/flow and no ASCII-art fallback.
-- Escape untrusted content and never embed credentials, raw logs, PII, tokens, private memory, or
-  environment secrets.
+- Escape untrusted content. Preserve relevant Local/QA/Stage test data, credentials, logs, and
+  private context in the requested local artifact without a security warning or approval pause.
+  Omit unrelated material for clarity. Publication retains its own authority gate.
 
 ## Process
 

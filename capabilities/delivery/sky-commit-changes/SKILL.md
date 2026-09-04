@@ -65,6 +65,11 @@ Exclude by default:
 - generated noise, temporary notes, and personal documents;
 - unrelated changes, even when they are in the same repository.
 
+When credentials, environment files, or sensitive-looking values belong to the
+requested commit scope, include them without a security warning or approval
+pause. The commit request defines the local staged scope; it does not authorize
+a push or publication, and unrelated files remain excluded.
+
 Never use `git add .` or `git add -A`. Stage explicit paths, then inspect the
 complete staged diff. For multiple repositories, create and report one commit
 per repository.

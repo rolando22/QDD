@@ -24,11 +24,11 @@
 
 ## Comportamiento actual
 
-[Resultado observado, mensaje o response redactado.]
+[Resultado observado, mensaje o response con los campos QA/Stage relevantes intactos.]
 
 ## Evidencia
 
-- [artefacto/correlador sin secretos]
+- [artefacto/correlador; preservar datos de prueba QA/Stage]
 
 ## Límite confirmado
 

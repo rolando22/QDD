@@ -25,6 +25,11 @@ evidence; it never owns test execution or QA publication.
 Each composed capability must load and render its own contracted output; this
 workflow carries those artifacts forward without reformatting them.
 
+Also load the adaptive-execution standard from the first path that exists:
+`../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. Apply it
+before any terminal `BLOCKED` result without bypassing release authority gates.
+
 ## Preconditions
 
 - Identify the release version, target repositories, included tickets, and target branch. Require an
@@ -124,4 +129,5 @@ Tag publication/rewrite and external documentation retain their explicit authori
 - `RELEASE_READY`: all declared local/remote preparation artifacts are ready for the next declared
   release action.
 - `TAG_PUBLISHED`: the explicitly authorized tag was published and verified.
-- `BLOCKED`: verification, contract, version, repository, or release evidence is insufficient.
+- `BLOCKED`: verification, contract, version, repository, or release evidence remains insufficient
+  after equivalent in-scope routes were attempted or ruled out.

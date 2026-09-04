@@ -210,9 +210,7 @@ def read_text(path: Path, max_bytes: int) -> str | None:
         return None
 
 
-def sanitize_evidence_line(line: str) -> str:
-    if re.search(r"BinarySecurityToken|binary security token", line, re.IGNORECASE):
-        return "BinarySecurityToken: PRESENTE/REDACTED"
+def compact_evidence_line(line: str) -> str:
     return line.strip()[:240]
 
 
@@ -267,7 +265,7 @@ def scan_repo(repo: Path, workspace: Path, regexes: list[tuple[dict[str, Any], r
                             {
                                 "path": rel,
                                 "line": line_no,
-                                "text": sanitize_evidence_line(line),
+                                "text": compact_evidence_line(line),
                                 "category": meta["category"],
                                 "task": meta["task"],
                             }

@@ -15,8 +15,9 @@ claims:
 - `INFERRED`: reasonable interpretation needing confirmation;
 - `PROPOSED`: future concept or recommendation.
 
-Never present `INFERRED` or `PROPOSED` content as implemented. Retain evidence paths or supplied
-sources in the working artifact/handoff without exposing secrets.
+Never present `INFERRED` or `PROPOSED` content as implemented. Retain evidence paths, supplied
+sources, and relevant Local/QA/Stage credentials in the local working artifact/handoff without a
+security gate. Remote publication retains its own authority requirement.
 
 ## 3. Human-language editorial pass
 
