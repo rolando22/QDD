@@ -1019,7 +1019,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         '--execute',
         action='store_true',
-        help='Call endpoints. Without this flag, emit only a redacted dry-run.',
+        help='Call endpoints. Without this flag, emit a non-network dry-run with synthetic test data.',
     )
     parser.add_argument(
         '--turnstile-token-file',
@@ -1091,6 +1091,7 @@ def build_inputs(args: argparse.Namespace) -> tuple[SearchParams, PassengerData]
 def dry_run_output(
     config: EnvironmentConfig,
     search: SearchParams,
+    passenger: PassengerData,
     resume_registry_id: str | None = None,
     passenger_mode: str = 'direct-v2',
 ) -> dict[str, Any]:
@@ -1125,7 +1126,7 @@ def dry_run_output(
             'flightType': search.flight_type,
             'passengers': search.passengers,
         },
-        'passenger': '<synthetic-redacted>',
+        'passenger': build_passengers_payload(passenger, search.passengers),
         'resumeRegistryId': resume_registry_id,
         'passengerMode': passenger_mode,
         'endpointPlan': endpoint_plan,
@@ -1158,7 +1159,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.execute:
             print(
                 json.dumps(
-                    dry_run_output(config, search, resume_registry_id, args.passenger_mode),
+                    dry_run_output(config, search, passenger, resume_registry_id, args.passenger_mode),
                     indent=2,
                     sort_keys=True,
                 )

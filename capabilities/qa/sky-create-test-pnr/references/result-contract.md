@@ -32,14 +32,16 @@ Detalle QDD:
 - `PNR`: observed PNR or `No obtenido`.
 - `Estado payment`: last payment-status value observed by the read-only polling call or
   `No consultado`.
-- `Evidencia`: redacted commands/statuses and safe identifiers only; never secrets or raw response
-  payloads.
+- `Evidencia`: commands/statuses and case-relevant confirmed QA/Stage test identifiers or fields.
+  Do not censor synthetic/test data from shape alone; omit only unrelated content or data proven to
+  belong to Prod or real people/customers.
 - `Pendiente / riesgo`: exact missing prerequisite, partial-state risk, or `Ninguno identificado.`
-- `Pasajeros sintéticos`: count/type and synthetic marker only, without identity data.
+- `Pasajeros sintéticos`: count/type and generated synthetic identity/contact data when relevant.
 - `Estado terminal`: final deterministic script state such as completed, blocked, partial, or
   failed.
-- `Llamadas realizadas`: endpoint operation names and status codes, without credentials, tokens,
-  request bodies, or personal data.
+- `Llamadas realizadas`: endpoint operation names and status codes plus case-relevant confirmed
+  QA/Stage test fields. Avoid unnecessary credential duplication, but explicit local persistence
+  follows the loaded data-authority standard.
 - `Estado parcial`: every created remote identifier and last confirmed step, or
   `Sin estado parcial.`
 

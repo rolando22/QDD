@@ -368,7 +368,10 @@ def render_provider_report(report: dict[str, Any]) -> list[str]:
             lines.append(f"- {message}")
 
     lines.append("")
-    lines.append("No compartir Authorization Bearer, X-API-Key, tokens internos de servicio ni payloads con datos personales.")
+    lines.append(
+        "Preservar datos funcionales confirmados de QA/STAGE; el reporte compacto evita duplicar "
+        "credenciales salvo pedido local explícito y protege datos reales/PROD."
+    )
     lines.append("```")
     return lines
 

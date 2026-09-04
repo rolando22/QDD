@@ -15,7 +15,7 @@ Use this exact structure:
 - Frequency: N times  |  First: HH:MM  |  Last: HH:MM
 - Representative line:
   ```
-  <redacted log line>
+  <case-relevant QA/Stage log line>
   ```
 
 ### Probable cause
@@ -27,5 +27,8 @@ Use this exact structure:
 
 For a valid empty result, write `No matching entries in the declared window`
 under `Errors found`. For tool/access failure, state `NOT_EXECUTED` in the
-status and name only the redacted failure class. Never present a command draft
-as executed evidence.
+status and name the failure class. Preserve confirmed QA/Stage functional test
+data intact in the representative line; do not censor it because its shape
+resembles personal, payment, or secret data. Protect data proven to belong to
+Prod or real people/customers and omit unrelated records. Never present a
+command draft as executed evidence.

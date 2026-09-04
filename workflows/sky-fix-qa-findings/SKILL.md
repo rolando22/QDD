@@ -18,6 +18,11 @@ completely at workflow entry. Preserve the handoff's
 section order, defect states, source-case links, per-repository identity, and
 re-test instructions.
 
+Also load the adaptive-execution standard from the first path that exists:
+`../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. Apply it
+before returning a finding or workflow state as `BLOCKED`.
+
 ## Invocation
 
 - Argument hint: `<summary-or-iteration> [--iteracion N] [--solo ID,...] [--dry-run] [--resume] [--close]`
@@ -105,7 +110,7 @@ of current Git, MR, deployment, or QA truth.
 - `PARTIAL`: some supported fixes are complete but at least one separately
   identified finding remains pending without invalidating completed work.
 - `BLOCKED`: indispensable identity, branch, contract, access, or validation is
-  missing.
+  still missing after equivalent in-scope routes were attempted or ruled out.
 - `FAILED`: a demonstrated implementation or validation contradiction remains.
 
 This workflow does not publish Jira evidence, transition issues, merge, deploy,

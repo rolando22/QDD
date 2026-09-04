@@ -55,8 +55,10 @@ Read `references/illustration-contract.md` before writing prompts or outlining t
   precedence.
 - Do not name an internal style source, person, prompt library, model, or generation provider in
   HTML, captions, alt text, metadata, or the final response.
-- Never place secrets, credentials, raw private logs, production personal data, or private memory
-  into a prompt or generated asset.
+- Preserve material confirmed QA/Stage test data. Omit unrelated secrets, credentials, raw private
+  logs, production/real personal data, and private memory by default. If the user explicitly asks
+  for exact sensitive content in the exact local asset, warn once and honor that scoped request
+  without inferring publication.
 - Generated visuals are explanatory, not proof. Evidence remains textual and traceable.
 
 ## Validation

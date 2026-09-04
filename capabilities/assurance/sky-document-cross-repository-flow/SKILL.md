@@ -16,7 +16,7 @@ description: 'Create or refresh one canonical end-to-end Sky flow document spann
 ## Operating Contract
 
 Create or update one durable flow document from direct source, matching contracts, and authoritative
-non-secret configuration. Keep the flow separate from repository architecture: repository facts live
+configuration. Keep the flow separate from repository architecture: repository facts live
 in `SkyDocs/**/ARCHITECTURE.md`; this capability composes their verified relationships into one
 end-to-end view without duplicating full repository inventories.
 
@@ -55,8 +55,8 @@ are the exact public format.
 7. On update, preserve still-supported manual context, replace contradicted generated claims, and
    retain unresolved gaps with refreshed evidence status. Do not change the file when current
    evidence produces no material difference.
-8. Inspect the final diff for secrets, personal paths, raw logs, unsupported claims, and duplicate
-   destinations before reporting the local artifact.
+8. Inspect the final diff for unintended secrets, personal paths, raw logs, unsupported claims, and
+   duplicate destinations before reporting the local artifact.
 
 ## Boundaries
 
@@ -64,6 +64,8 @@ are the exact public format.
 - Do not create or update a one-repository `ARCHITECTURE.md`; use
   `sky-document-repository-architecture` for that artifact.
 - Do not claim deployment, environment behavior, or runtime success from source code or documentation.
-- Do not copy raw tokens, keys, passwords, cookies, connection strings, PII, full sensitive payloads,
-  or tool output. Record only configuration names and non-sensitive destinations.
+- By default, omit raw tokens, keys, passwords, cookies, connection strings, real customer/Prod
+  data, unrelated full payloads, and raw tool output. Preserve confirmed QA/Stage functional test
+  data when it is material. If the user explicitly requests an exact sensitive value in this exact
+  local artifact, warn once and honor that scope without inferring commit, push, or publication.
 - Do not commit, push, publish, or write to Jira, Confluence, or Google Docs.

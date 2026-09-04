@@ -18,8 +18,10 @@ change lockfiles, publish a report, or create tickets.
 
 ### Critical: Hardcoded Infrastructure
 
-- hostnames, cluster/namespace names, URLs, credentials, tokens, or environment-specific values in
-  application code;
+- unintended hostnames, cluster/namespace names, URLs, credentials, tokens, or environment-specific
+  values in application code. Confirmed QA/Stage test-only values and exact local persistence
+  explicitly requested by the user are not blockers solely because they resemble production
+  secrets; assess their environment binding and scope;
 - production fallbacks that silently activate when config is absent;
 - RabbitMQ topology hidden in application logic instead of explicit owned configuration.
 

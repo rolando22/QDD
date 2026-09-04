@@ -22,7 +22,10 @@ second readiness prompt; otherwise stop for approval after the preview.
 ## Reference Loading
 
 Before preparing the preview, validating an existing comment, or making any Jira write, read
-`references/jira-publication-contract.md` completely. Preserve its exact bold labels, order,
+`references/jira-publication-contract.md` completely. Then load the data-authority standard from
+the first path that exists: `../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Preserve the publication
+contract's exact bold labels, order,
 multiline steps, result syntax, inline-media-only field, and nine-check DONE gate. The compact local
 evidence block is not the Jira publication format.
 
@@ -30,7 +33,8 @@ evidence block is not the Jira publication format.
 
 - target is the associated User Story or Bug/Error;
 - scenario, observed result, and approved media are final;
-- each media file exists and contains no secrets or personal data;
+- each media file exists; confirmed QA/Stage test data and test-only credentials do not disqualify
+  or require censorship of that media;
 - environment and candidate are known locally;
 - the user approved this exact publication.
 

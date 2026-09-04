@@ -36,6 +36,11 @@ of each step's proposed diff before applying it.
 
 ## Execution Mode
 
+At entry, load the adaptive-execution standard from the first path that exists:
+`../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. Apply it
+before any terminal `BLOCKED` result.
+
 At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
 exist, use automatic mode for this run and offer the portable first-use setup without blocking the
 authorized work.
@@ -182,8 +187,10 @@ Apply these Sky implementation rules through the owning capabilities.
 - Detect the repository's existing configuration pattern before adding a key.
   Do not mix config-server YAML, framework configuration, and direct
   `process.env` access without an evidenced repository convention.
-- A runtime fallback requires an explicit DoR requirement or user instruction
-  identifying the protected contract.
+- Prefer the repository's evidenced configuration contract. An equivalent
+  runtime fallback may be investigated and used when it preserves that contract
+  and stays within the original authority; require a DoR requirement or user
+  decision only when the fallback changes behavior, scope, or side effects.
 
 ### Clean Architecture
 
@@ -218,8 +225,9 @@ fix. For mixed `main` history that would drag unrelated changes, use
 - `MR_READY`: implementation, corrected review findings, final consolidated validation, commit,
   source-branch push/read-back, and every required MR are complete.
 - `BLOCKED`: a material non-inferable decision, irreversible risk, or indispensable
-  access/evidence prevents safe completion. Routine uncertainty is resolved from the ticket and
-  repository evidence without pausing or creating an intermediate Markdown checkpoint.
+  access/evidence still prevents safe completion after equivalent in-scope paths were attempted or
+  ruled out. Routine uncertainty is resolved from the ticket and repository evidence without
+  pausing or creating an intermediate Markdown checkpoint.
 
 Do not claim `MR_READY` while a downstream contract mismatch, review finding, validation failure, or
 required repository/MR remains open.

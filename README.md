@@ -16,6 +16,10 @@ one bounded operation.
 - Each integration uses its available MCP or native connector first. CLI/API
   covers missing deterministic operations. A browser is used only when the
   primary integration cannot produce required visual evidence.
+- When a user-provided alternative exposes a reusable QDD gap, complete the
+  task and proactively recommend the owning workflow, capability, agent
+  contract, or shared rule to update. Applying that maintenance remains an
+  explicit user decision.
 - Jira, Confluence, and Google Docs writes require explicit approval.
 - No personal path, credential, checkout, or tool is part of the contract.
 
@@ -168,7 +172,7 @@ sessions come from the runtime. See
 | `sky-verify-deployment`, `sky-inspect-k8s-workload` | Kubernetes MCP or `kubectl`, non-Prod context, and read-only access; Dynatrace only with explicit immutable identity |
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
-| `sky-triage-sabre` | Available SWS/SABRE evidence; never expose credentials |
+| `sky-triage-sabre` | Available SWS/SABRE evidence; compact reports avoid unnecessary credential duplication while preserving QA/Stage source evidence and explicit local user authority |
 | `sky-create-test-pnr` | Python 3, allowlisted QA/Stage API and direct-registry hosts, exact authorization, and either a private populated `.sky-ai/qdd.env` or authenticated `glab`; direct v2 is automatic, while browser/Turnstile is a conditional v1 fallback |
 | `sky-audit-gitlab-vulnerabilities` | GitLab MCP or authenticated `glab` with vulnerability read access |
 
@@ -186,7 +190,11 @@ sessions come from the runtime. See
 - Each skill must exist directly at `<runtime>/<skill-name>/`.
 - For drift, show the affected package diff and reinstall only that destination.
 - QA `BLOCKED` is not a bug. Check deployment, access, environment, and fixtures first.
-- If configuration is missing, compare `.env.defaults` with `.sky-ai/qdd.env`. Supply secrets through the runtime.
+- If configuration is missing, compare `.env.defaults` with `.sky-ai/qdd.env`, then inspect other
+  available authorized sources before declaring a blocker. Runtime injection is the default for
+  secrets; an explicit request may persist an exact value in an exact local target after one warning.
+- Confirmed QA/Stage functional data and test-only credentials are non-production test data. QDD
+  preserves them intact in screenshots, logs, local reports, and exactly approved internal evidence.
 - When an MCP lacks a required operation, record the missing capability before using the declared fallback.
 
 ## Agents

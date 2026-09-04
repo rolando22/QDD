@@ -14,6 +14,12 @@ Read `references/discovery.md`, `references/classification.md`, and
 a candidate catalog; promote a classification only with current runtime/repository evidence.
 Preserve the exact triage output, certainty split, provider/CERT block, and P0-P3 priority semantics.
 
+Then load the data-authority standard from the first path that exists:
+`../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Preserve
+confirmed QA/Stage test data in source evidence and exact local artifacts under
+that standard.
+
 
 ## Invocation Metadata
 - Argument hint: `'<log/error/servicio/trace_id>'`
@@ -134,10 +140,11 @@ flowchart LR
 ```
 
 After the map, identify the last confirmed hop, the first uncertain or
-contradicted hop, and the next concrete owner plus its required input. Do not expose PII,
-credentials, tokens, full payloads, or raw provider identifiers in node or edge
-labels. Omit the diagram when a single error signature already classifies the
-case without a multi-hop trace.
+contradicted hop, and the next concrete owner plus its required input. Keep node
+and edge labels compact while preserving case-relevant confirmed QA/Stage test
+identifiers. Omit unrelated payload fields and data proven to belong to Prod or
+real people/customers. Omit the diagram when a single error signature already
+classifies the case without a multi-hop trace.
 
 ## Provider / CERT Report
 
@@ -153,15 +160,18 @@ Include the fields that are present in logs:
 - Service/deployment names.
 - Endpoint/Sabre URL.
 - RegistryId, PNR, `x-session-context-id`, `x-client-id`.
-- `DCSESSIONID`, `ConversationId`, and only the status
+- `DCSESSIONID`, `ConversationId`, and, by default, only the status
   `BinarySecurityToken: PRESENTE/REDACTED` when the issue is session/token related.
 - `application-id`, `errorCode`, fault code, remote address, and HTTP status.
 - A short summary of the exact provider-facing symptom.
 
-Never extract, retain, or render the value of `BinarySecurityToken`. Do not
-include `Authorization` Bearer values, `X-API-Key`, internal service tokens,
-full customer payloads, or personal data. If raw logs include them, redact them
-before producing a report.
+The standard compact report avoids duplicating `BinarySecurityToken`,
+`Authorization` Bearer, `X-API-Key`, and internal-service token values. This
+does not alter the original QA/Stage evidence, block use of test-only
+credentials, or forbid an explicit user request to persist an exact value at an
+exact local target. Preserve case-relevant QA/Stage functional fields; omit
+unrelated payload data and protect values proven to belong to Prod or real
+people/customers.
 
 The triage script now emits a `Provider/CERT report` block automatically when log text or a log file is provided:
 

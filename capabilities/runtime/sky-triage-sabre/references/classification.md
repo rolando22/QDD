@@ -13,7 +13,9 @@
 Never classify from signature alone when the request, response, or business effect contradicts it.
 
 The literal `BinarySecurityToken` signal may support the session/token bucket,
-but its value is never evidence. Record only `PRESENTE/REDACTED`.
+but its value is not needed for the standard classification. Record
+`PRESENTE/REDACTED` by default without altering the original QA/Stage evidence
+or overriding an explicit user request for exact local persistence.
 
 This capability classifies the supplied evidence read-only and terminates with
 the confirmed signals, candidate classification, missing evidence, and next

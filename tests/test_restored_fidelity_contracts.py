@@ -116,7 +116,7 @@ class InstallationIntegrationContractTests(unittest.TestCase):
             "`read_api`",
             "`read_repository`",
             "`write_repository`",
-            "never paste them into the installation prompt",
+            "do not paste them into the installation prompt",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, integrations)
@@ -129,8 +129,9 @@ class SharedRulesContractTests(unittest.TestCase):
             "in any file, is pre-existing",
             "do not remove, rewrite, or block it",
             "newly introduced or",
-            "user explicitly requests the exact addition or change",
-            "honor that scoped",
+            "explicit request to persist an exact value",
+            "honor the scoped request",
+            "confirmed QA/Stage test-data boundary",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, rules)
@@ -792,7 +793,8 @@ class DiagnosticAndExecutionRecipeTests(unittest.TestCase):
         mongo = recipes["references/mongodb-recipes.md"]
         self.assertIn("Use exactly one credential source", mongo)
         self.assertIn("`MONGO_QA_URI` or `MONGO_STAGE_URI`", mongo)
-        self.assertIn("Do not fall back", mongo)
+        self.assertIn("inspect equivalent authorized local/runtime sources", mongo)
+        self.assertIn("explicit user request", mongo)
         self.assertNotRegex(mongo, r"mongodb(?:\+srv)?://")
 
 

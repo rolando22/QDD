@@ -18,6 +18,17 @@ handoff contract. Preserve its section order, labels, per-case table, state voca
 aggregation rules. Carry each capability's contracted output forward without renaming fields or
 collapsing independent states.
 
+Also load the adaptive-execution standard from the first path that exists:
+`../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. A failed
+preferred tool or surface does not make the case `BLOCKED` while an equivalent
+in-scope route can produce the required observation.
+
+For QA/Stage, also load `../../docs/standards/data-authority.md` in the source
+tree or `../_qdd-docs/standards/data-authority.md` in a flat installation.
+Carry captured test data and media forward intact; do not create a censored
+parallel artifact between execution, assessment, and approved publication.
+
 ## Gate 0 — Candidate Identity
 
 Record the ticket/change, repositories, expected SHA/tag/image, target environment, acceptance
@@ -120,7 +131,8 @@ remain independent dimensions.
   failed cases plus targeted regression. Overall QA `PASS` remains owned here.
 - `FAIL` whose cause or failed boundary is still unknown →
   `sky-investigate-issue`; diagnosis must not be mislabeled as a code fix.
-- `BLOCKED` → deployment, access, fixture, or environment prerequisite; do not diagnose code yet.
+- `BLOCKED` → deployment, access, fixture, or environment prerequisite still missing after
+  equivalent in-scope routes were attempted or ruled out; do not diagnose code yet.
 - `PASS` with no blocking contract risk may suggest `sky-prepare-release`; never execute that
   workflow unless the user explicitly requested release preparation.
 - After a fix, rerun the failed scenario plus targeted regression rather than the entire plan by

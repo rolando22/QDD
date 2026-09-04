@@ -65,6 +65,11 @@ Exclude by default:
 - generated noise, temporary notes, and personal documents;
 - unrelated changes, even when they are in the same repository.
 
+If the user explicitly requests that an exact sensitive-looking local file or
+value be included in the local commit, warn once and honor that exact staged
+scope. Do not infer authority to push or publish the commit, and do not include
+any other credential, environment file, or unrelated value.
+
 Never use `git add .` or `git add -A`. Stage explicit paths, then inspect the
 complete staged diff. For multiple repositories, create and report one commit
 per repository.

@@ -40,8 +40,11 @@ Required top-level fields:
 Each finding records stable ID, source cases, classification, repository
 identity, branch, status, supporting evidence, validations, and re-test state.
 Repository state records repository identity, branch, observed HEAD, dirty-state
-decision, and latest validation result. Never store credentials, tokens, raw
-environment dumps, or machine-specific paths.
+decision, and latest validation result. The standard resumability state omits
+credentials, tokens, raw environment dumps, and machine-specific paths. If the
+user explicitly requests an exact sensitive value in an exact local target,
+warn once and honor that scoped persistence outside the standard state schema;
+do not infer commit, push, or publication authority.
 
 ## Flag behavior
 

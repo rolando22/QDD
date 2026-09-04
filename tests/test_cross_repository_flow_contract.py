@@ -52,13 +52,20 @@ class CrossRepositoryFlowContractTests(unittest.TestCase):
         positions = [contract.index(heading) for heading in headings]
         self.assertEqual(positions, sorted(positions))
 
-    def test_contract_requires_evidence_status_and_secret_redaction(self) -> None:
+    def test_contract_requires_evidence_status_and_scoped_data_handling(self) -> None:
         contract = (PACKAGE / "references/flow-document-contract.md").read_text(
             encoding="utf-8"
         )
         for marker in ("Confirmado", "Inferencia", "Faltante", "Contradicho"):
             self.assertIn(marker, contract)
-        for marker in ("API keys", "authorization headers", "connection strings", "PII"):
+        for marker in (
+            "API keys",
+            "authorization headers",
+            "connection strings",
+            "confirmed QA/Stage test data",
+            "real customer/Prod data",
+            "explicit user request",
+        ):
             self.assertIn(marker, contract)
         self.assertIn("leave the file byte-for-byte", contract)
         self.assertIn("unchanged and report `no-op`", contract)

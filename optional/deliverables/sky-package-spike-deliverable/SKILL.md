@@ -70,5 +70,7 @@ personal home, owner, repository, or remote destination.
 - Distinguish certainty states visually and textually.
 - Avoid overlapping routes and unreadable connection diagrams; a clear ordered step list is valid
   when topology would be ambiguous.
-- Keep HTML offline and self-contained. Never embed credentials, PII, private memory, raw private
-  logs, temporary provider URLs, or remote dependencies.
+- Keep HTML offline and self-contained. Preserve confirmed QA/Stage test data when it is material to
+  the requested local deliverable. Omit unrelated credentials, private memory, raw private logs,
+  temporary provider URLs, real customer/Prod data, and remote dependencies unless the user
+  explicitly requests that exact local content after one warning.

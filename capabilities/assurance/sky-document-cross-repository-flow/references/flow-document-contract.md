@@ -180,9 +180,13 @@ flowchart TD
 ## Security and evidence rules
 
 - Use repository-relative paths. Never persist personal absolute paths.
-- Never include raw tokens, API keys, passwords, cookies, authorization headers, private keys,
-  connection strings, PII, full sensitive payloads, or raw tool/log output.
-- Record configuration variable names and non-sensitive destinations only.
+- Preserve case-relevant confirmed QA/Stage test data when material to the documented flow; do not
+  classify or censor it from field shape alone.
+- By default, omit unrelated raw tokens, API keys, passwords, cookies, authorization headers,
+  private keys, connection strings, real customer/Prod data, full unrelated payloads, and raw tool
+  output. An explicit user request may include an exact value in this exact local artifact after one
+  warning; it does not authorize commit, push, or publication.
+- Record configuration variable names and destinations by default.
 - Verify every material HTTP, messaging, persistence, or frontend edge from both sides when both
   sides exist. A document, URL, dependency, repository name, or one-sided configuration hit is a
   discovery lead, not proof.

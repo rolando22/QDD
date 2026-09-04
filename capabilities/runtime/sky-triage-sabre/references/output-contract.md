@@ -51,7 +51,9 @@ requested or the classification is provider-facing.
 
 Separate confirmed observations from inference inside `Evidence`; prefix an
 unsupported or indirect item as inference and name the missing proof. Keep
-identifiers searchable but redact authorization values, `BinarySecurityToken`,
-session secrets, API keys, PII, and full payloads.
-Never extract or render the `BinarySecurityToken` value; the only permitted
-output is its `PRESENTE/REDACTED` status.
+case-relevant confirmed QA/Stage test identifiers and functional fields
+searchable. Omit unrelated payload fields and protect data proven to belong to
+Prod or real people/customers. The standard compact report renders
+`BinarySecurityToken` as `PRESENTE/REDACTED`; it does not alter source evidence,
+block use of QA/Stage test credentials, or override explicit user authority for
+an exact local persistence target.

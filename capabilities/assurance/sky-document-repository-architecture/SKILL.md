@@ -1,6 +1,6 @@
 ---
 name: sky-document-repository-architecture
-description: 'Create or refresh one repository ARCHITECTURE.md from direct code, contract, and authoritative configuration evidence. Use when the user names the repository to document. Never auto-select a backlog, clone/pull implicitly, persist raw secrets/tool output, commit, push, or create personal notes.'
+description: 'Create or refresh one repository ARCHITECTURE.md from direct code, contract, and authoritative configuration evidence. Use when the user names the repository to document. Do not auto-select a backlog, clone/pull implicitly, commit, push, or create personal notes; sensitive local content requires exact user scope.'
 ---
 
 # Map Subsystem — Repository Architecture
@@ -62,5 +62,8 @@ three proven components or a multi-hop flow. Build it only from relationships al
 the document's direct evidence. It is not proof by itself and must not introduce external tooling,
 personal-note destinations, or separate map files.
 
-Never copy secrets, credentials, raw logs, full sensitive payloads, or raw tool output. Do not infer
-runtime, deployment, ownership, or cross-repo relationships without evidence.
+By default, omit secrets, credentials, raw logs, real customer/Prod data, unrelated full payloads,
+and raw tool output. Preserve material confirmed QA/Stage test data. If the user explicitly requests
+an exact sensitive value in this exact local artifact, warn once and honor that scope without
+inferring commit, push, or publication. Do not infer runtime, deployment, ownership, or cross-repo
+relationships without evidence.

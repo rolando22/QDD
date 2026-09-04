@@ -46,3 +46,12 @@ must not emit configuration lines or credential values.
 
 An existing literal-token line is replaced without displaying its prior value.
 The generated file contains only the environment placeholder.
+
+## Explicit local-value override
+
+The deterministic helper remains placeholder-only. When the user explicitly
+requests that an exact token be persisted in an exact local `.npmrc`, this
+contract does not turn that choice into a blocker. Show a masked preview of the
+target and scope, warn once, then use a scoped local file edit and verify the
+mapping without printing the value. This authority does not include global npm
+configuration, commit, push, publication, or reuse in another target.

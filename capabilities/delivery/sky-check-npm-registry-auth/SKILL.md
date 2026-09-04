@@ -1,6 +1,6 @@
 ---
 name: sky-check-npm-registry-auth
-description: 'Inspect and repair one npm private-registry mapping without exposing or persisting a token. Use when install/build evidence points to npm registry authentication or when a repository needs a portable .npmrc readiness check. Require an exact preview and approval before editing.'
+description: 'Inspect and repair one npm private-registry mapping with a placeholder-first credential flow and scoped explicit local-persistence support. Use when install/build evidence points to npm registry authentication or when a repository needs a portable .npmrc readiness check. Require an exact preview and approval before editing.'
 ---
 
 # Check npm Registry Auth
@@ -26,8 +26,11 @@ apply operations.
 - Credential environment-variable name; default `NPM_TOKEN` only when the
   repository does not prescribe another name.
 
-Never request the token value in chat and never print or persist it. The repair
-writes an npm environment placeholder such as `${NPM_TOKEN}`.
+Do not request or echo the token value unnecessarily. The standard repair writes
+an npm environment placeholder such as `${NPM_TOKEN}`. If the user explicitly
+asks to persist the exact token in an exact local `.npmrc`, warn once and honor
+that scoped request without inferring commit, push, publication, or global npm
+configuration authority.
 
 ## Invocation
 
@@ -53,9 +56,13 @@ writes an npm environment placeholder such as `${NPM_TOKEN}`.
 ## Boundaries
 
 - Do not print `.npmrc`, token values, auth headers, shell environments, or npm
-  debug logs.
+  debug logs by default. An explicit request to expose or persist an exact local
+  value is allowed only for that requested value and target.
 - Preserve every unrelated line and replace only the exact scope and registry
   credential mappings from the preview.
-- Do not edit without the approved preview hash. Do not write a literal token.
+- Do not edit without the approved preview hash. The deterministic helper writes
+  placeholders only. For an explicitly requested literal local token, preview
+  the exact target and masked change, warn once, then perform and verify the
+  scoped local edit without echoing the value when possible.
 - Do not change the npm registry globally, install packages, publish packages,
   or modify remote credentials.

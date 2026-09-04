@@ -849,7 +849,7 @@ class DeterministicFlowTests(unittest.TestCase):
         self.assertFalse(partial['paymentPerformed'])
         self.assertNotIn('secret', json.dumps(partial))
 
-    def test_dry_run_is_redacted_and_does_not_open_network(self):
+    def test_dry_run_preserves_synthetic_passenger_and_does_not_open_network(self):
         future = (date.today() + timedelta(days=30)).isoformat()
         env = {
             'SKY_TEST_PNR_QA_BASE_URL': 'https://qa-api.example.test',
@@ -882,7 +882,11 @@ class DeterministicFlowTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertEqual(status, 0)
         self.assertNotIn('fare-secret', output)
-        self.assertEqual(json.loads(output)['passenger'], '<synthetic-redacted>')
+        passenger = json.loads(output)['passenger']
+        self.assertEqual(passenger['passengers'][0]['passengerDetails']['firstName'], 'QATEST')
+        self.assertEqual(passenger['passengers'][0]['passengerDetails']['lastName'], 'SYNTHETIC')
+        self.assertEqual(passenger['passengers'][0]['passengerInfo']['emails'], ['qa.pnr@example.com'])
+        self.assertEqual(passenger['passengers'][0]['passengerInfo']['phones'][0]['number'], '900000000')
 
     def test_http_error_never_includes_response_body(self):
         leaked = b'customer@example.com token=' + b'example-sensitive-value'

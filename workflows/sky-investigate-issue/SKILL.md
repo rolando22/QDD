@@ -29,6 +29,11 @@ request requires a durable artifact.
 
 ## Execution Mode
 
+At entry, load the adaptive-execution standard from the first path that exists:
+`../../docs/standards/adaptive-execution.md` in the source tree or
+`../_qdd-docs/standards/adaptive-execution.md` in a flat installation. Apply it
+before any terminal `BLOCKED` result.
+
 At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
 exist, use automatic mode for this run and offer the portable first-use setup without blocking the
 investigation. Because this workflow is read-only, both automatic and manual modes continue through
@@ -64,7 +69,8 @@ rollback, deploy, or publish externally. A proposed operational command is not a
 
 - `INVESTIGATED`: return classification `ROOT_CAUSE_CONFIRMED`, `CAUSE_LIKELY`, or
   `NOT_REPRODUCED` with its evidence.
-- `BLOCKED`: access, correlation, or artifact identity prevents a defensible conclusion.
+- `BLOCKED`: access, correlation, or artifact identity still prevents a defensible conclusion
+  after equivalent in-scope evidence routes were attempted or ruled out.
 
 ## Handoff
 

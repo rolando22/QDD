@@ -316,7 +316,8 @@ class SabreTriageTest(unittest.TestCase):
         positions = [contract.index(marker) for marker in markers]
 
         self.assertEqual(positions, sorted(positions))
-        self.assertIn('Never extract or render the `BinarySecurityToken` value', contract)
+        self.assertIn('does not alter source evidence', contract)
+        self.assertIn('explicit user authority', contract)
 
 
 if __name__ == '__main__':

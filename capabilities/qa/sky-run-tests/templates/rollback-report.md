@@ -20,9 +20,10 @@
 | --- | --- | --- | --- |
 | [recurso] | [delete/restore/stop rule] | [autorización] | [resultado]
 
-Do not include credentials, connection strings, tokens, personal data, or
-copy-paste commands containing secrets. Refer to runtime-provided variables by
-name only.
+Preserve case-relevant confirmed QA/Stage test data. Avoid unrelated
+credentials, connection strings, or copy-paste commands by default; an explicit
+request may persist an exact value at an exact local target after one warning.
+Protect data proven to belong to Prod or real people/customers.
 
 ## Verificación final
 

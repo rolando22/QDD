@@ -17,8 +17,12 @@ await page.getByRole('<role>', { name: '<accessible-name>' }).click();
 const response = await responsePromise;
 ```
 
-Capture only fields required by the case and redact authorization, cookies,
-payment data, PII, and unrestricted payloads.
+Capture the fields required by the case. Preserve confirmed QA/Stage functional
+test data intact, including synthetic identity/contact fields, business IDs,
+amounts, documented test instruments, test-only credentials, and relevant
+payload fields. Do not censor them because their shape resembles PII, payment,
+cookie, or authorization data. Protect values proven to belong to Prod or real
+people/customers, and omit unrelated payload fields.
 
 ## Cookies
 

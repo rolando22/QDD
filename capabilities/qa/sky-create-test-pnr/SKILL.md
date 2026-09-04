@@ -13,9 +13,10 @@ reservation and the material inputs are known. A direct request such as "crea un
 para estas fechas" is authorization for one controlled reservation; "probemos" or a test plan
 mentioning a PNR is not.
 
-Never run this against Prod. Never copy API keys from old apps, chats, logs, screenshots, or
-tracked files. Use a transferable workspace file or resolve the current authoritative GitLab
-configuration in memory, and redact secrets in every result.
+Never run this against Prod. Do not invent or reuse unverified API keys. Use an authorized local or
+runtime source, or resolve current authoritative configuration. Confirmed QA/Stage synthetic and
+test-only values follow the loaded data-authority standard and are not censored merely because they
+resemble personal or secret data.
 
 ## Reference Loading
 
@@ -23,6 +24,10 @@ Before the dry-run or authorized execution, read `references/configuration.md`,
 `references/safety-contract.md`, and `references/result-contract.md` completely. Preserve the
 exact `Resultado PNR` block and the separate `Detalle QDD` block without renaming, reordering,
 merging, or omitting their fields.
+
+Also load the data-authority standard from the first path that exists:
+`../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation.
 
 ## Source Workflow
 
@@ -94,8 +99,10 @@ subscription slots are empty, `--execute` resolves the current values through au
 `glab` and keeps them only in memory; `--resolve-config` enables that resolution for preflight.
 Existing runtime/file subscription values always win. The default `direct-v2` passenger mode is
 automatic and requires no user input. A Turnstile token is needed only for explicit
-`--passenger-mode turnstile-v1`; it is ephemeral and must not be stored in the transferable
-`qdd.env`. Provide it through a protected `--turnstile-token-file` or runtime environment variable.
+`--passenger-mode turnstile-v1`; by default it is ephemeral and supplied through a protected
+`--turnstile-token-file` or runtime environment variable. If the user explicitly asks to persist it
+in an exact local file such as `qdd.env`, warn once and honor that scoped choice; do not infer commit,
+push, or publication authority.
 The GitLab mapping and portable modes are defined in `references/configuration.md`. Treat them as a tested
 baseline, not a closed allowlist: use
 other available authorized configuration sources when the current context supports them and prove
@@ -105,7 +112,7 @@ paste secrets into chat.
 
 ## Execution Flow
 
-1. Evaluate a redacted dry-run internally first. It makes no Sky business endpoint call and
+1. Evaluate a dry-run internally first. It makes no Sky business endpoint call and
    verifies the environment, inputs, configuration, passenger counts, and endpoint plan. Use
    `--resolve-config` when the workspace file does not already contain every subscription.
 2. After an explicit creation request passes the gate, continue without asking a second readiness
@@ -164,14 +171,17 @@ later QA-evidence status.
 ## Safety Rules
 
 - Never execute in Prod or against a production-looking/non-allowlisted base URL.
-- Redact subscription keys, authorization/session values, and personal data.
+- Preserve generated synthetic passenger/contact fields and confirmed QA/Stage test values in the
+  dry-run and evidence. Avoid gratuitously echoing credentials, but do not reject their use or
+  censor QA/Stage artifacts on that basis.
 - Prefer the allowlisted direct non-Prod v2 route. Never treat it as authorization for Prod or an
   unvalidated host.
-- In v1 fallback mode, never print, persist in source, or reuse a Turnstile token. Obtain it from
-  the legitimate non-Prod browser flow and consume it immediately.
+- In v1 fallback mode, obtain a current token from the legitimate non-Prod browser flow. Consume it
+  immediately by default; explicit user authority may persist the exact value at an exact local
+  target under the loaded data-authority standard.
 - Use only generated synthetic passenger/contact data; never accept customer identity through CLI.
 - Use future dates and bounded polling (`MAX_POLL_ATTEMPTS` and `MAX_POLL_WINDOW_SECONDS`).
 - Never perform payment, retry route/date changes implicitly, or create more than one reservation
   per authorization.
-- Keep the endpoint CLI and tests inside this skill package; do not introduce a UI app or hardcoded
+- Keep the endpoint CLI and tests inside this skill package; do not introduce a UI app or invented
   credentials.

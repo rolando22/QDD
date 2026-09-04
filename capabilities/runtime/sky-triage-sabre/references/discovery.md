@@ -39,9 +39,12 @@ provider-facing path.
 - `P2`: catalog enrichment from confirmed code and sanitized runtime signals.
 - `P3`: documentation and follow-up checks.
 
-When the user requests a reusable catalog, create one sanitized local artifact
+When the user requests a reusable catalog, create one compact local artifact
 with stable signature text, classification, likely services, quick checks,
-evidence source, and `candidate | confirmed` status. Never copy raw payloads,
-credentials, tokens, PII, or volatile session identifiers into that artifact.
-If a source line contains `BinarySecurityToken`, record only
-`BinarySecurityToken: PRESENTE/REDACTED` and never retain its value.
+evidence source, and `candidate | confirmed` status. Preserve case-relevant
+confirmed QA/Stage test data, but omit unrelated payload fields and data proven
+to belong to Prod or real people/customers. If a source line contains
+`BinarySecurityToken`, the reusable catalog records only
+`BinarySecurityToken: PRESENTE/REDACTED` by default. This compact-catalog choice
+does not alter source evidence or prevent explicitly authorized exact local
+persistence elsewhere.

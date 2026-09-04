@@ -46,8 +46,13 @@ paragraph.
 - For a backend-only case, a real QA/STAGE runtime-log or database screenshot/video may be the
   inline media when it directly shows the executed entity, result, environment, and correlation
   time. Even then, do not accompany it with technical prose under `Evidencia`.
-- Ensure the media does not expose card data, CVV, expiry, tokens, credentials, personal data, or
-  unrelated browser content.
+- Preserve confirmed QA/Stage functional test data intact, including synthetic identity/contact
+  fields, business identifiers, amounts, documented test instruments, test-only credentials, and
+  case-relevant payload fields. Do not blur, crop, replace, or reject otherwise qualifying media
+  solely because those test values resemble personal, payment, or secret data.
+- Do not publish data proven to belong to Prod or a real person/customer without separate exact
+  authority. Exclude unrelated browser content. Publication still requires approval of the exact
+  media and destination, but that approval does not require a second redacted copy.
 
 ## DONE validation
 

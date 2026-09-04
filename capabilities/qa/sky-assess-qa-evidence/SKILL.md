@@ -1,6 +1,6 @@
 ---
 name: sky-assess-qa-evidence
-description: 'Decide whether supplied screenshots, video, logs, or database captures prove a declared QA or Stage scenario. Use after test execution and before promotion or Jira evidence publication. Do not execute tests, modify artifacts, generate the QA execution summary, or publish externally.'
+description: 'Decide whether supplied screenshots, video, logs, or database captures prove a declared QA or Stage scenario. Use when completed test artifacts need assessment before promotion or Jira evidence publication. Do not execute tests, modify artifacts, generate the QA execution summary, or publish externally.'
 allowed-tools: Read
 ---
 
@@ -18,8 +18,11 @@ The execution owner `sky-run-tests` writes `TC-XX.md` and the consolidated
 
 ## Reference Loading
 
-Before assessment, read `references/evidence-contract.md` completely, then
-inspect the supplied artifacts.
+Before assessment, read `references/evidence-contract.md` completely. Then load
+the data-authority standard from the first path that exists:
+`../../../docs/standards/data-authority.md` in the source tree or
+`../_qdd-docs/standards/data-authority.md` in a flat installation. Inspect the
+supplied artifacts only after both contracts are loaded.
 Preserve its verdict vocabulary, section order, field labels, coverage states,
 matrix columns, missing-evidence rules, and sensitive-data boundary exactly.
 

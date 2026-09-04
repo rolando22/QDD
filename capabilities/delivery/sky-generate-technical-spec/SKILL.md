@@ -57,6 +57,8 @@ title, numbered sections, order, field labels, and priority vocabulary.
 - Do not create branches, inspect unrelated repositories, or implement.
 - Do not turn an assumption into a requirement or a future idea into current
   scope.
-- Do not include personal paths, owners, tenants, or credentials.
+- Omit personal paths, owners, tenants, and credentials by default. If the user explicitly requests
+  an exact sensitive value in this exact local specification, warn once and honor that scope without
+  inferring remote publication.
 - An illustrative code block without unified-diff form is not allowed. If the
   source does not prove an exact diff, describe the required behavior instead.
