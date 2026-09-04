@@ -1,0 +1,33 @@
+name: Validate pull request
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Run test suite
+        run: python3 scripts/run_tests.py
+
+      - name: Build plugin packages
+        run: python3 scripts/build_plugins.py --version "0.0.0-pr.${{ github.event.pull_request.number }}"
+
+      - name: Check generated OpenCode entry points
+        run: |
+          set -euo pipefail
+          for entry in build/.opencode/plugins/*.js build/optional/*/.opencode/plugins/*.js; do
+            node --check "$entry"
+          done

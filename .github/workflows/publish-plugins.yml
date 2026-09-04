@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     concurrency:
       group: publish-plugins-beta
       cancel-in-progress: false
@@ -29,49 +30,61 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate version
+      - name: Resolve release increment
+        id: increment
+        uses: actions/github-script@v7
+        with:
+          result-encoding: string
+          script: |
+            const allowed = new Set(['release:major', 'release:minor', 'release:patch']);
+            const { data: pullRequests } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+            });
+            const labels = [...new Set(
+              pullRequests.flatMap(pr => pr.labels.map(label => label.name)).filter(label => allowed.has(label))
+            )];
+            if (labels.length > 1) {
+              core.setFailed(`Conflicting release labels: ${labels.join(', ')}`);
+              return;
+            }
+            return labels.length === 1 ? labels[0].split(':')[1] : 'minor';
+
+      - name: Resolve next version
         id: version
+        env:
+          BUMP: ${{ steps.increment.outputs.result }}
         run: |
           set -euo pipefail
 
-          version="$(tr -d '[:space:]' < VERSION)"
-          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::VERSION must contain a valid X.Y.Z version; found '$version'."
-            exit 1
-          fi
-
-          if git cat-file -e 'HEAD^:VERSION' 2>/dev/null; then
-            previous_version="$(git show 'HEAD^:VERSION' | tr -d '[:space:]')"
-            if [ "$version" = "$previous_version" ]; then
-              echo "::error::Every merge to main must increment VERSION (currently $version)."
-              exit 1
-            fi
-          fi
-
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
-            echo "::error::v$version is already stable; increment VERSION before merging."
-            exit 1
-          fi
+          current_versions=()
 
           if git ls-remote --exit-code --heads origin release-beta >/dev/null 2>&1; then
             git fetch origin refs/heads/release-beta:refs/remotes/origin/release-beta
             published_version="$(git show origin/release-beta:.codex-plugin/plugin.json | jq -r '.version')"
-            if [ "$version" = "$published_version" ]; then
-              echo "::error::Version $version is already published in release-beta."
-              exit 1
-            fi
+            current_versions+=(--current "$published_version")
+          fi
 
-            IFS=. read -r major minor patch <<<"$version"
-            IFS=. read -r published_major published_minor published_patch <<<"$published_version"
-            if (( major < published_major \
-                  || (major == published_major && minor < published_minor) \
-                  || (major == published_major && minor == published_minor && patch <= published_patch) )); then
-              echo "::error::VERSION $version must be greater than the latest beta $published_version."
-              exit 1
+          while read -r _ ref; do
+            stable_version="${ref#refs/tags/v}"
+            if [[ "$stable_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              current_versions+=(--current "$stable_version")
             fi
+          done < <(git ls-remote --tags --refs origin 'refs/tags/v*')
+
+          version="$(python3 scripts/resolve_release_version.py \
+            --seed-file VERSION \
+            --bump "$BUMP" \
+            "${current_versions[@]}")"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "::error::Resolved version v$version already exists."
+            exit 1
           fi
 
           echo "value=$version" >>"$GITHUB_OUTPUT"
+          echo "increment=$BUMP" >>"$GITHUB_OUTPUT"
 
       - name: Run test suite
         run: python3 scripts/run_tests.py
@@ -150,12 +163,14 @@ jobs:
 
       - name: Publish summary
         env:
+          BUMP: ${{ steps.version.outputs.increment }}
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           {
             echo "## Beta published"
             echo
             echo "- Version: \`$VERSION\`"
+            echo "- Increment: \`$BUMP\`"
             echo "- Source: \`$GITHUB_SHA\`"
             echo "- Channel: \`release-beta\`"
           } >>"$GITHUB_STEP_SUMMARY"
@@ -221,9 +236,9 @@ jobs:
             exit 1
           fi
 
-          source_version="$(git show "$source_sha:VERSION" | tr -d '[:space:]')"
-          if [ "$source_version" != "$VERSION" ]; then
-            echo "::error::Candidate metadata and source VERSION do not match."
+          artifact_version="$(git show "$candidate:.codex-plugin/plugin.json" | jq -r '.version')"
+          if [ "$artifact_version" != "$VERSION" ]; then
+            echo "::error::Candidate metadata and plugin manifest versions do not match."
             exit 1
           fi
 

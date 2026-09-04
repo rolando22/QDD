@@ -26,6 +26,19 @@ Before completing a repository-wide format-contract change, run:
 python3 scripts/run_tests.py
 ```
 
+## Release increments
+
+Every merge to `main` publishes the next minor version to `release-beta` by
+default. Add exactly one of these labels to the pull request to override it:
+
+- `release:major`
+- `release:minor`
+- `release:patch`
+
+`VERSION` seeds the first automatic publication only. Later versions are
+calculated from the highest version already published to `release-beta` or as a
+stable `vX.Y.Z` tag, so contributors do not update `VERSION` for each change.
+
 Update `README.md` and `docs/CATALOG.md` for every public name, trigger,
 responsibility, or package change. Update requirements, architecture, use cases,
 and handoffs when installation, authority, or composition changes.
