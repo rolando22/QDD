@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import argparse
 import re
-from pathlib import Path
 
 
-SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+SEMVER_RE = re.compile(
+    r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
+)
 
 
 def parse_version(value: str) -> tuple[int, int, int]:
@@ -33,11 +35,10 @@ def increment(version: tuple[int, int, int], bump: str) -> tuple[int, int, int]:
     raise ValueError(f"unsupported release increment: {bump}")
 
 
-def resolve(seed: str, current: list[str], bump: str) -> str:
-    seed_version = parse_version(seed)
+def resolve(current: list[str], bump: str) -> str:
     published_versions = [parse_version(value) for value in current]
     if not published_versions:
-        return format_version(seed_version)
+        raise ValueError("at least one published version is required")
 
     latest = max(published_versions)
     next_version = increment(latest, bump)
@@ -48,14 +49,12 @@ def resolve(seed: str, current: list[str], bump: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed-file", required=True, type=Path)
     parser.add_argument("--bump", choices=("major", "minor", "patch"), default="minor")
     parser.add_argument("--current", action="append", default=[])
     args = parser.parse_args()
 
-    seed = args.seed_file.read_text(encoding="utf-8").strip()
     try:
-        print(resolve(seed, args.current, args.bump))
+        print(resolve(args.current, args.bump))
     except ValueError as error:
         parser.error(str(error))
     return 0
