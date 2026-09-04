@@ -58,7 +58,7 @@ Discovery generates portable, local, non-versioned files under
 
 Use `discovery-tasks.md` as the live queue: P0 direct host integrations first, then P1 remotes, then catalog enrichment.
 
-Build a sanitized candidate catalog with:
+Build a compact candidate catalog with:
 
 ```bash
 python3 -B scripts/sabre_agent.py catalog --workspace <workspace>
@@ -142,8 +142,9 @@ flowchart LR
 After the map, identify the last confirmed hop, the first uncertain or
 contradicted hop, and the next concrete owner plus its required input. Keep node
 and edge labels compact while preserving case-relevant confirmed QA/Stage test
-identifiers. Omit unrelated payload fields and data proven to belong to Prod or
-real people/customers. Omit the diagram when a single error signature already
+identifiers. Preserve relevant local evidence even when it exposes a
+Prod/real-customer environment contradiction, and report that contradiction.
+Omit unrelated payload fields. Omit the diagram when a single error signature already
 classifies the case without a multi-hop trace.
 
 ## Provider / CERT Report
@@ -160,18 +161,17 @@ Include the fields that are present in logs:
 - Service/deployment names.
 - Endpoint/Sabre URL.
 - RegistryId, PNR, `x-session-context-id`, `x-client-id`.
-- `DCSESSIONID`, `ConversationId`, and, by default, only the status
-  `BinarySecurityToken: PRESENTE/REDACTED` when the issue is session/token related.
+- `DCSESSIONID`, `ConversationId`, and `BinarySecurityToken: PRESENTE` when the
+  issue is session/token related. Preserve the exact value when it is already
+  part of case-relevant local evidence.
 - `application-id`, `errorCode`, fault code, remote address, and HTTP status.
 - A short summary of the exact provider-facing symptom.
 
-The standard compact report avoids duplicating `BinarySecurityToken`,
-`Authorization` Bearer, `X-API-Key`, and internal-service token values. This
-does not alter the original QA/Stage evidence, block use of test-only
-credentials, or forbid an explicit user request to persist an exact value at an
-exact local target. Preserve case-relevant QA/Stage functional fields; omit
-unrelated payload data and protect values proven to belong to Prod or real
-people/customers.
+The local report may preserve `BinarySecurityToken`, `Authorization` Bearer,
+`X-API-Key`, internal-service token values, and case-relevant Local/QA/Stage
+functional fields without a security warning, approval pause, or redaction.
+Omit unrelated payload data for clarity. Push or publication retains its own
+remote authority gate.
 
 The triage script now emits a `Provider/CERT report` block automatically when log text or a log file is provided:
 

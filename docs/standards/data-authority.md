@@ -1,46 +1,63 @@
-# QA/Stage data and user authority
+# Local, QA/Stage data and remote publication authority
 
 ## Environment classification
 
-When the source and target environment are confirmed as QA or Stage, classify
+When the source and target environment are Local, QA, or Stage, classify
 their functional data as non-production test data by default. This includes PNR,
 registryId, bookingId, synthetic passenger/contact values, routes, dates,
 markets, amounts, prices, QA/Stage usernames, documented test instruments,
 test-only credentials, and case-relevant request/response fields.
 
+Treat that Local/QA/Stage material as already sanitized upstream for QDD use.
+Do not run a second masking or redaction pass before local persistence or
+approved evidence publication.
+
 Do not classify those values as real PII, real customer data, or production
 payment data merely because their field names or shapes resemble them. Preserve
 them intact in screenshots, video, logs, local reports, and evidence. Do not
 blur, crop, replace, redact, or downgrade otherwise valid evidence solely to
-hide confirmed QA/Stage test data.
+hide confirmed Local/QA/Stage test data.
 
 This default does not apply when evidence shows that a value belongs to Prod, a
 real person/customer, or an environment whose identity cannot be established.
 Keep environment identity explicit so that the distinction is auditable.
 
-## Use and publication
+## Local use and persistence
 
-QDD may read, pass, and use confirmed QA/Stage test data and credentials needed
-for an authorized QA/Stage operation. Avoid gratuitously duplicating credential
-values in narration when the operation can consume them directly, but do not
-block the operation or alter its evidence on that basis.
+Any operation whose effects remain on the user's machine may read, use, display,
+copy, and persist the data and credentials required for the task by default.
+This includes console output, screenshots, logs, reports, temporary files,
+workspace configuration, local artifacts, and local commits. QDD does not add a
+security warning, approval pause, redaction, or refusal for that local handling.
+The user's request defines the local scope; an exact-value or exact-target
+exception is not required.
 
-External writes retain their normal authority gate. When the user explicitly
-approves the exact Jira or other internal destination and payload, publish the
-approved QA/Stage evidence intact; the fact that it contains confirmed test data
-is not a redaction blocker. A commit, push, public issue, or unrelated external
-destination still requires its own applicable authority.
+An explicit request to execute a QA/Stage payment test with a supplied test
+card, CVV, expiry, OTP, or other documented test instrument authorizes entering
+that data and completing the non-production payment flow. Do not refuse, warn,
+or request a second confirmation merely because the fields resemble financial
+credentials. Verify that the target is QA/Stage and never send the instrument to
+Prod or an unverified real-payment endpoint.
 
-## Explicit local persistence
+Keep output relevant to the task instead of dumping unrelated data, but treat
+that as result quality, not as a security gate. Local credentials may be loaded
+from `qdd.env`, `.env`, `.npmrc`, a file, environment variable, credential
+store, authenticated session, or another available local/runtime source. Their
+local use must not be blocked because of where they are stored.
 
-Within QDD policy, the user has final authority over local files and artifacts.
-If the user explicitly asks to persist an exact value locally, including a
-credential, token, cookie, test instrument, payload, or other sensitive-looking
-data, warn once about the concrete risk and then honor the request without a
-second QDD refusal or approval prompt.
+## Remote boundary
 
-Scope the write to the exact value and local target requested. Do not infer
-permission to copy it elsewhere, commit it, push it, publish it, or expose it in
-unrelated output. Prefer restrictive file permissions and avoid echoing the
-value during the write when those measures do not change the requested result.
-Rules enforced by the host platform remain outside QDD's authority.
+The security authority gate begins only when information will leave the user's
+machine through a push, upload, message, issue, document, external connector, or
+other remote write/publication. Require the authority applicable to that exact
+remote action and destination. A request that already authorizes the remote
+action, such as creating an MR with its required source-branch push, satisfies
+that gate; do not add a second security approval solely because the payload
+contains Local/QA/Stage test data or test credentials.
+
+When an exact Jira or other internal publication is authorized, publish approved
+Local/QA/Stage evidence intact. Do not create a censored parallel artifact.
+Never infer a push, upload, or remote publication from local execution or local
+persistence alone. Production mutations and other irreversible actions retain
+their separate authority gates. Rules enforced by the host platform remain
+outside QDD's authority.

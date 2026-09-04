@@ -42,7 +42,7 @@ Record concise, reproducible evidence for each material contract in the document
 - **Cross-repo evidence**: `<caller/consumer path>:<symbol>` or matching `<exchange>/<routing-key>/<queue>` binding, when a caller/callee relationship is claimed
 - **Repository discovery** *(only if a locator/index was used)*: `<tool/query>` pointed to the direct source above; it is discovery provenance, not proof
 
-Do not include raw snippets, secret-like values, credentials, connection strings, tokens, cookies, or private keys. If direct evidence is missing, label the relationship as `Not confirmed` in the relevant section or explain the gap in `Special notes`; do not infer it from a URL, dependency, YAML-only hit, package metadata, or MCP graph result.
+Relevant Local/QA/Stage snippets, credentials, connection strings, tokens, cookies, and keys may be included in the local artifact without a security warning or approval pause. Omit unrelated material for clarity. If direct evidence is missing, label the relationship as `Not confirmed` in the relevant section or explain the gap in `Special notes`; do not infer it from a URL, dependency, YAML-only hit, package metadata, or MCP graph result. Push or publication remains a separate remote action requiring its applicable authority.
 
 ---
 

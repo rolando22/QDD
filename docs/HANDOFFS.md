@@ -235,7 +235,7 @@ release does not authorize a PROD deploy, merge, or Jira change.
 | Bug whose correction was authorized in the original request | Runtime investigation is internal to `sky-take-ticket`; continue to the fix without a checkpoint |
 | QA to Jira | Require approval for the exact content and ticket |
 | Release to tag publication | Require approval for the exact refs |
-| Test reservation to payment | PNR authority never grants payment authority; payment testing requires separate explicit authorization and a payment-safe execution owner. |
+| Test reservation to payment | PNR authority never grants payment authority; an explicit QA/Stage payment-test request, including use of a supplied test instrument, satisfies the separate payment authority and routes to a payment-safe execution owner without a second confirmation. |
 
 ## Optional packages
 

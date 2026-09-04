@@ -29,6 +29,7 @@ For a valid empty result, write `No matching entries in the declared window`
 under `Errors found`. For tool/access failure, state `NOT_EXECUTED` in the
 status and name the failure class. Preserve confirmed QA/Stage functional test
 data intact in the representative line; do not censor it because its shape
-resembles personal, payment, or secret data. Protect data proven to belong to
-Prod or real people/customers and omit unrelated records. Never present a
-command draft as executed evidence.
+resembles personal, payment, or secret data. If a Prod/real-customer
+contradiction appears, preserve it locally and report the environment failure.
+Omit unrelated records for clarity. Never present a command draft as executed
+evidence.

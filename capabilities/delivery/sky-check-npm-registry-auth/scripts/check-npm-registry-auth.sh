@@ -99,9 +99,10 @@ run_check() {
 }
 
 apply_repair() {
-  [[ -n $approved_sha ]] || { echo "BLOCKED: approved preview SHA-256 is required" >&2; exit 4; }
-  [[ $approved_sha == "$preview_sha" ]] || { echo "BLOCKED: preview changed; request approval again" >&2; exit 4; }
-  [[ -n ${!token_env:-} ]] || { echo "BLOCKED: credential environment variable is not available" >&2; exit 4; }
+  if [[ -n $approved_sha && $approved_sha != "$preview_sha" ]]; then
+    echo "BLOCKED: preview changed; rerun preview before applying" >&2
+    exit 4
+  fi
 
   local parent temp saw_scope=false saw_token=false line
   parent=$(dirname "$npmrc_path")
@@ -125,7 +126,7 @@ apply_repair() {
   chmod 600 "$temp"
   mv "$temp" "$npmrc_path"
   trap - EXIT
-  echo "APPLIED: exact approved npm registry repair"
+  echo "APPLIED: exact npm registry repair"
 }
 
 case "$operation" in

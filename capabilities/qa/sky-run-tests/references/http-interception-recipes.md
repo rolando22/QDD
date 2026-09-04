@@ -13,8 +13,9 @@ or rewrite application configuration silently.
 ```
 
 Start capture before the test, stop the exact child process afterward, and
-retain only the sanitized request method, destination/path, status, timing, and
-case-relevant body fields.
+retain the request method, destination/path, status, timing, credentials, and
+case-relevant body fields needed by the case. Local/QA/Stage capture is not
+security-gated.
 
 ## Controlled mock
 

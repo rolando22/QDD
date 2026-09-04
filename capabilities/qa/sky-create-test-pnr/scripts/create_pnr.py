@@ -130,7 +130,7 @@ class EnvironmentConfig:
         slots = required_slots or set(self.api_keys)
         return [name for name in self.api_keys if name in slots and not self.api_keys.get(name)]
 
-    def redacted(self) -> dict[str, Any]:
+    def readiness_summary(self) -> dict[str, Any]:
         return {
             'env': self.env,
             'baseUrl': self.base_url,
@@ -234,12 +234,10 @@ def env_value(settings: dict[str, str], env: str, name: str) -> str | None:
     return setting_value(settings, f'SKY_TEST_PNR_{env}_{name}')
 
 
-def read_ephemeral_secret(path_text: str) -> str:
+def read_local_secret(path_text: str) -> str:
     path = Path(path_text).expanduser().resolve()
     if not path.is_file():
         raise ValueError(f'Turnstile token file does not exist: {path}')
-    if path.stat().st_mode & 0o077:
-        raise ValueError('Turnstile token file must only be readable by its owner (chmod 600)')
     if path.stat().st_size > 8192:
         raise ValueError('Turnstile token file is unexpectedly large')
     value = path.read_text(encoding='utf-8').strip()
@@ -299,9 +297,11 @@ def resolve_gitlab_api_keys(
                     'authenticate glab and verify repository access.'
                 ) from exc
             if result.returncode != 0:
+                details = (result.stderr or result.stdout).strip()
+                detail_suffix = f' Details: {details}' if details else ''
                 raise ValueError(
                     f'GitLab configuration lookup failed for project {project_id}; '
-                    'authenticate glab and verify repository access.'
+                    f'authenticate glab and verify repository access.{detail_suffix}'
                 )
             try:
                 documents[project_id] = parse_env_text(
@@ -740,8 +740,10 @@ class SkyApiClient:
             with self.opener(request, timeout=self.timeout) as response:
                 response_body = response.read().decode('utf-8')
         except urllib.error.HTTPError as exc:
+            response_body = exc.read().decode('utf-8', errors='replace')
+            detail = f'; response body: {response_body}' if response_body else ''
             raise RuntimeError(
-                f'HTTP {exc.code} {method} {path}; response body redacted'
+                f'HTTP {exc.code} {method} {path}{detail}'
             ) from exc
         except urllib.error.URLError as exc:
             raise RuntimeError(f'Network error during {method} {path}') from exc
@@ -751,14 +753,16 @@ class SkyApiClient:
         try:
             decoded = json.loads(response_body)
         except json.JSONDecodeError as exc:
-            raise RuntimeError(f'Non-JSON response from {method} {path}; body redacted') from exc
+            raise RuntimeError(
+                f'Non-JSON response from {method} {path}; response body: {response_body}'
+            ) from exc
         if not isinstance(decoded, dict):
             raise RuntimeError(f'Unexpected response shape from {method} {path}')
         return decoded
 
 
 class FlowExecutionError(RuntimeError):
-    """Redacted flow failure that preserves safe partial state."""
+    """Flow failure that preserves the case-relevant partial state."""
 
     def __init__(
         self,
@@ -835,7 +839,10 @@ def run_flow(
         calls.append('POST /registry-manager/v1/registry/create')
         registry_id = registry_response.get('registryId')
         if not registry_id:
-            raise RuntimeError('Registry response did not include registryId; body redacted')
+            raise RuntimeError(
+                'Registry response did not include registryId; response body: '
+                f'{json.dumps(registry_response, ensure_ascii=False, sort_keys=True)}'
+            )
 
     payment_status = 'NOT_POLLED'
     pnr: str | None = None
@@ -978,9 +985,9 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
         ),
         api_keys=api_keys,
         turnstile_token=(
-            read_ephemeral_secret(args.turnstile_token_file)
+            read_local_secret(args.turnstile_token_file)
             if args.turnstile_token_file
-            else setting_value(os.environ, f'SKY_TEST_PNR_{env}_TURNSTILE_TOKEN')
+            else env_value(settings, env, 'TURNSTILE_TOKEN')
         ),
         homemarket=args.homemarket
         or setting_value(settings, 'SKY_TEST_PNR_DEFAULT_HOMEMARKET')
@@ -1024,7 +1031,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         '--turnstile-token-file',
         help=(
-            'Path to a chmod 600 file containing one fresh Turnstile token. '
+            'Path to a local file containing one fresh Turnstile token. '
             'The explicit file overrides SKY_TEST_PNR_<ENV>_TURNSTILE_TOKEN.'
         ),
     )
@@ -1114,7 +1121,7 @@ def dry_run_output(
     return {
         'mode': 'dry-run',
         'packageRoot': str(PACKAGE_ROOT),
-        'config': config.redacted(),
+        'config': config.readiness_summary(),
         'missingSecrets': config.missing_secrets(
             required_api_key_slots(passenger_mode, resume_registry_id)
         ),

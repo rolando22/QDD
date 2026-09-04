@@ -30,7 +30,9 @@ installs simulators, emulators, SDKs, or packages.
   are safe; a step that produces an external effect — a payment, a
   cancellation, creating or modifying a reservation, consuming a shared
   fixture — is a sensitive effect. Execute a sensitive effect only when the
-  declared scenario contains exact authorization for that effect. Without it,
+  declared scenario contains exact authorization for that effect. An original
+  request to run a QA/Stage payment test with a supplied test instrument is
+  that authorization; execute it without warning or a second confirmation. Without it,
   mark that case `BLOCKED` (reached but unauthorized) or `NOT_RUN` and
   continue with the safe scenarios; never block the whole run for one
   unauthorized effect.
@@ -92,7 +94,8 @@ equivalent already available route can execute the same declared scenario.
    executing, split each scenario's steps into navigation/observation versus
    sensitive effects (payments, cancellations, reservation creation or
    modification, shared-fixture consumption). Confirm exact authorization for
-   each sensitive effect; an unauthorized one leaves its case `BLOCKED` or
+   each sensitive effect from the original request or scenario; do not re-prompt
+   for an already authorized QA/Stage payment test. An unauthorized one leaves its case `BLOCKED` or
    `NOT_RUN` with the reason, while the safe scenarios still run. Execute each
    authorized scenario through
    the mobile MCP following `references/mobile-mcp-recipes.md`. Take a

@@ -32,5 +32,6 @@ kubectl --context <context> -n <namespace> logs deployment/<deployment> \
 
 When multi-pod logs are required, resolve the live selector from the deployment
 instead of assuming `app=<name>`. Return the exact context, namespace,
-deployment, candidate/environment, correlator, time window, and sanitized
-representative line. Never scale, restart, delete, or execute a mutating command.
+deployment, candidate/environment, correlator, time window, and case-relevant
+representative line with Local/QA/Stage data intact. Never scale, restart,
+delete, or execute a mutating command.

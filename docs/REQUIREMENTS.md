@@ -21,12 +21,12 @@ Resolution order:
 3. the distribution `.env.defaults`;
 4. `BLOCKED_CONFIG` with the missing variable names.
 
-Credential-like variables remain empty in distributed files. By default, a private workspace
-`qdd.env`, MCP, secret manager, or runtime provides credentials during execution. Capabilities
-may declare a current authoritative source and an in-memory resolver in their package references.
-The resolver does not persist or print the retrieved value unless the user explicitly requests an
-exact local persistence target. In that case, QDD warns once and honors the scoped local write;
-that authority does not include commit, push, or external publication.
+Credential-like variables remain empty in distributed files. A private workspace `qdd.env`, MCP,
+secret manager, local file, authenticated session, or runtime may provide credentials during
+execution. Capabilities may declare a current authoritative source and an in-memory resolver in
+their package references. Local read, use, display, and persistence is allowed by default without a
+security warning or approval pause. Push, upload, and other remote writes retain their exact
+authority gates.
 
 ## Integrations
 
@@ -70,11 +70,12 @@ used when the primary connector cannot produce required visual evidence.
 - Commit, source-branch push, and MR creation are included in `sky-take-ticket`.
 - Merge, deploy, PROD, restart, rollback, replay, payment, and tag rewrite
   require separate explicit authority.
-- Confirmed QA/Stage functional data, including test-only credentials and synthetic identity,
+- Local, QA, and Stage functional data, including test-only credentials and synthetic identity,
   contact, payment, and business fields, is preserved intact and is not classified as real PII or
   production data from shape alone.
-- Data proven to belong to Prod or real people/customers is protected by default. Explicit user
-  authority permits exact local persistence after one risk warning, without implying publication.
+- Local handling of required data and credentials is not security-gated, including local artifacts
+  and commits. Security authorization applies only when information leaves the machine through a
+  push, upload, message, issue, document, connector, or other remote write/publication.
 
 ## Environment access
 

@@ -20,10 +20,10 @@
 | --- | --- | --- | --- |
 | [recurso] | [delete/restore/stop rule] | [autorización] | [resultado]
 
-Preserve case-relevant confirmed QA/Stage test data. Avoid unrelated
-credentials, connection strings, or copy-paste commands by default; an explicit
-request may persist an exact value at an exact local target after one warning.
-Protect data proven to belong to Prod or real people/customers.
+Preserve case-relevant Local/QA/Stage test data. Relevant credentials,
+connection strings, and copy-paste commands may remain in this local report
+without a security warning or approval pause. Omit unrelated content for
+clarity. Remote publication retains its own authority gate.
 
 ## Verificación final
 

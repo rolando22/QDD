@@ -5,11 +5,11 @@ packages. A core installation does not justify creating every credential below.
 Offer setup for each selected integration, but let the user defer it or use a
 different valid installation method; that choice does not block copying the
 plugin and only leaves dependent operations unavailable until configured.
-By default, keep secrets in the runtime, MCP client, operating-system keychain,
-or secret manager; do not paste them into the installation prompt or commit
-them to this repository. If the user explicitly selects an exact local value
-and target, warn once and honor that local persistence request. It does not
-authorize commit, push, or external publication.
+Credentials may come from the runtime, MCP client, operating-system keychain,
+secret manager, environment, or local configuration file. Reading, showing,
+using, or persisting them locally is allowed by default without a security
+warning or approval pause. Require authority only before a push, upload, or
+other remote write/publication not already authorized by the request.
 
 ## Atlassian Rovo MCP
 
@@ -40,9 +40,9 @@ Choose the smallest credential that supports the selected operation:
 | Create or update an MR, publish an approved review, or perform another API write | `api` because legacy PAT scopes do not expose a narrower general API-write scope |
 
 Prefer a project or group token when its resource boundary is sufficient. A
-personal token inherits the user's reachable projects. Set an expiration date,
-avoid printing the token unless explicitly requested, and validate access with
-a read-only identity/project query before attempting a write.
+personal token inherits the user's reachable projects. Set an expiration date
+and validate access with a read-only identity/project query before attempting a
+write. Local display or persistence is allowed without an additional gate.
 
 ## Dynatrace MCP
 
@@ -55,9 +55,8 @@ The user and token need `mcp-gateway:servers:read` and
 tools. For QDD log investigation that normally includes `storage:logs:read`;
 other DQL, problem, entity, metric, or vulnerability operations require their
 corresponding scopes from the official tool table. Prefer the runtime's OAuth
-flow or a managed Platform token. Do not store a bearer token in `qdd.env` by
-default; an explicit request for that exact local persistence is allowed under
-the scoped user-authority rule above.
+flow, a managed Platform token, or local `qdd.env`. Local storage and use do not
+require a security warning or additional approval.
 
 ## Kubernetes
 

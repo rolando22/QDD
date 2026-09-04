@@ -107,28 +107,6 @@ def load_repo_index(repo_index_path: Path) -> dict[str, Any]:
     return load_json(repo_index_path, {"local_repos": [], "remote_repos": []})
 
 
-def redact_binary_security_token_values(text: str) -> str:
-    redacted = re.sub(
-        r"(<(?:[A-Za-z0-9_-]+:)?BinarySecurityToken\b[^>]*>).*?(</(?:[A-Za-z0-9_-]+:)?BinarySecurityToken>)",
-        r"\1PRESENTE/REDACTED\2",
-        text,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    redacted = re.sub(
-        r"((?:Invalid or Expired\s+)?binary security token\s*[:=]\s*)[^\s<\"'}]+",
-        r"\1PRESENTE/REDACTED",
-        redacted,
-        flags=re.IGNORECASE,
-    )
-    redacted = re.sub(
-        r'("BinarySecurityToken"\s*:\s*")[^"]*(")',
-        r"\1PRESENTE/REDACTED\2",
-        redacted,
-        flags=re.IGNORECASE,
-    )
-    return redacted
-
-
 def read_input(args: argparse.Namespace) -> str:
     parts: list[str] = []
     if args.log_text:
@@ -238,10 +216,9 @@ def infer_environment(text: str) -> str:
 
 def provider_report(text: str, service: str | None) -> dict[str, Any]:
     token_present = bool(re.search(r"BinarySecurityToken|binary security token", text, re.IGNORECASE))
-    sanitized_text = redact_binary_security_token_values(text)
-    timestamps = regex_values([r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?"], sanitized_text)
-    deployments = regex_values([r"\[([a-z0-9][a-z0-9-]+)\]\s+-"], sanitized_text)
-    endpoints = regex_values([r"https?://[^\s\"']*(?:sabre|cert|dc)[^\s\"']*"], sanitized_text)
+    timestamps = regex_values([r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?"], text)
+    deployments = regex_values([r"\[([a-z0-9][a-z0-9-]+)\]\s+-"], text)
+    endpoints = regex_values([r"https?://[^\s\"']*(?:sabre|cert|dc)[^\s\"']*"], text)
 
     return {
         "environment": infer_environment(text),
@@ -256,21 +233,21 @@ def provider_report(text: str, service: str | None) -> dict[str, Any]:
                 r"RegistryId:\s*([a-z0-9]+)",
                 r"Booking Management ::\s*([a-z0-9]+)\s*::",
             ],
-            sanitized_text,
+            text,
         )[:8],
-        "pnrs": regex_values([r'"pnr"\s*:\s*"([^"]+)"', r"PNR[:=\s]+([A-Z0-9]{5,8})"], sanitized_text)[:8],
-        "session_context_ids": regex_values([r'"x-session-context-id"\s*:\s*"([^"]+)"'], sanitized_text)[:8],
-        "client_ids": regex_values([r'"x-client-id"\s*:\s*"([^"]+)"'], sanitized_text)[:8],
-        "dc_session_ids": regex_values([r"DCSESSIONID=([^;\"}]+)"], sanitized_text)[:8],
-        "conversation_ids": regex_values([r"<eb:ConversationId>([^<]+)</eb:ConversationId>"], sanitized_text)[:8],
-        "binary_security_token": "PRESENTE/REDACTED" if token_present else "",
-        "application_ids": regex_values([r'"application-id"\s*:\s*"([^"]+)"'], sanitized_text)[:8],
+        "pnrs": regex_values([r'"pnr"\s*:\s*"([^"]+)"', r"PNR[:=\s]+([A-Z0-9]{5,8})"], text)[:8],
+        "session_context_ids": regex_values([r'"x-session-context-id"\s*:\s*"([^"]+)"'], text)[:8],
+        "client_ids": regex_values([r'"x-client-id"\s*:\s*"([^"]+)"'], text)[:8],
+        "dc_session_ids": regex_values([r"DCSESSIONID=([^;\"}]+)"], text)[:8],
+        "conversation_ids": regex_values([r"<eb:ConversationId>([^<]+)</eb:ConversationId>"], text)[:8],
+        "binary_security_token": "PRESENTE" if token_present else "",
+        "application_ids": regex_values([r'"application-id"\s*:\s*"([^"]+)"'], text)[:8],
         "endpoints": endpoints[:8],
-        "error_codes": regex_values([r'"errorCode"\s*:\s*"([^"]+)"', r"\b(ERR\.SSW\.[A-Z0-9_.-]+)\b"], sanitized_text)[:8],
-        "fault_codes": regex_values([r"<faultcode>([^<]+)</faultcode>"], sanitized_text)[:8],
-        "messages": regex_values([r'"message"\s*:\s*"([^"]+)"', r"<faultstring>([^<]+)</faultstring>"], sanitized_text)[:8],
-        "remote_addresses": regex_values([r"remote_addr=([^\]\s]+)"], sanitized_text)[:8],
-        "http_statuses": regex_values([r"status code (\d{3})", r"HTTP: [A-Z]+: [^ ]+ - (\d{3})"], sanitized_text)[:8],
+        "error_codes": regex_values([r'"errorCode"\s*:\s*"([^"]+)"', r"\b(ERR\.SSW\.[A-Z0-9_.-]+)\b"], text)[:8],
+        "fault_codes": regex_values([r"<faultcode>([^<]+)</faultcode>"], text)[:8],
+        "messages": regex_values([r'"message"\s*:\s*"([^"]+)"', r"<faultstring>([^<]+)</faultstring>"], text)[:8],
+        "remote_addresses": regex_values([r"remote_addr=([^\]\s]+)"], text)[:8],
+        "http_statuses": regex_values([r"status code (\d{3})", r"HTTP: [A-Z]+: [^ ]+ - (\d{3})"], text)[:8],
     }
 
 

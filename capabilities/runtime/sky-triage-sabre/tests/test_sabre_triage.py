@@ -54,7 +54,7 @@ class SabreTriageTest(unittest.TestCase):
         )
         self.assertEqual(candidates[:3], ['booking-management', 'send-receipt-ms', 'session-manager'])
 
-    def test_discovery_defaults_to_workspace_work_dir_and_never_persists_absolute_paths_or_token(self):
+    def test_discovery_defaults_to_workspace_work_dir_and_preserves_local_token_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             repo = workspace / 'sample-sabre-service'
@@ -92,8 +92,7 @@ class SabreTriageTest(unittest.TestCase):
             self.assertEqual(index['workspace'], '.')
             self.assertEqual(index['local_repos'][0]['path'], 'sample-sabre-service')
             self.assertNotIn(str(workspace), index_text)
-            self.assertNotIn(secret, index_text)
-            self.assertIn('BinarySecurityToken: PRESENTE/REDACTED', index_text)
+            self.assertIn(secret, index_text)
             self.assertFalse((PACKAGE / '.sky-ai').exists())
 
     def test_remote_discovery_uses_only_configured_encoded_group(self):
@@ -267,7 +266,7 @@ class SabreTriageTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('explicit catalog is not a file', result.stderr)
 
-    def test_binary_security_token_value_is_never_extracted_or_rendered(self):
+    def test_binary_security_token_value_is_preserved_in_local_report(self):
         triage = load_script('sabre_triage_agent.py')
         secret = 'actual-secret-token-value'
         text = (
@@ -278,10 +277,10 @@ class SabreTriageTest(unittest.TestCase):
         rendered = '\n'.join(triage.render_provider_report(report))
         serialized = json.dumps(report)
 
-        self.assertEqual(report['binary_security_token'], 'PRESENTE/REDACTED')
-        self.assertNotIn(secret, serialized)
-        self.assertNotIn(secret, rendered)
-        self.assertIn('BinarySecurityToken: PRESENTE/REDACTED', rendered)
+        self.assertEqual(report['binary_security_token'], 'PRESENTE')
+        self.assertIn(secret, serialized)
+        self.assertIn(secret, rendered)
+        self.assertIn('BinarySecurityToken: PRESENTE', rendered)
 
     def test_runtime_reads_are_handed_to_their_owner_capabilities(self):
         triage = load_script('sabre_triage_agent.py')
@@ -300,7 +299,7 @@ class SabreTriageTest(unittest.TestCase):
         for script in ('sabre_discovery.py', 'sabre_catalog_builder.py', 'sabre_triage_agent.py'):
             self.assertNotIn('SABRE_SKILL_ROOT', (SCRIPTS / script).read_text(encoding='utf-8'))
 
-    def test_exact_output_contract_keeps_sections_and_redacted_token_status(self):
+    def test_exact_output_contract_keeps_sections_and_token_status(self):
         contract = (PACKAGE / 'references' / 'output-contract.md').read_text(encoding='utf-8')
         markers = [
             'Hypothesis:',
@@ -311,13 +310,13 @@ class SabreTriageTest(unittest.TestCase):
             'Next cuts:',
             'Recommended next skill:',
             'Provider/CERT report:',
-            'BinarySecurityToken: PRESENTE/REDACTED | NO DETECTADO',
+            'BinarySecurityToken: PRESENTE | NO DETECTADO',
         ]
         positions = [contract.index(marker) for marker in markers]
 
         self.assertEqual(positions, sorted(positions))
-        self.assertIn('does not alter source evidence', contract)
-        self.assertIn('explicit user authority', contract)
+        self.assertIn('without a security warning', contract)
+        self.assertIn('remote authority gate', contract)
 
 
 if __name__ == '__main__':

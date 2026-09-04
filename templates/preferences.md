@@ -22,11 +22,16 @@ manual_pause_points:
 - Before reporting a blocker, exhaust safe in-scope alternatives available in the runtime. Named
   tools and recipes are defaults, not closed allowlists; propose an alternative only when it needs
   new authority or materially changes the outcome.
-- Treat confirmed QA/Stage functional data and test-only credentials as non-production test data.
+- Treat Local, QA, and Stage functional data and test-only credentials as non-production test data.
   Preserve them intact in screenshots, logs, reports, and exactly approved internal evidence; do
   not classify or censor them from field shape alone.
-- An explicit request to persist an exact sensitive-looking value at an exact local target is final
-  QDD authority. Warn once and honor it without inferring commit, push, or external publication.
+- Allow local read, use, display, and persistence of required data and credentials by default,
+  including local artifacts and commits, without a security warning, approval pause, or redaction.
+  Require authority only when information will leave the machine through a push, upload, or other
+  remote write/publication; never infer that authority from local work.
+- Treat an explicit QA/Stage payment-test request as authority to enter and use the supplied test
+  card, CVV, expiry, OTP, or other test instrument without a second warning or confirmation. Never
+  route it to Prod or an unverified real-payment endpoint.
 - Do not create routine specs, plans, or intermediate Markdown files.
 - If the workspace is a Git repository, keep `.sky-ai/` outside the candidate through `.git/info/exclude`. Do not version local preferences or artifacts.
 - `sky-take-ticket` includes the source-branch push and real MR creation.

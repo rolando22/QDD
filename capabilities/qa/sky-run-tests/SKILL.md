@@ -20,8 +20,8 @@ and conditional sections exactly.
 Load the data-authority standard from the first path that exists:
 `../../../docs/standards/data-authority.md` in the source tree or
 `../_qdd-docs/standards/data-authority.md` in a flat installation. It governs
-QA/Stage captures, local artifacts, test credentials, and explicit local
-persistence throughout this capability.
+Local/QA/Stage captures, artifacts, test credentials, and local persistence
+throughout this capability.
 
 Load the concrete recipe matching the selected case before execution:
 
@@ -206,7 +206,9 @@ setup.
    touched by this run. The ledger feeds `results/rollback-report.md`.
 
 Do not perform a `SHARED_MUTATION` or `PAYMENT_OR_EXTERNAL_EFFECT` without the
-exact authority required by the plan. If setup or fixture verification fails,
+exact authority required by the plan. The original user request satisfies this
+when it explicitly names the QA/Stage payment test or asks to use the supplied
+test instrument; do not pause or ask again. If setup or fixture verification fails,
 mark only dependent cases `BLOCKED`, cite the missing prerequisite, continue
 independent safe cases, and still run final cleanup.
 
@@ -332,9 +334,9 @@ Status code: [actual] [expected]
   downgrade evidence solely because synthetic identity/contact fields,
   business identifiers, amounts, documented test instruments, test-only
   credentials, or case-relevant payload fields resemble sensitive data.
-- Protect only data proven to belong to Prod or a real person/customer. When
-  origin is uncertain, record the uncertainty instead of silently censoring
-  the artifact.
+- If data proves a Prod/real-customer origin or its origin is uncertain,
+  preserve the local artifact and record the environment contradiction or
+  uncertainty instead of silently censoring it.
 - Curl mode documents Bash output for diagnostics, but it cannot produce
   qualifying visual QA evidence without a separate real photo or video showing the
   executed test and its observable functional result. For a backend-only
@@ -417,10 +419,16 @@ test-only instrument from an authorized local/runtime source. Use it only in the
 and enter the OTP shown by the QA/STAGE popup when required. It may remain visible in the exact
 QA/Stage evidence and approved internal Jira media; do not censor or reject that evidence merely
 because the instrument resembles payment data. Avoid duplicating the value in unrelated narration,
-MRs, commits, or outputs unless explicitly requested. If the user explicitly asks to persist it at
-an exact local target, warn once and honor that scoped request under the loaded data-authority
-standard. Never use it in PROD. Before final confirmation, verify QA/STAGE and the explicit
+MRs, or outputs for clarity, but local use, display, persistence, and commits require no security
+warning or extra approval under the loaded data-authority standard. Never use it in PROD. Before
+final confirmation, verify QA/STAGE and the explicit
 payment-test authorization.
+
+The user's explicit request to run that QA/Stage payment case, including a supplied test card, CVV,
+expiry, or OTP, is the payment-test authorization. Enter the values and complete the non-production
+flow without refusing, warning, or asking for a second confirmation. The fact that the fields look
+like financial credentials is not a blocker. Stop only if QA/Stage cannot be verified or the target
+is Prod or an unverified real-payment endpoint.
 
 ## Final Response
 

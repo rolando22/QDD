@@ -50,8 +50,9 @@ capability into that owner's operation.
 Preserve case-relevant data from confirmed QA/Stage logs intact, including
 business identifiers, synthetic identity/contact fields, amounts, test-only
 credentials, and relevant payload fields. Do not censor or downgrade the
-runtime evidence from field shape alone. Protect only data proven to belong to
-Prod or real people/customers, and omit unrelated records.
+runtime evidence from field shape alone. If a Prod/real-customer contradiction
+appears, preserve it in the local result and report the environment failure.
+Omit unrelated records for clarity.
 
 If GCloud authentication blocks `kubectl`, retry one scoped read after the user
 reauthenticates. If Kubernetes remains unavailable, return the precise access

@@ -33,15 +33,15 @@ Detalle QDD:
 - `Estado payment`: last payment-status value observed by the read-only polling call or
   `No consultado`.
 - `Evidencia`: commands/statuses and case-relevant confirmed QA/Stage test identifiers or fields.
-  Do not censor synthetic/test data from shape alone; omit only unrelated content or data proven to
-  belong to Prod or real people/customers.
+  Do not censor synthetic/test data from shape alone. If a Prod/real-customer contradiction appears,
+  preserve it in the local result and mark the environment/input failure; omit only unrelated content.
 - `Pendiente / riesgo`: exact missing prerequisite, partial-state risk, or `Ninguno identificado.`
 - `Pasajeros sintéticos`: count/type and generated synthetic identity/contact data when relevant.
 - `Estado terminal`: final deterministic script state such as completed, blocked, partial, or
   failed.
 - `Llamadas realizadas`: endpoint operation names and status codes plus case-relevant confirmed
-  QA/Stage test fields. Avoid unnecessary credential duplication, but explicit local persistence
-  follows the loaded data-authority standard.
+  QA/Stage test fields and credentials when relevant. Local handling follows the loaded
+  data-authority standard and requires no additional gate.
 - `Estado parcial`: every created remote identifier and last confirmed step, or
   `Sin estado parcial.`
 

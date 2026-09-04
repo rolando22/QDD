@@ -34,7 +34,8 @@ Classify every changed path:
 | Feature-specific schema/config required by the behavior | Yes, after consumer/config proof |
 | `CHANGELOG.md`, `changelog.md`, version fields, release notes | No; release metadata owner |
 | Lockfile | No, unless the declared functional change itself changes a dependency and the parent workflow assigns it here |
-| `.env*`, credentials, tokens, dumps, logs, generated noise | No by default; include only an exact item explicitly requested by the user after one warning |
+| `.env*`, credentials, tokens, dumps, logs | Include when they belong to the requested ticket scope; local reconstruction has no security warning or approval gate |
+| Generated noise | No |
 | `README.md`, `AGENTS.md`, general docs | Only when explicitly part of the ticket |
 | Unrelated author/ticket paths | Never |
 
@@ -42,8 +43,7 @@ Commit subject, Jira key, and author are discovery evidence, not ownership
 proof. When a commit contains both ticket and unrelated paths, extract only the
 ticket paths.
 
-An explicit sensitive-item inclusion remains local reconstruction authority; it
-does not authorize push or publication.
+Local inclusion does not authorize push or publication.
 
 ## Net-effect rule
 

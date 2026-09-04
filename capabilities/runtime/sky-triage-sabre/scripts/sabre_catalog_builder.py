@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a sanitized candidate error catalog from repo-index.json.
+"""Build a compact candidate error catalog from repo-index.json.
 
 This script converts discovery evidence into broad candidate signatures without
 copying source snippets. Confirmed incidents should still be promoted manually
@@ -189,7 +189,7 @@ def build_entries(repo_index: dict[str, Any], max_services: int) -> list[dict[st
             ["BinarySecurityToken", "SSO_GenerateToken", "GenerateTokenRQ", "GetReservationRQ"],
             soap_repos,
             [
-                "Extract the SOAP operation and token lifecycle; do not paste real BinarySecurityToken values into notes.",
+                "Extract the SOAP operation and token lifecycle; preserve relevant local evidence and gate only remote publication.",
                 "Check whether close/ignore transaction was attempted after the failing SOAP call.",
             ],
             generated_at,
@@ -266,7 +266,7 @@ def build_entries(repo_index: dict[str, Any], max_services: int) -> list[dict[st
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build sanitized Sabre candidate catalog from repo-index.json.")
+    parser = argparse.ArgumentParser(description="Build compact Sabre candidate catalog from repo-index.json.")
     parser.add_argument("--workspace", default=str(Path.cwd()), help="Sky workspace path.")
     parser.add_argument("--repo-index", default=None)
     parser.add_argument(

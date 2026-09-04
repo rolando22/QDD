@@ -56,9 +56,9 @@ Apply the sections that match the changed surface.
 
 - Do not flag confirmed QA/Stage test-only credentials or synthetic functional data solely because
   they resemble production secrets or PII. Review their environment binding and intended scope.
-- Protect data proven to belong to Prod or real people/customers. Exact local persistence explicitly
-  requested by the user is allowed and must not become a review blocker by itself; commit or remote
-  publication still requires its own authority.
+- Local presence, use, display, or persistence of data and credentials is not a security finding by
+  itself. Flag proven Prod/real data only when the proposed push or publication lacks authority or
+  violates the destination contract; local commits remain allowed.
 - Protected endpoints retain authentication and validated inputs.
 - User-controlled URLs cannot reach unrestricted internal/external targets.
 - Production logs and errors avoid real sensitive headers, real personal data, and unrelated full payloads.

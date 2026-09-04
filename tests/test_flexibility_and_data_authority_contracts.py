@@ -76,12 +76,16 @@ class QaStageDataAuthorityContractTests(unittest.TestCase):
         standard = compact(read("docs/standards/data-authority.md"))
 
         for marker in (
+            "Local, QA, or Stage",
             "non-production test data by default",
             "Do not classify those values as real PII",
+            "already sanitized upstream",
+            "Do not run a second masking or redaction pass",
             "Preserve them intact in screenshots, video, logs, local reports, and evidence",
             "test-only credentials",
-            "warn once",
-            "honor the request without a second QDD refusal",
+            "does not add a security warning, approval pause, redaction, or refusal",
+            "local commits",
+            "security authority gate begins only when information will leave",
             "Rules enforced by the host platform remain outside QDD's authority",
         ):
             with self.subTest(marker=marker):
@@ -126,15 +130,17 @@ class QaStageDataAuthorityContractTests(unittest.TestCase):
 
     def test_synthetic_pnr_dry_run_is_not_redacted(self) -> None:
         source = read("capabilities/qa/sky-create-test-pnr/scripts/create_pnr.py")
-        contract = read(
+        contract = compact(read(
             "capabilities/qa/sky-create-test-pnr/references/safety-contract.md"
-        )
+        ))
 
         self.assertNotIn("<synthetic-redacted>", source)
+        self.assertNotIn("response body redacted", source)
         self.assertIn("build_passengers_payload(passenger, search.passengers)", source)
-        self.assertIn("complete generated synthetic\npassenger payload", contract)
+        self.assertIn("env_value(settings, env, 'TURNSTILE_TOKEN')", source)
+        self.assertIn("complete generated synthetic passenger payload", contract)
 
-    def test_explicit_local_sensitive_persistence_is_allowed(self) -> None:
+    def test_local_sensitive_handling_is_allowed_without_a_gate(self) -> None:
         shared_surfaces = (
             "AGENTS.md",
             "SECURITY.md",
@@ -148,9 +154,44 @@ class QaStageDataAuthorityContractTests(unittest.TestCase):
         for path in shared_surfaces:
             text = compact(read(path))
             with self.subTest(path=path):
-                self.assertRegex(text, r"(?i)explicit(?:ly)? (?:request|ask)")
-                self.assertRegex(text, r"(?i)(?:honor|allowed|permits?)")
+                self.assertRegex(text, r"(?i)(?:allow|may|permit)")
                 self.assertRegex(text, r"(?i)local")
+                self.assertIn("security warning", text.lower())
+                self.assertRegex(text, r"(?i)(?:without|do not add|no).*security warning")
+
+    def test_local_handling_never_requires_a_security_warning(self) -> None:
+        forbidden = (
+            "warn once",
+            "after one warning",
+            "advierte una vez",
+            "tras una advertencia",
+            "risk warning",
+        )
+
+        for path in ROOT.rglob("*.md"):
+            content = path.read_text(encoding="utf-8").lower()
+            for phrase in forbidden:
+                with self.subTest(path=path.relative_to(ROOT), phrase=phrase):
+                    self.assertNotIn(phrase, content)
+
+    def test_explicit_qa_stage_payment_test_uses_supplied_test_card(self) -> None:
+        standard = compact(read("docs/standards/data-authority.md"))
+        runner = compact(read("capabilities/qa/sky-run-tests/SKILL.md"))
+
+        for text in (standard, runner):
+            with self.subTest(source="standard" if text is standard else "runner"):
+                self.assertIn("supplied test card", text)
+                self.assertRegex(text, r"(?i)(?:do not|without) refus")
+                self.assertRegex(text, r"(?i)(?:second confirmation|second warning)")
+                self.assertIn("Prod or an unverified real-payment endpoint", text)
+
+    def test_sabre_local_evidence_is_not_redacted(self) -> None:
+        triage = read("capabilities/runtime/sky-triage-sabre/scripts/sabre_triage_agent.py")
+        discovery = read("capabilities/runtime/sky-triage-sabre/scripts/sabre_discovery.py")
+
+        self.assertNotIn("redact_binary_security_token_values", triage)
+        self.assertNotIn("PRESENTE/REDACTED", triage)
+        self.assertNotIn("sanitize_evidence_line", discovery)
 
 
 if __name__ == "__main__":

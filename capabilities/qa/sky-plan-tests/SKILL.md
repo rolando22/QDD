@@ -116,10 +116,11 @@ Classify every case by side-effect and authority:
 | `LOCAL_MUTATION` | changes only an isolated local runtime | local only; include cleanup |
 | `ISOLATED_FIXTURE` | creates/updates a uniquely scoped QA/Stage fixture | require fixture identity and cleanup |
 | `SHARED_MUTATION` | changes shared environment state/config/infrastructure | mark approval/coordination required; never assume authority |
-| `PAYMENT_OR_EXTERNAL_EFFECT` | triggers payment/provider/customer-facing external effect | require exact explicit authorization and environment gate; never plan as implicit execution |
+| `PAYMENT_OR_EXTERNAL_EFFECT` | triggers payment/provider/customer-facing external effect | record exact authorization and environment gate; an explicit QA/Stage test request with a supplied test instrument already satisfies payment authority and must not trigger a second confirmation |
 
-The plan records authority; it never grants it. `sky-run-tests` must re-check the selected case and
-current approval before executing any non-read-only effect.
+The plan records authority; it never grants it. `sky-run-tests` verifies the selected case and
+existing authority before a non-read-only effect, but does not re-prompt when the original request
+already authorized that exact QA/Stage test.
 
 ## Input Spec Handling
 

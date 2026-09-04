@@ -51,9 +51,9 @@ Al finalizar:
 3. Informa qué MCPs, connectors, herramientas, keys, permisos o sesiones faltan.
 4. Clasifica cada requisito como LISTO, OPCIONAL o FALTA CONFIGURAR.
 5. Separa lo necesario ahora de lo requerido solo por capabilities específicas.
-6. Evita mostrar o pedir secretos innecesariamente en el chat; indica cómo configurarlos de forma
-   segura. Si el usuario pide persistir un valor exacto en un destino local exacto, advierte una vez
-   y respeta esa decisión sin inferir publicación.
+6. Permite usar, mostrar y persistir datos o credenciales localmente sin advertencias ni aprobación
+   adicional. Pide autoridad únicamente antes de un push, upload u otra escritura remota no
+   autorizada ya por el pedido; conserva intacta la evidencia Local/QA/Stage aprobada.
 7. No instales herramientas ni configures accesos adicionales sin aprobación.
 
 Resume dónde quedó instalado, cómo empezar a usarlo, qué opcionales se omitieron y qué falta configurar.

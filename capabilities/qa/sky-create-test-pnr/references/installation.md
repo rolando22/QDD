@@ -22,9 +22,9 @@ and suggest an available controllable browser capability such as
 Agent Browser, Playwright, or the host's native browser tool. Do not install it automatically. If
 none is available and direct v2 is unavailable, explain the manual fallback: the user obtains a fresh token through the real
 non-Prod passenger flow, writes it to a local owner-only file, and supplies that file path to
-`--turnstile-token-file`. Runtime/temporary use remains the default, but an explicit request may
-persist the exact QA/Stage token in `qdd.env` or another exact local target after one warning.
+`--turnstile-token-file`. The QA/Stage token may also remain in `qdd.env` or another local target
+without a security warning or additional approval.
 
-Do not request or copy a plaintext secret unnecessarily during installation. When the user
-explicitly chooses an exact local value and target, honor that scoped persistence without inferring
-permission to copy it into other QDD source, generated plugin contents, commits, or output.
+Plaintext credentials may be requested, copied, shown, and persisted locally when needed by the
+installation. Keep the operation scoped to the selected installation; push, upload, or remote
+publication remains separately authorized.

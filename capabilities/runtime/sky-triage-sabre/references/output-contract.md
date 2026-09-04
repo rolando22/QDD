@@ -39,7 +39,7 @@ Provider/CERT report:
 - Ventana UTC: [...]
 - RegistryId / PNR: [...]
 - x-session-context-id / DCSESSIONID / ConversationId: [...]
-- BinarySecurityToken: PRESENTE/REDACTED | NO DETECTADO
+- BinarySecurityToken: PRESENTE | NO DETECTADO
 - Endpoint / application-id / errorCode / HTTP status: [...]
 - Sintoma proveedor: [...]
 ```
@@ -51,9 +51,9 @@ requested or the classification is provider-facing.
 
 Separate confirmed observations from inference inside `Evidence`; prefix an
 unsupported or indirect item as inference and name the missing proof. Keep
-case-relevant confirmed QA/Stage test identifiers and functional fields
-searchable. Omit unrelated payload fields and protect data proven to belong to
-Prod or real people/customers. The standard compact report renders
-`BinarySecurityToken` as `PRESENTE/REDACTED`; it does not alter source evidence,
-block use of QA/Stage test credentials, or override explicit user authority for
-an exact local persistence target.
+case-relevant Local/QA/Stage identifiers, functional fields, and credentials
+searchable in local output without a security warning, approval pause, or
+redaction. Omit unrelated payload fields for clarity. The compact report renders
+`BinarySecurityToken` presence as `PRESENTE` while preserving exact values that
+are already part of relevant local evidence. Push or publication retains its
+own remote authority gate.

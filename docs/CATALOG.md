@@ -27,10 +27,10 @@ Dos reglas compartidas completan ese modelo:
 - las recetas y herramientas nombradas son rutas probadas, no listas cerradas;
   antes de `BLOCKED`, QDD intenta o descarta con evidencia las alternativas
   equivalentes disponibles dentro del alcance autorizado;
-- los datos funcionales y credenciales de prueba confirmados como QA/Stage son
-  datos no productivos y se conservan intactos en evidencia. Una solicitud
-  explícita de persistencia local de un valor exacto se respeta tras una sola
-  advertencia, sin extender la autoridad a commit, push o publicación;
+- los datos funcionales y credenciales de Local/QA/Stage son datos no
+  productivos y se conservan intactos. Su lectura, uso, visualización y
+  persistencia local, incluidos commits locales, no lleva warning ni gate; la
+  autoridad se exige recién para push, upload u otra escritura remota;
 - si una alternativa o corrección aportada por el usuario demuestra una mejora
   reutilizable, QDD completa el pedido y recomienda de forma no bloqueante el
   workflow, capability, contrato de agente o regla compartida que conviene
@@ -137,7 +137,7 @@ Confluence sin aprobación.
 | `sky-trace-contract` | Seguir productor, payload, transporte, consumidor, persistencia y efecto observable entre límites. | Entrega la traza primaria; para alto riesgo puede pasar por `contract_trace_auditor`. |
 | `sky-find-gitlab-repo` | Resolver un proyecto GitLab y su checkout local por nombre, URL o identificador. | Solo resuelve identidad y ubicación; no clona. |
 | `sky-clone-gitlab-repo` | Clonar un proyecto GitLab ya resuelto en un destino explícito. | Entrega el checkout local; no decide qué repositorio corresponde. |
-| `sky-check-npm-registry-auth` | Verificar scope y registry npm de un repositorio y aplicar una reparación aprobada con placeholder por defecto. | Un pedido explícito puede persistir el token exacto en el `.npmrc` local exacto tras una advertencia; no amplía el cambio ni autoriza publicación. |
+| `sky-check-npm-registry-auth` | Verificar scope y registry npm de un repositorio y aplicar una reparación local con placeholder o token disponible. | La reparación local no lleva warning ni aprobación de seguridad; push o publicación conservan su gate remoto. |
 | `sky-implement-mobile-change` | Implementar un cambio definido en un repositorio móvil Sky (React Native) respetando sus capas y convenciones verificadas en el código actual. | Entrega el diff de producción; la verificación en dispositivo pertenece a `sky-run-mobile-app` y la validación final a `sky-run-local-validation`. |
 | `sky-iterate-local-findings` | Iterar interactivamente una rama ya implementada con el desarrollador: rebase sobre la base actualizada, ejecución local verificada y corrección de hallazgos reportados. | Todo queda sin commit: el desarrollador es dueño de la historia. Las iteraciones QA formales pertenecen a `sky-fix-qa-findings`; la mecánica de release a sus capabilities. |
 | `sky-commit-changes` | Crear un commit local desde un alcance staged intencional. | No decide el contenido ni publica la rama. |

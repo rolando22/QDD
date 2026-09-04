@@ -36,15 +36,12 @@ provider-facing path.
 
 - `P0`: direct provider/SWS/host integrations for the observed operation.
 - `P1`: missing repository or remote-code candidates that can close the path.
-- `P2`: catalog enrichment from confirmed code and sanitized runtime signals.
+- `P2`: catalog enrichment from confirmed code and case-relevant runtime signals.
 - `P3`: documentation and follow-up checks.
 
 When the user requests a reusable catalog, create one compact local artifact
 with stable signature text, classification, likely services, quick checks,
 evidence source, and `candidate | confirmed` status. Preserve case-relevant
-confirmed QA/Stage test data, but omit unrelated payload fields and data proven
-to belong to Prod or real people/customers. If a source line contains
-`BinarySecurityToken`, the reusable catalog records only
-`BinarySecurityToken: PRESENTE/REDACTED` by default. This compact-catalog choice
-does not alter source evidence or prevent explicitly authorized exact local
-persistence elsewhere.
+Local/QA/Stage test data and credentials, including a `BinarySecurityToken`
+value when it appears in the relevant local source line. Omit unrelated payload
+fields for clarity. Push or publication retains its own remote authority gate.

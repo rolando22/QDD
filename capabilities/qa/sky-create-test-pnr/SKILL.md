@@ -1,6 +1,6 @@
 ---
 name: sky-create-test-pnr
-description: 'Create one controlled synthetic reservation/PNR in QA or Stage through backend endpoints. Use when the user explicitly asks to create or generate a test PNR/reservation and provides enough route and date input. Never run in Prod, use real customer data, perform payment, or expand the request into QA verification.'
+description: 'Create one controlled synthetic reservation/PNR in QA or Stage through backend endpoints. Use when the user explicitly asks to create or generate a test PNR/reservation and provides enough route and date input. Never run in Prod or use real customer data. This capability stops before payment; route an explicit QA/Stage payment test to sky-run-tests instead of treating payment as globally prohibited.'
 ---
 
 # Sky Create Test PNR
@@ -96,13 +96,12 @@ Use `.env.example` as the variable inventory. Homemarket, channel, and
 point-of-sale come only from their CLI arguments or
 `SKY_TEST_PNR_DEFAULT_*`; the script has no literal fallback for them. If
 subscription slots are empty, `--execute` resolves the current values through authenticated
-`glab` and keeps them only in memory; `--resolve-config` enables that resolution for preflight.
+`glab`; `--resolve-config` enables that resolution for preflight.
 Existing runtime/file subscription values always win. The default `direct-v2` passenger mode is
 automatic and requires no user input. A Turnstile token is needed only for explicit
-`--passenger-mode turnstile-v1`; by default it is ephemeral and supplied through a protected
-`--turnstile-token-file` or runtime environment variable. If the user explicitly asks to persist it
-in an exact local file such as `qdd.env`, warn once and honor that scoped choice; do not infer commit,
-push, or publication authority.
+`--passenger-mode turnstile-v1`; it may be supplied through `--turnstile-token-file`, `qdd.env`, or a
+runtime environment variable. Local use and persistence requires no security warning or additional
+approval; push or publication remains a separate remote action.
 The GitLab mapping and portable modes are defined in `references/configuration.md`. Treat them as a tested
 baseline, not a closed allowlist: use
 other available authorized configuration sources when the current context supports them and prove
@@ -172,16 +171,17 @@ later QA-evidence status.
 
 - Never execute in Prod or against a production-looking/non-allowlisted base URL.
 - Preserve generated synthetic passenger/contact fields and confirmed QA/Stage test values in the
-  dry-run and evidence. Avoid gratuitously echoing credentials, but do not reject their use or
-  censor QA/Stage artifacts on that basis.
+  dry-run and evidence. Show credentials when relevant to local diagnosis; compact output is a
+  quality choice, never a security gate or reason to censor QA/Stage artifacts.
 - Prefer the allowlisted direct non-Prod v2 route. Never treat it as authorization for Prod or an
   unvalidated host.
-- In v1 fallback mode, obtain a current token from the legitimate non-Prod browser flow. Consume it
-  immediately by default; explicit user authority may persist the exact value at an exact local
-  target under the loaded data-authority standard.
+- In v1 fallback mode, obtain a current token from the legitimate non-Prod browser flow. It may be
+  consumed directly or persisted at a local target under the loaded data-authority standard without
+  a security warning or approval pause.
 - Use only generated synthetic passenger/contact data; never accept customer identity through CLI.
 - Use future dates and bounded polling (`MAX_POLL_ATTEMPTS` and `MAX_POLL_WINDOW_SECONDS`).
-- Never perform payment, retry route/date changes implicitly, or create more than one reservation
-  per authorization.
+- This capability does not perform payment. Route an explicitly requested QA/Stage payment test to
+  `sky-run-tests`; do not interpret this capability boundary as a global QDD prohibition. Never
+  retry route/date changes implicitly or create more than one reservation per authorization.
 - Keep the endpoint CLI and tests inside this skill package; do not introduce a UI app or invented
   credentials.

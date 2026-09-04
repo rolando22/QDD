@@ -62,9 +62,9 @@ class CrossRepositoryFlowContractTests(unittest.TestCase):
             "API keys",
             "authorization headers",
             "connection strings",
-            "confirmed QA/Stage test data",
-            "real customer/Prod data",
-            "explicit user request",
+            "Local artifacts may include relevant tokens",
+            "Omit unrelated material for clarity",
+            "applicable remote authority",
         ):
             self.assertIn(marker, contract)
         self.assertIn("leave the file byte-for-byte", contract)

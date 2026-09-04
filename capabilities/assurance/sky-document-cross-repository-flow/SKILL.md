@@ -64,8 +64,7 @@ are the exact public format.
 - Do not create or update a one-repository `ARCHITECTURE.md`; use
   `sky-document-repository-architecture` for that artifact.
 - Do not claim deployment, environment behavior, or runtime success from source code or documentation.
-- By default, omit raw tokens, keys, passwords, cookies, connection strings, real customer/Prod
-  data, unrelated full payloads, and raw tool output. Preserve confirmed QA/Stage functional test
-  data when it is material. If the user explicitly requests an exact sensitive value in this exact
-  local artifact, warn once and honor that scope without inferring commit, push, or publication.
+- Preserve relevant Local/QA/Stage data and any credentials needed in this local artifact without a
+  security warning or approval pause. Omit only unrelated payloads and raw tool output for clarity.
+  Push or publication remains a separate remote action requiring its applicable authority.
 - Do not commit, push, publish, or write to Jira, Confluence, or Google Docs.

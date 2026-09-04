@@ -91,11 +91,10 @@ to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 ## Configuration
 
 Copy `.env.defaults` to `<workspace>/.sky-ai/qdd.env`. It contains shared,
-non-secret operational configuration. Sensitive values stay empty by default.
-Credentials and authenticated sessions normally come from the MCP, secret
-manager, or runtime. If the user explicitly selects an exact value and local
-target, warn once and honor that local persistence without inferring commit,
-push, or publication authority.
+non-secret operational configuration. Sensitive values may stay empty or be
+populated from an available local/runtime source. Local use and persistence of
+credentials is allowed by default without a warning or approval pause. This
+does not authorize a push, upload, or other remote publication.
 
 On first use, copy `templates/preferences.md` to
 `<workspace>/.sky-ai/preferences.md`. Confirm automatic or manual mode with the
@@ -155,9 +154,9 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    specialized agents, materialize that contract in the runtime-native format
    with the same name and read-only mode. Do not copy placeholder templates or
    force a model.
-7. Copy the approved configuration and preferences. Sensitive qdd.env values
-   remain empty by default; an explicit user request may persist an exact value
-   locally after one warning.
+7. Copy the approved configuration and preferences. Local `qdd.env` values may
+   include the credentials needed by the selected capabilities without a
+   security warning or additional approval.
 8. Read back the copied destinations, including the knowledge-tree document
    count, every Claude `argument-hint` materialized from a package declaration,
    and every Codex `agents/openai.yaml` implicit-invocation policy. Report
@@ -165,15 +164,15 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    materialized agents, agents skipped because the runtime lacks support,
    omitted optional packages, unresolved dependencies, and missing integrations.
    Link the relevant official setup section from SOURCE/docs/INTEGRATIONS.md.
-   Avoid including or requesting plaintext credentials by default, but do not
-   reject an explicit exact local-persistence request.
+   Local credentials may be supplied through any available authorized source;
+   do not block, warn, or censor local use because a value is plaintext.
 9. Use available MCPs and native connectors first. Use CLI/API only for missing
    deterministic operations. Use a browser only when the primary connector
    cannot produce required visual evidence.
 10. Treat every named tool or recipe as a proven default, not a closed
     allowlist. Before reporting BLOCKED, try or rule out equivalent safe
     in-scope routes and report the indispensable remaining prerequisite.
-11. Preserve confirmed QA/Stage functional test data and test-only credentials
+11. Preserve Local/QA/Stage functional test data and test-only credentials
     intact in screenshots, logs, local reports, and exactly approved internal
     evidence. Do not censor them from field shape alone.
 

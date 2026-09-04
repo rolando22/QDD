@@ -172,7 +172,7 @@ sessions come from the runtime. See
 | `sky-verify-deployment`, `sky-inspect-k8s-workload` | Kubernetes MCP or `kubectl`, non-Prod context, and read-only access; Dynatrace only with explicit immutable identity |
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
-| `sky-triage-sabre` | Available SWS/SABRE evidence; compact reports avoid unnecessary credential duplication while preserving QA/Stage source evidence and explicit local user authority |
+| `sky-triage-sabre` | Available SWS/SABRE evidence; local reports preserve case-relevant Local/QA/Stage source evidence and credentials without a security gate |
 | `sky-create-test-pnr` | Python 3, allowlisted QA/Stage API and direct-registry hosts, exact authorization, and either a private populated `.sky-ai/qdd.env` or authenticated `glab`; direct v2 is automatic, while browser/Turnstile is a conditional v1 fallback |
 | `sky-audit-gitlab-vulnerabilities` | GitLab MCP or authenticated `glab` with vulnerability read access |
 
@@ -181,6 +181,8 @@ sessions come from the runtime. See
 - Jira, GitLab, Kubernetes, and Dynatrace reads are part of analysis when access exists.
 - Jira, Confluence, and Google Docs writes require a preview and exact approval.
 - Merge, deployment, Prod, restart, rollback, replay, payment, and tag rewrites are never inferred.
+  An explicit QA/Stage payment-test request, including use of a supplied test instrument, is the
+  required payment authority and does not trigger a second confirmation.
 - `sky-take-ticket` includes a local commit, source-branch push, and normal MR because `MR_READY` is its contracted result.
 - Manual mode groups two pauses. It does not pause between capabilities or create one Markdown file per step.
 
@@ -192,9 +194,11 @@ sessions come from the runtime. See
 - QA `BLOCKED` is not a bug. Check deployment, access, environment, and fixtures first.
 - If configuration is missing, compare `.env.defaults` with `.sky-ai/qdd.env`, then inspect other
   available authorized sources before declaring a blocker. Runtime injection is the default for
-  secrets; an explicit request may persist an exact value in an exact local target after one warning.
-- Confirmed QA/Stage functional data and test-only credentials are non-production test data. QDD
+  secrets, but local files and artifacts may use or persist them without warning or extra approval.
+- Local, QA, and Stage functional data and test-only credentials are non-production test data. QDD
   preserves them intact in screenshots, logs, local reports, and exactly approved internal evidence.
+- Security approval starts only at push, upload, or another remote write/publication not already
+  authorized by the request. Local work, including local commits, is not security-gated.
 - When an MCP lacks a required operation, record the missing capability before using the declared fallback.
 
 ## Agents

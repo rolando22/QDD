@@ -42,6 +42,6 @@ skill.
 - Record what worked and what did not work.
 - Define proposed prevention/detection/mitigation actions with owner role, measurable completion
   criterion, and due date when known.
-- Preserve confirmed QA/Stage test data when material. Omit secrets and real personal/Prod data by
-  default; if the user explicitly requests an exact sensitive value in this exact local draft, warn
-  once and honor that scope without inferring publication. Never call the draft incident closure.
+- Preserve relevant Local/QA/Stage data and credentials in the local draft without a security
+  warning, approval pause, or redaction. Omit unrelated material for clarity. Publication retains
+  its own remote authority gate. Never call the draft incident closure.

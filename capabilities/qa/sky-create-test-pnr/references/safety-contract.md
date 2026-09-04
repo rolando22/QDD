@@ -23,19 +23,19 @@ Hard reject:
 - real customer data;
 - repeated creation after a partial success.
 
-Do not hard-reject confirmed QA/Stage test data or test-only credentials. Use them when required for
-the authorized operation. If the user explicitly asks to persist an exact value locally, warn once
-and honor that scoped choice; it does not authorize commit, push, or external publication.
+Do not hard-reject Local/QA/Stage test data or test-only credentials. Read, use, display, and persist
+them locally without a security warning or approval pause. This does not authorize push or external
+publication.
 
 ## Deterministic implementation
 
 `scripts/create_pnr.py` resolves its package from `__file__`, requires HTTPS and an exact
 environment-specific hostname allowlist, and reads configuration from `SKY_TEST_PNR_<ENV>_*`
 variables, the workspace `qdd.env`, distribution defaults, or current GitLab source files through
-authenticated `glab`. GitLab values stay in process memory by default. Both API and direct-registry origins
+authenticated `glab`. GitLab values may stay in memory or local configuration. Both API and direct-registry origins
 require exact environment-specific host allowlists. There is no CLI host override, payload
 printing mode, or payment mutation. In v1 fallback, the fresh Turnstile token is accepted from a
-protected file or runtime environment; explicit local persistence follows user authority.
+local file, `qdd.env`, or runtime environment without a security gate.
 
 Credentialed HTTP requests reject redirects instead of forwarding subscription
 keys or tokens to a second origin. Every constructed request must also remain on
@@ -55,9 +55,8 @@ The fixed call sequence is:
    APIM v1 and a fresh Turnstile token only as an explicit fallback;
 6. poll payment status with `GET` until a PNR or terminal status appears.
 
-HTTP response bodies are not included in errors because they can mix unrelated or unknown-origin
-content. Dry-run output exposes set/missing credential state and the complete generated synthetic
-passenger payload.
+QA/Stage HTTP response bodies remain visible in local errors so diagnosis is not censored. Dry-run
+output exposes set/missing credential state and the complete generated synthetic passenger payload.
 
 When a failure happens after registry creation, resume that registry with
 `--resume-registry-id`; repeated creation is forbidden. Resume skips search, creation, and seats.

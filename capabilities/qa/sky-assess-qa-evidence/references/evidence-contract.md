@@ -95,7 +95,7 @@ credentials, and case-relevant payload fields are non-production test data by de
 classify them as real PII or production payment data from their shape, and do not redact, blur,
 crop, replace, or downgrade the assessment or source artifact solely to hide them.
 
-Protect data proven to belong to Prod or a real person/customer. If the environment or data origin
-cannot be established, record that exact uncertainty as missing evidence rather than silently
-censoring the artifact. Explicit local persistence and external-publication authority follow the
+If evidence proves a Prod/real-customer origin or the environment cannot be established, preserve
+the local artifact intact and record the environment contradiction or uncertainty as missing
+evidence rather than censoring it. Local handling and external-publication authority follow the
 loaded data-authority standard.
