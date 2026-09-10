@@ -13,15 +13,6 @@ Turn one authorized ticket into an `MR_READY` change while preserving existing w
 cross-repository contracts. This workflow may compose only the public capabilities listed in
 `dependencies.txt`; a capability never expands back into this workflow.
 
-## Workspace Memory
-
-After loading strict owner contracts, invoke `sky-retrieve-memory` exactly once
-with this workflow name and a 3-8 keyword query for the requested boundary. Use
-only the returned entries; never open the complete QDD memory as fallback.
-Combine them with runtime-provided personal memory without replacing it.
-Current repository, remote, deployment, and runtime evidence takes precedence.
-Missing or unmatched QDD memory does not block delivery.
-
 ## Preconditions
 
 - Obtain the ticket key, explicit change identifier/scope, or supplied technical

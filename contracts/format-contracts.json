@@ -21,10 +21,10 @@
       "path": "capabilities/assurance/sky-consult-knowledge-source",
       "contracts": ["references/knowledge-source-contract.md"]
     },
-    "sky-retrieve-memory": {
-      "mode": "none",
-      "path": "capabilities/assurance/sky-retrieve-memory",
-      "contracts": []
+    "sky-seed-native-memory": {
+      "mode": "exact",
+      "path": "capabilities/assurance/sky-seed-native-memory",
+      "contracts": ["references/native-memory-seed-contract.md"]
     },
     "sky-document-cross-repository-flow": {
       "mode": "exact",

@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QUICK_START = ROOT / "docs" / "memory" / "qdd-sky.md"
+MANIFEST = ROOT / "docs" / "memory" / "qdd-sky.seed.json"
 
 
 class QuickStartMemoryTests(unittest.TestCase):
@@ -17,7 +19,7 @@ class QuickStartMemoryTests(unittest.TestCase):
 
     def test_covers_the_reusable_decision_contracts(self) -> None:
         for marker in (
-            "This QDD-managed file adds reusable operational knowledge",
+            "Reusable operational knowledge for Sky and Qurable projects.",
             "## Business boundaries",
             "Verify what a feature flag actually controls",
             "Calculate the effective SLA of scheduled processing",
@@ -40,11 +42,10 @@ class QuickStartMemoryTests(unittest.TestCase):
             "## Prepare releases without collapsing gates",
             "## Run automation as a bounded contract",
             "## Respect authority and security",
-            "## Owner map",
+            "Preserve unavailable evidence as a gap",
             "## Rules intentionally not duplicated here",
             "## Curation boundary",
             "## Memory promotion filter",
-            "residual decision memory",
             "Rules intentionally not duplicated",
             "## Memory hygiene",
             "shared memory",
@@ -53,7 +54,8 @@ class QuickStartMemoryTests(unittest.TestCase):
             self.assertNotIn(duplicated_contract, self.text)
 
     def test_remains_a_quick_start_instead_of_a_second_manual(self) -> None:
-        self.assertLess(len(self.text.split()), 1600)
+        self.assertLess(len(self.text.split()), 1500)
+        self.assertEqual(len(re.findall(r"(?m)^### ", self.text)), 18)
         self.assertNotIn("Read this in two minutes", self.text)
 
     def test_expanded_beta_is_preserved_but_not_the_active_memory(self) -> None:
@@ -72,28 +74,30 @@ class QuickStartMemoryTests(unittest.TestCase):
         for label, pattern in forbidden_patterns.items():
             self.assertIsNone(re.search(pattern, self.text), label)
 
-    def test_repository_and_installer_expose_the_quick_start(self) -> None:
+    def test_repository_and_installer_expose_seed_not_a_workspace_mirror(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         installer = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
-        relative_path = "docs/memory/qdd-sky.md"
-        index_path = "docs/memory/qdd-sky.index.json"
-        installed_path = "_qdd-docs/memory/qdd-sky.md"
-        workspace_path = ".sky-ai/memory/qdd-sky.md"
+        self.assertTrue(MANIFEST.is_file())
+        for text in (readme, installer):
+            self.assertIn("docs/memory/qdd-sky.md", text)
+            self.assertIn("qdd-sky.seed.json", text)
+        self.assertNotIn(".sky-ai/memory/qdd-sky.md", installer)
+        self.assertNotIn("qdd-sky.index.json", installer)
 
-        self.assertIn(relative_path, readme)
-        self.assertIn(relative_path, installer)
-        self.assertIn(index_path, installer)
-        self.assertIn(installed_path, installer)
-        self.assertIn(workspace_path, installer)
-
-    def test_every_workflow_retrieves_the_managed_memory_selectively(self) -> None:
+    def test_workflows_do_not_own_memory_retrieval_or_seeding(self) -> None:
         for workflow in (ROOT / "workflows").glob("*/SKILL.md"):
             text = workflow.read_text(encoding="utf-8")
             dependencies = (workflow.parent / "dependencies.txt").read_text(encoding="utf-8")
-            self.assertIn("sky-retrieve-memory", dependencies, workflow)
-            self.assertIn("invoke `sky-retrieve-memory` exactly once", text, workflow)
-            self.assertIn("never open the complete QDD memory", text, workflow)
-            self.assertIn("runtime-provided personal memory without replacing it", text, workflow)
+            self.assertNotIn("sky-retrieve-memory", dependencies, workflow)
+            self.assertNotIn("sky-seed-native-memory", dependencies, workflow)
+            self.assertNotIn("## Workspace Memory", text, workflow)
+
+    def test_retired_id_remains_historical_but_is_not_active(self) -> None:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        entries = {entry["id"]: entry for entry in manifest["entries"]}
+        self.assertEqual(len(entries), 19)
+        self.assertEqual(entries["unavailable-evidence-gap"]["status"], "retired")
+        self.assertEqual(sum(entry["status"] == "active" for entry in entries.values()), 18)
 
 
 if __name__ == "__main__":

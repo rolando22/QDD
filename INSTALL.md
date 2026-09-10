@@ -12,6 +12,8 @@ root that Claude Code, Codex, and OpenCode can each install.
 ## Selection
 
 - With no selection, install the core set: all five workflows and their complete dependency closure.
+- Install `sky-seed-native-memory` as installation support with every
+  selection, never as a workflow dependency.
 - To install one common use case, select one workflow and its dependencies.
 - For a bounded operation, select one or more capabilities and their dependencies.
 - Install a package under `optional/` only when it is explicitly selected.
@@ -74,7 +76,7 @@ The destination is flat:
 │   ├── standards/
 │   └── memory/
 │       ├── qdd-sky.md
-│       ├── qdd-sky.index.json
+│       ├── qdd-sky.seed.json
 │       └── qdd-sky-beta.md
 └── ...
 ```
@@ -93,16 +95,18 @@ Versioned team standards follow the same portable rule: copy `docs/standards/`
 to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 `../_qdd-docs/standards/`; do not replace them with personal preferences.
 
-Copy `docs/memory/` to `<runtime>/_qdd-docs/memory/`, then materialize
-`qdd-sky.md` and `qdd-sky.index.json` under `<workspace>/.sky-ai/memory/`.
-These two destinations are QDD-managed: create them on first installation and
-refresh them when the packaged sources change. Preserve every other file under
-`<workspace>/.sky-ai/memory/`; those files contain existing runtime, workspace,
-or user memory. `sky-retrieve-memory` uses the packaged copy as authority and
-refreshes the same two mirrors by checksum, so Codex, Claude, and OpenCode do
-not depend on a runtime-specific startup hook for freshness.
-`qdd-sky-beta.md` remains packaged for explicit comparison and is not
-materialized into workspace memory by default.
+Copy `docs/memory/` to `<runtime>/_qdd-docs/memory/`. The Markdown and
+`qdd-sky.seed.json` are portable seed sources, not a second memory store. Do
+not mirror them under `.sky-ai`, inject them into startup context, or make a
+workflow retrieve them.
+
+During installation or update, `sky-seed-native-memory` may import the active
+records once into a verified project-scoped provider. Engram MCP is currently
+the only supported adapter. Preview every ADD, UPDATE, UNCHANGED, CONFLICT, and
+RETIRED state and include the exact provider, project, and records in the
+installation approval before applying it. If no verified adapter exists,
+report `NOT_ACTIVATED_UNSUPPORTED`, perform zero memory writes, and leave the
+packaged seed available for a future adapter. Never seed `qdd-sky-beta.md`.
 
 ## Configuration
 
@@ -139,20 +143,22 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    root, Codex or Claude, and its flat skills runtime. If there is more than one
    possible destination, stop and show the exact choices.
 2. If SELECTION is empty, select all five packages under SOURCE/workflows.
-   Otherwise select only the supplied names. Locate each SKILL.md and resolve
-   dependencies.txt recursively.
+   Otherwise select only the supplied names. In both cases, also select
+   SOURCE/capabilities/assurance/sky-seed-native-memory as installation
+   support. Locate each SKILL.md and resolve dependencies.txt recursively.
+   Never add the memory seeder to a workflow dependency file.
 3. Show one table with source, destination, and NEW / UPDATE / UNCHANGED status.
    Include:
    SOURCE/docs/knowledge-source -> RUNTIME/_qdd-docs/knowledge-source
    SOURCE/docs/standards -> RUNTIME/_qdd-docs/standards
    SOURCE/docs/memory -> RUNTIME/_qdd-docs/memory
-   SOURCE/docs/memory/qdd-sky.md
-     -> <workspace>/.sky-ai/memory/qdd-sky.md
-   SOURCE/docs/memory/qdd-sky.index.json
-     -> <workspace>/.sky-ai/memory/qdd-sky.index.json
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
+   Separately run the memory seeder in `plan` mode. Show its provider, project,
+   seed version, and every `ADD / UPDATE / UNCHANGED / CONFLICT / RETIRED`
+   record. A missing or unsupported provider is
+   `NOT_ACTIVATED_UNSUPPORTED`, not a blocker for QDD installation.
    Separately show every integration required by the selected closure as
    READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / DEFERRED / NOT_SELECTED.
    Offer setup, but allow the user to defer it or use another installation
@@ -161,14 +167,13 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    metadata checks; do not validate access by performing a write. Suggest available plugins or
    connectors named by a selected package's installation reference, but never install one
    automatically. When that reference marks a browser as not required, do not suggest it.
-4. Request one approval for the exact NEW/UPDATE destinations.
+4. Request one approval for the exact NEW/UPDATE destinations and, when the
+   memory plan has writes, its provider, project, and `ADD`/`UPDATE` IDs.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
    versioned team standards to RUNTIME/_qdd-docs/standards. Copy the packaged
-   memory to RUNTIME/_qdd-docs/memory. Materialize its qdd-sky.md and
-   qdd-sky.index.json as the two QDD-managed files under
-   <workspace>/.sky-ai/memory/: create them when absent and replace only those
-   files when packaged content changes. Preserve every sibling memory file.
+   memory to RUNTIME/_qdd-docs/memory. Do not create or update any
+   `<workspace>/.sky-ai/memory/` mirror.
    Preserve executable permissions, keep skill packages
    flat, and preserve unrelated skills and documentation. For a Claude
    destination, materialize only an
@@ -183,10 +188,11 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
 7. Copy the approved configuration and preferences. Local `qdd.env` values may
    include the credentials needed by the selected capabilities without a
    security warning or additional approval.
-8. Read back the copied destinations, including the knowledge-tree document
-   count, `_qdd-docs/memory/qdd-sky.md`, `_qdd-docs/memory/qdd-sky.index.json`,
-   both equal QDD-managed workspace copies, preservation of sibling memory
-   files, one bounded `sky-retrieve-memory` no-match/read-back check, every
+8. Apply the approved native-memory plan through `sky-seed-native-memory`, then
+   read every changed provider record back as its contract requires. A partial
+   provider failure does not activate a fallback or rewrite unrelated memory.
+   Read back the copied destinations, including the knowledge-tree document
+   count, `_qdd-docs/memory/qdd-sky.md`, `_qdd-docs/memory/qdd-sky.seed.json`, every
    Claude `argument-hint`
    materialized from a package declaration, and every Codex
    `agents/openai.yaml` implicit-invocation policy. Report
@@ -207,8 +213,10 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
     evidence. Do not censor them from field shape alone.
 
 Do not install standalone capabilities, optional packages, hooks, or global
-configuration outside the selected closure. Packaged agents travel only with
-their owner capability and are materialized only when supported.
+configuration outside the selected closure, except the declared
+`sky-seed-native-memory` installation support. Packaged
+agents travel only with their owner capability and are materialized only when
+supported.
 ```
 
 ## Agents

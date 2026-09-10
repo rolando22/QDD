@@ -11,15 +11,6 @@ Prove expected behavior for an identified candidate without confusing test execu
 quality, Jira publication, or deployment health. Compose only the capabilities in
 `dependencies.txt`.
 
-## Workspace Memory
-
-After loading strict owner contracts, invoke `sky-retrieve-memory` exactly once
-with this workflow name and a 3-8 keyword query for the requested boundary. Use
-only the returned entries; never open the complete QDD memory as fallback.
-Combine them with runtime-provided personal memory without replacing it.
-Current repository, remote, deployment, and runtime evidence takes precedence.
-Missing or unmatched QDD memory does not block verification.
-
 ## Reference Loading
 
 At workflow entry, read `references/verification-handoff.md` completely. It is the exact terminal

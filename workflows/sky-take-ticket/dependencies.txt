@@ -1,4 +1,3 @@
-sky-retrieve-memory
 sky-explore-code
 sky-consult-knowledge-source
 sky-reconstruct-ticket-branch

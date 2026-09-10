@@ -10,15 +10,6 @@ description: 'Prepare a verified change for release by validating release inputs
 Create a `RELEASE_READY` handoff from already verified changes. This workflow consumes verification
 evidence; it never owns test execution or QA publication.
 
-## Workspace Memory
-
-After loading strict owner contracts, invoke `sky-retrieve-memory` exactly once
-with this workflow name and a 3-8 keyword query for the requested boundary. Use
-only the returned entries; never open the complete QDD memory as fallback.
-Combine them with runtime-provided personal memory without replacing it.
-Current repository, remote, deployment, and runtime evidence takes precedence.
-Missing or unmatched QDD memory does not block release preparation.
-
 ## Reference Loading
 
 1. Read `references/classic-preparation-flow.md` completely at workflow entry

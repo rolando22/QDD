@@ -1,12 +1,6 @@
 # QDD Sky memory
 
-This QDD-managed file adds reusable operational knowledge to the workspace
-memory. Strict workflow and capability contracts remain authoritative. Recheck
-mutable facts in current code, configuration, remote refs, deployed artifacts,
-or runtime evidence.
-
-Workspace-specific and user-authored memories live in separate files beside
-this one. QDD installation and updates refresh only this managed file.
+Reusable operational knowledge for Sky and Qurable projects.
 
 ## Business boundaries
 
@@ -109,11 +103,6 @@ Changing a workflow, manifest, decorator, or application configuration proves
 only the declared intent. After deployment, verify the external state it should
 reconcile; existing platform policy, import maps, or broker bindings may remain
 unchanged.
-
-### Preserve unavailable evidence as a gap
-
-If a required evidence path is unavailable, use an authorized read-only
-alternative and keep the inaccessible hop as missing evidence.
 
 ## Testing and measurement
 

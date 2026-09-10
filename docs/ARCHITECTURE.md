@@ -62,22 +62,20 @@ environment-configured, or external documentation root is part of this contract.
 Portable team standards live under `docs/standards` and are installed beside
 the knowledge source at `../_qdd-docs/standards`.
 
-The versioned QDD memory seed and bilingual sidecar index live at
-`docs/memory/qdd-sky.md` and `docs/memory/qdd-sky.index.json`. Both are packaged
-under `../_qdd-docs/memory/` and mirrored as QDD-managed files under
-`<workspace>/.sky-ai/memory/`; every sibling user/runtime memory file is
-preserved. `sky-retrieve-memory` uses the packaged copy as authority, refreshes
-only those two managed mirrors by checksum, and deterministically returns at
-most three indexed headings and 300 words. A no-match result never falls back
-to the complete memory. The five workflows invoke this capability after their
-strict owner contracts and combine its bounded result with runtime-provided
-personal memory.
-The index is lexical, bilingual, offline, and dependency-free. It is not an
-embedding store or an adapter to a runtime's global/native memory. Contract
-tests measure recall, noise, output size, and retrieved-context reduction;
-end-to-end token savings require observed usage from repeated model runs.
-The expanded `docs/memory/qdd-sky-beta.md` is packaged for explicit comparison
-but is not materialized or retrieved by default.
+The versioned QDD memory seed and stable manifest live at
+`docs/memory/qdd-sky.md` and `docs/memory/qdd-sky.seed.json`. Both are packaged
+under `../_qdd-docs/memory/`. `sky-seed-native-memory` is an installation/update
+operation, never a workflow dependency: it previews idempotent changes, writes
+only the `qdd-sky/*` namespace through a verified provider adapter, and proves
+each write by reading the complete provider record back. Engram MCP is the
+first supported adapter. Other providers remain inactive until their import,
+identity, and read-back contracts are verified.
+
+The provider owns indexing and retrieval after activation. QDD creates no
+workspace mirror, startup context injection, or recurring workflow lookup.
+Retired IDs remain in the manifest without automatic deletion. The expanded
+`docs/memory/qdd-sky-beta.md` is packaged for explicit comparison and is never
+seeded.
 
 ## Public layers
 

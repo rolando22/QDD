@@ -194,7 +194,7 @@ responsabilidad.
 
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
-| `sky-retrieve-memory` | Recuperar hasta tres aprendizajes relevantes desde el índice local bilingüe de QDD. | Sin red ni embeddings; no carga la memoria completa, no indexa memoria personal y no sustituye evidencia actual. |
+| `sky-seed-native-memory` | Sembrar o actualizar los aprendizajes curados de QDD una vez en una memoria persistente compatible. | Actualmente adapta Engram; no participa de workflows, no crea un store paralelo y deja otros proveedores sin modificar. |
 | `sky-audit-tech-debt` | Auditar deuda técnica local con evidencia y prioridad explícita. | Es de solo lectura; no implementa las mejoras. |
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |

@@ -12,15 +12,6 @@ impact, and next decisive cut.
 This workflow is read-only. It may compose the runtime capabilities in `dependencies.txt`, but those
 capabilities remain independently invocable and never expand into this workflow.
 
-## Workspace Memory
-
-After loading strict owner contracts, invoke `sky-retrieve-memory` exactly once
-with this workflow name and a 3-8 keyword query for the requested boundary. Use
-only the returned entries; never open the complete QDD memory as fallback.
-Combine them with runtime-provided personal memory without replacing it.
-Current repository, remote, deployment, and runtime evidence takes precedence.
-Missing or unmatched QDD memory does not block investigation.
-
 ## Entry Gate
 
 Determine or obtain:

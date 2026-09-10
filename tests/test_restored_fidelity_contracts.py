@@ -715,6 +715,9 @@ class FlatInstallClosureTests(unittest.TestCase):
                 (runtime / "_qdd-docs" / "memory" / "qdd-sky.md").is_file()
             )
             self.assertTrue(
+                (runtime / "_qdd-docs" / "memory" / "qdd-sky.seed.json").is_file()
+            )
+            self.assertTrue(
                 (runtime / "_qdd-docs" / "memory" / "qdd-sky-beta.md").is_file()
             )
 

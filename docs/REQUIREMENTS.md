@@ -41,7 +41,7 @@ Kubernetes-dependent capability.
 | Surface | Requirement when used |
 |---|---|
 | Local repository | Git and a checkout of the target repository |
-| Indexed QDD memory | Python 3; packaged Markdown and sidecar index, with no network or credentials |
+| Native QDD memory seed | Python 3 plus a verified provider adapter; currently Engram MCP. Without one, the seed stays packaged and inactive. |
 | Jira and Confluence | Configured Atlassian MCP |
 | GitLab | GitLab MCP; Git, `glab`, or API for unsupported operations |
 | Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |

@@ -307,9 +307,7 @@ def write_hooks(plugin_dir: Path) -> None:
     """Bootstrap `.sky-ai/` on session start.
 
     There is no post-install hook, so first-run state is done from
-    `SessionStart`. User-owned configuration and memory are preserved; only the
-    QDD-managed memory source and index are refreshed when packaged content
-    changes. Retrieval performs the same refresh on runtimes without this hook.
+    `SessionStart`. User-owned configuration and preferences are preserved.
     """
     hooks_dir = plugin_dir / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
@@ -338,27 +336,18 @@ def write_hooks(plugin_dir: Path) -> None:
     script = hooks_dir / "bootstrap-sky-ai.sh"
     script.write_text(
         """#!/usr/bin/env bash
-# Seed the workspace QDD Sky configuration and managed memory. Existing config,
-# preferences, and user memory are preserved. Only the two named QDD files are
-# managed.
+# Seed the workspace QDD Sky configuration. Existing config and preferences are
+# preserved.
 set -euo pipefail
 
 workspace="${CLAUDE_PROJECT_DIR:-$PWD}"
 plugin_root="${CLAUDE_PLUGIN_ROOT:?CLAUDE_PLUGIN_ROOT is not set}"
 
-mkdir -p "$workspace/.sky-ai/memory"
+mkdir -p "$workspace/.sky-ai"
 [ -f "$workspace/.sky-ai/qdd.env" ] \\
   || cp "$plugin_root/config/qdd.env.defaults" "$workspace/.sky-ai/qdd.env"
 [ -f "$workspace/.sky-ai/preferences.md" ] \\
   || cp "$plugin_root/config/preferences.md" "$workspace/.sky-ai/preferences.md"
-
-for memory_name in qdd-sky.md qdd-sky.index.json; do
-  memory_source="$plugin_root/skills/_qdd-docs/memory/$memory_name"
-  memory_target="$workspace/.sky-ai/memory/$memory_name"
-  if ! cmp -s "$memory_source" "$memory_target"; then
-    cp "$memory_source" "$memory_target"
-  fi
-done
 """,
         encoding="utf-8",
     )
