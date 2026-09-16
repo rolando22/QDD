@@ -164,30 +164,48 @@ frecuentes solo aparece si venís del canal que corresponde.
 
 ### `/checkout` · Pago
 
-`app-retail-payment-process` — **✅ Confirmado**, es el MFE que más servicios toca:
+`app-retail-payment-process` — **✅ Confirmado**. El MFE **no** llama a los microservicios de
+pasarela. Casi todas las rutas `/wallet` y `/v2/wallet` salen de `VUE_APP_API_GATEWAY_ADDRESS`
+(`WALLET_MS_CONFIG` y `WALLET_API` son el mismo host).
 
-| Llamada | Servicio |
-|---|---|
-| `GET /wallet/access-token/{id}` | 🔶 `sky-wallet-api` |
-| `GET /v2/wallet/payment-methods` | 🔶 `sky-ms-wallet` |
-| `POST /v2/wallet/payment` · `/v2/wallet/payment/bnlp` | 🔶 `sky-ms-wallet` (bnlp = buy now, pay later) |
-| `POST /v2/wallet/payment/{}/{}/capture` | 🔶 `sky-ms-wallet` |
-| `GET /wallet/payment/status/{id}` | 🔶 `sky-ms-wallet` |
-| `POST /v2/wallet/niubiz/token` · `/niubiz/capture/{}` | `wallet-niubiz-ms` |
-| `POST /v2/wallet/deuna/token` | `wallet-deuna-il` |
-| `POST /wallet/paypal-tokenize/token` · `/agreement` | `wallet-paypal-ms` |
-| `POST /v2/wallet/redeem-giftcard` · `/check/voucher-giftcard` | `wallet-giftcard-ms` |
-| `GET /v2/wallet/credit-line/{}` | `wallet-credit-line-bff` |
-| `GET /wallet/validate/ruc/{}` | `wallet-ruc-ms` |
-| `POST /wallet/validate-installments` | 🔶 `sky-ms-wallet` |
-| `GET /sky-cash/account` | `wallet-skycash-ms` |
-| `GET /user/branchoffices/main-data` | `business-users` |
-| — | `VUE_APP_BUSINESS_BOOKINGS_URI` → `business-bookings` |
+Flujo canónico: [retail-checkout-payment](../../knowledge-source/flows/mdp/retail-checkout-payment.md).
 
-**El flujo de pago:** `access-token` → `payment-methods` → tokenización con el proveedor
-(Niubiz / DEUNA / PayPal según medio) → `payment` → `capture` → polling de `payment/status`.
-El wallet es un router: hay **un microservicio por medio de pago** (~25 en el ecosistema),
-y el MFE solo habla con el que corresponde al método elegido.
+```text
+MFE → APIM /wallet → 🔶 sky-wallet-api → ✅ sky-ms-wallet
+                                          → PaymentGatewayFactory (slug)
+                                          → wallet-*-ms / wallet-deuna-il
+                                          → sky-ms-crud-wallet
+                                          → payment-management-publisher-ms
+```
+
+| Llamada del MFE | Destino inmediato | Quién ejecuta después |
+|---|---|---|
+| `POST /wallet/access-token/{id}` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` |
+| `POST /v2/wallet/payment-methods` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` |
+| `POST /v2/wallet/payment` · `/v2/wallet/payment/bnlp` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` (bnlp = buy now, pay later) |
+| `POST /v2/wallet/payment/{}/{}/capture` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` |
+| `GET /wallet/payment/status/{id}` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` |
+| `POST /v2/wallet/niubiz/token` · `/niubiz/capture/{}` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` → `wallet-niubiz-ms` |
+| `POST /v2/wallet/deuna/token` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` → `wallet-deuna-il` |
+| `POST /wallet/paypal-tokenize/token` · `/agreement` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` → adapter PayPal |
+| `POST /v2/wallet/redeem-giftcard` · `/check/voucher-giftcard` | 🔶 `sky-wallet-api` | check giftcard puede ir a `wallet-giftcard-ms`; redeem pasa por `sky-ms-wallet` |
+| `GET /v2/wallet/credit-line/{}` | 🔶 `sky-wallet-api` | 🔶 `wallet-credit-line-bff` / BL |
+| `GET /wallet/validate/ruc/{}` | 🔶 `sky-wallet-api` | 🔶 `wallet-ruc-ms` |
+| `POST /wallet/validate-installments` | 🔶 `sky-wallet-api` | ✅ `sky-ms-wallet` |
+| `GET /sky-cash/account` | ✅ `wallet-skycash-ms` (`VUE_APP_SKY_CASH_API_URL`) | canal lateral; el cargo vuelve a Wallet |
+| Travel Bank account | ✅ URI de account | canal lateral; slug `travel-bank` cobra en Wallet |
+| `GET /user/branchoffices/main-data` | `business-users` | corporativo |
+| — | `VUE_APP_BUSINESS_BOOKINGS_URI` → `business-bookings` | BNPL corporativo |
+
+**El flujo de pago:** `payment-methods` → tokenización opcional (Niubiz / DEUNA / PayPal **vía Wallet API**)
+→ `payment` → `capture` si aplica → polling de `payment/status` → evento `wallet-order-settled`.
+Hay un microservicio por medio, pero **el router es `sky-ms-wallet`**, no el MFE.
+
+Pagos combinados (parcial + pasarela), documentados aparte:
+
+- [Loyalty / SKY Plus](../../knowledge-source/flows/mdp/combined-payment-loyalty.md)
+- [Billetera SKY (SkyCash) / Travel Bank](../../knowledge-source/flows/mdp/combined-payment-billetera.md)
+- [Giftcard / travel voucher](../../knowledge-source/flows/mdp/combined-payment-voucher.md)
 
 ### `/booking` · Confirmación
 
