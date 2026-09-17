@@ -12,6 +12,8 @@ root that Claude Code, Codex, and OpenCode can each install.
 ## Selection
 
 - With no selection, install the core set: all five workflows and their complete dependency closure.
+- Install `sky-seed-native-memory` as installation support with every
+  selection, never as a workflow dependency.
 - To install one common use case, select one workflow and its dependencies.
 - For a bounded operation, select one or more capabilities and their dependencies.
 - Install a package under `optional/` only when it is explicitly selected.
@@ -68,9 +70,13 @@ The destination is flat:
 ├── sky-refine-ticket/
 ├── sky-explore-code/
 ├── _qdd-docs/
-│   └── knowledge-source/
-│       ├── SkyDocs/
-│       └── flows/
+│   ├── knowledge-source/
+│   │   ├── SkyDocs/
+│   │   └── flows/
+│   ├── standards/
+│   └── memory/
+│       ├── qdd-sky.md
+│       └── qdd-sky.seed.json
 └── ...
 ```
 
@@ -87,6 +93,45 @@ path is configured.
 Versioned team standards follow the same portable rule: copy `docs/standards/`
 to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 `../_qdd-docs/standards/`; do not replace them with personal preferences.
+
+Copy only `docs/memory/qdd-sky.md` and `docs/memory/qdd-sky.seed.json` to
+`<runtime>/_qdd-docs/memory/`. These are portable seed sources, not a second
+memory store. Never recursively copy `docs/memory/` or install maintenance
+reports, synthetic evidence, or comparison drafts from `docs/maintenance/`. Do
+not mirror them under `.sky-ai`, inject them into startup context, or make a
+workflow retrieve them.
+
+### Choose the memory destination
+
+Memory destination is a required installation choice, separate from where the
+skills are installed. Offer **Codex**, **Claude**, **Engram**, or **none** and
+reuse an explicit choice already supplied. Do not infer it from the active
+agent. Show each option's readiness before asking; the user may defer memory
+without blocking installation.
+
+| Choice | Actual destination | Successful import means |
+|---|---|---|
+| Codex | Selected host's native `memories/extensions/ad_hoc/notes/` | Submitted for native consolidation; recall remains pending |
+| Claude | Confirmed project auto-memory directory and its `MEMORY.md` index | Native files and index verified; recall still needs a fresh session |
+| Engram | Confirmed MCP provider/project | Native records verified; recall still needs a fresh session |
+| none | No memory writes | `SKIPPED`; packaged seed remains available |
+
+After the choice, use `sky-seed-native-memory` to resolve the exact root and
+project and preview ADD, UPDATE, UNCHANGED, CONFLICT, and RETIRED records.
+Include the chosen destination and exact content in the installation approval.
+Codex and Claude use `references/native-file-adapters.md` and the bundled
+`native_memory.py`; Engram uses the MCP contract. Do not change native-memory
+settings without the user's setup choice. On a new machine initialize the
+selected provider and resolve its actual memory location before applying.
+An unavailable interface returns `NOT_ACTIVATED_UNSUPPORTED` with zero writes,
+never an automatic switch to another provider.
+
+For a **prebuilt plugin**, finish installation by invoking
+`sky-seed-native-memory plan` in the installed runtime. This is the same
+mandatory destination-choice step, including none. Plugin installation alone
+only copies packages: the plugin manager has no portable post-install dialog.
+There is no silent memory import or recurring workflow/startup memory hook.
+
 
 ## Configuration
 
@@ -116,6 +161,7 @@ Install QDD Sky in this workspace.
 
 SOURCE=<absolute-path-to-QDD_Sky>
 SELECTION=<optional: workflow, capabilities, or explicit optional package>
+MEMORY_DESTINATION=<optional explicit choice: codex, claude, engram, none>
 
 1. Read SOURCE/INSTALL.md, SOURCE/docs/REQUIREMENTS.md,
    SOURCE/docs/INTEGRATIONS.md, every `references/installation.md` included by the selected
@@ -123,15 +169,27 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    root, Codex or Claude, and its flat skills runtime. If there is more than one
    possible destination, stop and show the exact choices.
 2. If SELECTION is empty, select all five packages under SOURCE/workflows.
-   Otherwise select only the supplied names. Locate each SKILL.md and resolve
-   dependencies.txt recursively.
+   Otherwise select only the supplied names. In both cases, also select
+   SOURCE/capabilities/assurance/sky-seed-native-memory as installation
+   support. Locate each SKILL.md and resolve dependencies.txt recursively.
+   Never add the memory seeder to a workflow dependency file.
 3. Show one table with source, destination, and NEW / UPDATE / UNCHANGED status.
    Include:
    SOURCE/docs/knowledge-source -> RUNTIME/_qdd-docs/knowledge-source
    SOURCE/docs/standards -> RUNTIME/_qdd-docs/standards
+   SOURCE/docs/memory/qdd-sky.md -> RUNTIME/_qdd-docs/memory/qdd-sky.md
+   SOURCE/docs/memory/qdd-sky.seed.json -> RUNTIME/_qdd-docs/memory/qdd-sky.seed.json
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
+   Offer Codex, Claude, Engram, or none as a separate memory destination.
+   Reuse MEMORY_DESTINATION if supplied; otherwise ask and wait for the choice.
+   Show readiness without choosing automatically. With none, report SKIPPED.
+   Otherwise resolve the chosen native memory root, verify enabled memory and
+   run the memory seeder in `plan` mode. Show its provider, destination, project,
+   seed version, and every `ADD / UPDATE / UNCHANGED / CONFLICT / RETIRED`
+   record. A missing or unsupported provider is
+   `NOT_ACTIVATED_UNSUPPORTED`, not a blocker for QDD installation.
    Separately show every integration required by the selected closure as
    READY / MISSING_OPTIONAL / BLOCKED_REQUIRED / DEFERRED / NOT_SELECTED.
    Offer setup, but allow the user to defer it or use another installation
@@ -140,12 +198,18 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    metadata checks; do not validate access by performing a write. Suggest available plugins or
    connectors named by a selected package's installation reference, but never install one
    automatically. When that reference marks a browser as not required, do not suggest it.
-4. Request one approval for the exact NEW/UPDATE destinations.
+4. Request one approval for the exact NEW/UPDATE destinations and, when the
+   memory plan has writes, its provider, project, and `ADD`/`UPDATE` IDs.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
-   versioned team standards to RUNTIME/_qdd-docs/standards. Preserve
-   executable permissions, keep skill packages flat, and preserve unrelated
-   skills and documentation. For a Claude destination, materialize only an
+   versioned team standards to RUNTIME/_qdd-docs/standards. Copy only the two
+   memory seed files listed in step 3 to RUNTIME/_qdd-docs/memory; never copy
+   the entire source memory directory or maintenance material. Do not create
+   or update any
+   `<workspace>/.sky-ai/memory/` mirror.
+   Preserve executable permissions, keep skill packages
+   flat, and preserve unrelated skills and documentation. For a Claude
+   destination, materialize only an
    exact `argument-hint` declared by the package as specified above; never
    infer one. Do not inject Claude-only frontmatter into Codex packages. For a
    Codex destination, preserve any package `agents/openai.yaml` exactly and
@@ -157,9 +221,19 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
 7. Copy the approved configuration and preferences. Local `qdd.env` values may
    include the credentials needed by the selected capabilities without a
    security warning or additional approval.
-8. Read back the copied destinations, including the knowledge-tree document
-   count, every Claude `argument-hint` materialized from a package declaration,
-   and every Codex `agents/openai.yaml` implicit-invocation policy. Report
+8. Unless memory was skipped or deferred, apply the approved native-memory
+   plan through `sky-seed-native-memory`, then
+   read every changed provider record back as its contract requires. A partial
+   provider failure does not activate a fallback or rewrite unrelated memory.
+   Carry forward its exact terminal state: Codex submission is
+   SUBMITTED_PENDING_CONSOLIDATION, not proof of activation or recall.
+   Report memory destination, changed records, conflicts, consolidation and
+   recall separately from skill installation success.
+   Read back the copied destinations, including the knowledge-tree document
+   count, `_qdd-docs/memory/qdd-sky.md`, `_qdd-docs/memory/qdd-sky.seed.json`, every
+   Claude `argument-hint`
+   materialized from a package declaration, and every Codex
+   `agents/openai.yaml` implicit-invocation policy. Report
    installed, updated, unchanged,
    materialized agents, agents skipped because the runtime lacks support,
    omitted optional packages, unresolved dependencies, and missing integrations.
@@ -177,8 +251,10 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
     evidence. Do not censor them from field shape alone.
 
 Do not install standalone capabilities, optional packages, hooks, or global
-configuration outside the selected closure. Packaged agents travel only with
-their owner capability and are materialized only when supported.
+configuration outside the selected closure, except the declared
+`sky-seed-native-memory` installation support. Packaged
+agents travel only with their owner capability and are materialized only when
+supported.
 ```
 
 ## Agents

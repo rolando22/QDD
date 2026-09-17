@@ -227,8 +227,33 @@ class PluginBuildTests(unittest.TestCase):
             (docs / "knowledge-source" / "flows" / "mdp" / "combined-payment-voucher.md").is_file()
         )
         self.assertTrue((docs / "standards" / "sky-delivery-destinations.md").is_file())
+        self.assertTrue((docs / "memory" / "qdd-sky.md").is_file())
+        self.assertEqual(
+            {path.name for path in (docs / "memory").iterdir()},
+            {"qdd-sky.md", "qdd-sky.seed.json"},
+        )
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())
+
+    def test_maintenance_evidence_is_not_distributed_or_referenced(self) -> None:
+        excluded_names = {
+            "qdd-sky-beta.md", "native-adapter-validation.md", "codex-native-recall.json",
+            "maintain_memory_seed.py",
+        }
+        for path in self.out.rglob("*"):
+            self.assertNotIn(path.name, excluded_names, path)
+            if path.is_file() and path.suffix in {".md", ".json", ".py", ".yaml", ".sh", ".js"}:
+                text = path.read_text(encoding="utf-8")
+                for marker in ("amber-orbit-7319", "Lantern workshop", "docs/maintenance/"):
+                    self.assertNotIn(marker, text, path)
+
+    def test_installed_seeder_does_not_expose_checksum_maintenance(self) -> None:
+        seeder = self.out / "skills/sky-seed-native-memory/scripts/seed_memory.py"
+        result = subprocess.run(
+            [sys.executable, str(seeder), "--help"], capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("update-checksums", result.stdout)
 
     def test_relative_references_resolve_inside_each_plugin(self) -> None:
         for skills_dir in [self.out / "skills", *self.out.glob("optional/*/skills")]:
@@ -376,8 +401,21 @@ class PluginBuildTests(unittest.TestCase):
         for seeded in ("qdd.env.defaults", "preferences.md"):
             self.assertTrue((self.out / "config" / seeded).is_file())
 
-    def test_bootstrap_hook_seeds_once_and_preserves_existing_configuration(self) -> None:
+        qdd_memory = self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.md"
+        self.assertTrue(qdd_memory.is_file())
+        self.assertTrue(
+            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.seed.json").is_file()
+        )
+        self.assertFalse(
+            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky-beta.md").exists()
+        )
+
+    def test_bootstrap_hook_preserves_configuration_and_does_not_manage_memory(self) -> None:
         with tempfile.TemporaryDirectory() as workspace:
+            memory_dir = Path(workspace) / ".sky-ai" / "memory"
+            memory_dir.mkdir(parents=True)
+            existing_memory = memory_dir / "qdd-sky.md"
+            existing_memory.write_text("legacy user-owned file", encoding="utf-8")
             environment = {
                 "CLAUDE_PROJECT_DIR": workspace,
                 "CLAUDE_PLUGIN_ROOT": str(self.out),
@@ -392,6 +430,48 @@ class PluginBuildTests(unittest.TestCase):
 
             self.assertEqual(subprocess.run([script], env=environment).returncode, 0)
             self.assertEqual(preferences.read_text(encoding="utf-8"), "user choice")
+            self.assertEqual(
+                existing_memory.read_text(encoding="utf-8"),
+                "legacy user-owned file",
+            )
+
+    def test_installed_seeder_validates_packaged_seed_without_workspace_mirror(self) -> None:
+        seeder = (
+            self.out
+            / "skills"
+            / "sky-seed-native-memory"
+            / "scripts"
+            / "seed_memory.py"
+        )
+        self.assertTrue(seeder.stat().st_mode & 0o111)
+        with tempfile.TemporaryDirectory() as workspace:
+            result = subprocess.run(
+                ["python3", str(seeder), "check"],
+                check=True,
+                capture_output=True,
+                text=True,
+                cwd=workspace,
+            )
+            self.assertIn("VALID active=18 retired=1", result.stdout)
+            self.assertFalse((Path(workspace) / ".sky-ai" / "memory").exists())
+            native = seeder.with_name("native_memory.py")
+            destination = Path(workspace) / "claude-memory"
+            planned = subprocess.run(
+                ["python3", str(native), "plan", "--provider", "claude",
+                 "--destination", str(destination), "--project", workspace],
+                check=True, capture_output=True, text=True, cwd=workspace,
+            )
+            plan = json.loads(planned.stdout)
+            self.assertEqual(plan["counts"]["ADD"], 18)
+            self.assertFalse(destination.exists())
+            applied = subprocess.run(
+                ["python3", str(native), "apply", "--provider", "claude",
+                 "--destination", str(destination), "--project", workspace,
+                 "--approve-plan", plan["plan_id"]],
+                check=True, capture_output=True, text=True, cwd=workspace,
+            )
+            self.assertEqual(json.loads(applied.stdout)["state"], "ACTIVATED")
+            self.assertTrue((destination / "MEMORY.md").is_file())
 
 
 if __name__ == "__main__":

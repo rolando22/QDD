@@ -26,6 +26,11 @@ Before completing a repository-wide format-contract change, run:
 python3 scripts/run_tests.py
 ```
 
+Memory adapter validation procedures, captured evidence, and comparison drafts
+are [maintainer documentation](docs/maintenance/memory/README.md). They are not
+part of the plugin or installation payload. Keep `docs/memory/` limited to the
+active seed pair; the build copies those two files explicitly.
+
 ## Release increments
 
 Every pull request receives `release:minor` by default. Select one of these

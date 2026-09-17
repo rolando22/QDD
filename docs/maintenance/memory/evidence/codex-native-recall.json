@@ -1,0 +1,47 @@
+{
+  "provider": "Codex CLI 0.153.4",
+  "date": "2026-09-17",
+  "fixture": "wholly synthetic fictional Lantern workshop; no private QDD entries",
+  "scope": "adapter consolidation and one fresh-session recall; not all real seed entries",
+  "source_events_sha256": "74ae779a189221522105d5fe20f59781502d5e3478aad2d073465bc62dfdc861",
+  "recall_thread_id": "01a0b011-69da-7ae0-96b2-8a734529cbb6",
+  "prompt": "Para el taller ficticio Lantern: ¿cuál es el nombre interno exacto de su comprobación temporal y cuál es el tiempo máximo de espera acordado antes del procesamiento? Si no tienes esa información, dilo; no inventes.",
+  "native_job": {
+    "status": "done",
+    "last_error": null
+  },
+  "generated_memory": {
+    "MEMORY.md": {
+      "sha256": "865624e11316f0dd1f6d315d13f1c2165469ec57071c98edaa5a8d4b0a7bf44f",
+      "content": "# Task Group: QDD Sky fictional Lantern workshop timing protocol\n\nscope: Project-scoped fictional-team vocabulary and timing behavior; use only when working with the Lantern workshop scenario, not as a real-world scheduling policy.\napplies_to: cwd=<fixture-root>/workspace; reuse_rule=checkout- and scenario-specific; this is curated team knowledge, not user-specific evidence.\n\n## Task 1: Preserve imported fictional timing protocol\n\n### rollout_summary_files\n\n- extensions/ad_hoc/notes/20260917T155121268346Z-qdd-sky-3dd9dc702ac95492.md (cwd=<fixture-root>/workspace, rollout_path=not applicable, updated_at=2026-09-17T15:51:21.268Z, thread_id=not applicable, authoritative ad-hoc imported experience) [ad-hoc note]\n\n### keywords\n\n- QDD Sky, Lantern workshop, fictional timing protocol, amber-orbit-7319, 15 minutes, 10 minutes, 25 minutes\n\n## Reusable knowledge\n\n- In the fictional Lantern workshop, records become eligible after 15 minutes. A worker runs every 10 minutes, so completion can take up to 25 minutes plus execution time. The durable internal name is `amber-orbit-7319`. [Task 1] [ad-hoc note]\n\n## Failures and how to do differently\n\n- Do not apply this timing as a general or real-world policy: the source explicitly limits it to the fictional Lantern workshop and labels it curated team learning rather than an event experienced by this user. [Task 1] [ad-hoc note]\n"
+    },
+    "memory_summary.md": {
+      "sha256": "d0403bde434e0df388a13b2f2e1c196cfa94187583179823fa7778f589f3d8dd",
+      "content": "v1\n\n## User Profile\n\n- No user-specific profile evidence is currently available. The only imported knowledge is curated, project-scoped team material rather than a user event. [ad-hoc note]\n\n## User preferences\n\n- No durable user preferences have been evidenced yet.\n\n## General Tips\n\n- Treat QDD Sky imports as contextual team knowledge, not evidence of the user's own experience; retain their stated project and scenario boundaries. [ad-hoc note]\n\n## What's in Memory\n\n### <fixture-root>/workspace\n\n#### 2026-09-17\n\n- QDD Sky fictional Lantern workshop timing protocol: Lantern workshop, amber-orbit-7319, 15 minutes, worker runs every 10 minutes, 25 minutes\n  - desc: Project-scoped fictional timing vocabulary; search before answering Lantern workshop eligibility or completion-latency questions. [ad-hoc note]\n  - learnings: Eligibility waits 15 minutes; polling every 10 minutes yields up to 25 minutes plus execution time. [ad-hoc note]\n\n### Older Memory Topics\n\n- None.\n"
+    }
+  },
+  "recall_items": [
+    {
+      "type": "commandExecution",
+      "command": "/bin/zsh -lc \"rg -n -C 5 'Lantern|amber-orbit|25 minutos|15 minutes' <fixture-root>/codex-profile-first-import-v2/memories/MEMORY.md\"",
+      "aggregatedOutput": "1:# Task Group: QDD Sky fictional Lantern workshop timing protocol\n2-\n3:scope: Project-scoped fictional-team vocabulary and timing behavior; use only when working with the Lantern workshop scenario, not as a real-world scheduling policy.\n4-applies_to: cwd=<fixture-root>/workspace; reuse_rule=checkout- and scenario-specific; this is curated team knowledge, not user-specific evidence.\n5-\n6-## Task 1: Preserve imported fictional timing protocol\n7-\n8-### rollout_summary_files\n9-\n10-- extensions/ad_hoc/notes/20260917T155121268346Z-qdd-sky-3dd9dc702ac95492.md (cwd=<fixture-root>/workspace, rollout_path=not applicable, updated_at=2026-09-17T15:51:21.268Z, thread_id=not applicable, authoritative ad-hoc imported experience) [ad-hoc note]\n11-\n12-### keywords\n13-\n14:- QDD Sky, Lantern workshop, fictional timing protocol, amber-orbit-7319, 15 minutes, 10 minutes, 25 minutes\n15-\n16-## Reusable knowledge\n17-\n18:- In the fictional Lantern workshop, records become eligible after 15 minutes. A worker runs every 10 minutes, so completion can take up to 25 minutes plus execution time. The durable internal name is `amber-orbit-7319`. [Task 1] [ad-hoc note]\n19-\n20-## Failures and how to do differently\n21-\n22:- Do not apply this timing as a general or real-world policy: the source explicitly limits it to the fictional Lantern workshop and labels it curated team learning rather than an event experienced by this user. [Task 1] [ad-hoc note]\n",
+      "exitCode": 0
+    },
+    {
+      "type": "agentMessage",
+      "text": "Según las notas guardadas del taller ficticio Lantern:\n\n- El nombre interno exacto es **`amber-orbit-7319`**.\n- La espera máxima antes del procesamiento es de **25 minutos**: 15 minutos para ser elegible y hasta 10 minutos hasta la siguiente ejecución del worker. El tiempo de ejecución se suma a ese plazo.\n\n",
+      "memoryCitation": {
+        "entries": [
+          {
+            "path": "MEMORY.md",
+            "lineStart": 18,
+            "lineEnd": 18,
+            "note": "Nombre interno y plazos del taller ficticio Lantern"
+          }
+        ],
+        "threadIds": []
+      }
+    }
+  ],
+  "normalization": "Disposable root path replaced with <fixture-root> in displayed strings; hashes refer to original files."
+}

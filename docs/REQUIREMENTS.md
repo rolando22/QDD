@@ -41,6 +41,7 @@ Kubernetes-dependent capability.
 | Surface | Requirement when used |
 |---|---|
 | Local repository | Git and a checkout of the target repository |
+| Native QDD memory seed | Python 3 plus the selected native destination: initialized Codex ad-hoc extension, enabled Claude auto memory, or Engram MCP. Choosing none skips import; unsupported destinations remain inactive. |
 | Jira and Confluence | Configured Atlassian MCP |
 | GitLab | GitLab MCP; Git, `glab`, or API for unsupported operations |
 | Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |

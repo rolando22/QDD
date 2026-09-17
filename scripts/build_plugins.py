@@ -306,8 +306,8 @@ def install_agent(agent_md: Path, agents_dir: Path, report: Report) -> None:
 def write_hooks(plugin_dir: Path) -> None:
     """Bootstrap `.sky-ai/` on session start.
 
-    There is no post-install hook, so first-run configuration is done from
-    `SessionStart`. The script never overwrites an existing workspace file.
+    There is no post-install hook, so first-run state is done from
+    `SessionStart`. User-owned configuration and preferences are preserved.
     """
     hooks_dir = plugin_dir / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
@@ -336,9 +336,8 @@ def write_hooks(plugin_dir: Path) -> None:
     script = hooks_dir / "bootstrap-sky-ai.sh"
     script.write_text(
         """#!/usr/bin/env bash
-# Seed the workspace QDD Sky configuration on first use. Never overwrites an
-# existing file: qdd.env holds workspace-specific values and preferences.md
-# holds the user's confirmed automatic/manual mode.
+# Seed the workspace QDD Sky configuration. Existing config and preferences are
+# preserved.
 set -euo pipefail
 
 workspace="${CLAUDE_PROJECT_DIR:-$PWD}"
@@ -505,6 +504,12 @@ def build_plugin(spec: PluginSpec, version: str, catalog: dict, out: Path) -> Re
         docs_dir = skills_dir / "_qdd-docs"
         for name in ("knowledge-source", "standards"):
             copy_tree(ROOT / "docs" / name, docs_dir / name)
+        # Only the active seed pair is installable; maintenance evidence and
+        # comparison drafts must never become runtime documentation.
+        memory_dir = docs_dir / "memory"
+        memory_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("qdd-sky.md", "qdd-sky.seed.json"):
+            shutil.copy2(ROOT / "docs" / "memory" / name, memory_dir / name)
         report.docs_files = sum(1 for p in docs_dir.rglob("*") if p.is_file())
         stray = list(docs_dir.rglob("SKILL.md"))
         if stray:

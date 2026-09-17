@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "seed_version": 1,
+  "source": "qdd-sky.md",
+  "provider_scope": "project",
+  "topic_prefix": "qdd-sky/",
+  "entries": [
+    {
+      "id": "feature-flag-boundary",
+      "heading": "Verify what a feature flag actually controls",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "feature-flags",
+        "runtime-configuration"
+      ],
+      "checksum": "sha256:86e801f213eccbf83db86aee77b95d715c3bb3e7b7057780288addc66a7147c7"
+    },
+    {
+      "id": "scheduled-processing-sla",
+      "heading": "Calculate the effective SLA of scheduled processing",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "scheduler",
+        "sla"
+      ],
+      "checksum": "sha256:3ed00a307ab9a3a6d3f3dc6375adaa72313acdbcdf67b7d050a2fd78b554cf86"
+    },
+    {
+      "id": "async-failure-recovery",
+      "heading": "Classify recovery for persisted asynchronous failures",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "asynchronous-processing",
+        "recovery",
+        "persistence"
+      ],
+      "checksum": "sha256:fabdb508537940ae4c63c488f6d4a2c7a96663db20cbd4d54893a4e44f88f70b"
+    },
+    {
+      "id": "shared-business-authority",
+      "heading": "Keep one authority for shared business values",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "business-values",
+        "contracts"
+      ],
+      "checksum": "sha256:63b4ef5a1a214777742da8505b63070b4e2c88eae350121b9ccf392e6834fa2d"
+    },
+    {
+      "id": "time-boundary-semantics",
+      "heading": "Preserve time semantics across boundaries",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "time",
+        "timezone",
+        "dates"
+      ],
+      "checksum": "sha256:bf4272c78903ba1faf9081bc6bebf800454c872aef8d715403c5df4d66665f8e"
+    },
+    {
+      "id": "terminal-state-concurrency",
+      "heading": "Protect terminal state from concurrent writes",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "concurrency",
+        "persistence",
+        "state-transitions"
+      ],
+      "checksum": "sha256:4e280e9fa2beb143b86b0e190b7edff33ecff9037ece654554c8c3b43ad67d67"
+    },
+    {
+      "id": "collection-business-meaning",
+      "heading": "Select collection elements by business meaning",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "collections",
+        "business-semantics"
+      ],
+      "checksum": "sha256:b696be12ca783cd589f53bad8a29758d8d7fc14b8affb29c02a4557f39b68687"
+    },
+    {
+      "id": "explicit-ui-states",
+      "heading": "Model user-visible states explicitly",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "frontend",
+        "asynchronous-state"
+      ],
+      "checksum": "sha256:873b2de73fdcf93fc1150ba54950927253bbf40aa8ccd93e65fb4aa281758afa"
+    },
+    {
+      "id": "stable-business-identity",
+      "heading": "Do not use mutable presentation URLs as business identity",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "urls",
+        "identity",
+        "persistence"
+      ],
+      "checksum": "sha256:16e61aff52b4d6e62274a3f6932becaa9deab55ef80c008dd375ff6e41d7d4fd"
+    },
+    {
+      "id": "complete-cache-contract",
+      "heading": "Include every result-changing input in the cache contract",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "cache",
+        "request-contract",
+        "data-correctness"
+      ],
+      "checksum": "sha256:f4cdaa350cdf7c7c3f21db0ef42cbb4d48a68708f5a2bc80e8a9dc0f12c1002f"
+    },
+    {
+      "id": "runtime-use-before-deprecation",
+      "heading": "Verify runtime use before deprecating a component",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "architecture",
+        "deprecation",
+        "runtime-topology"
+      ],
+      "checksum": "sha256:e0eaf5fc462afa852b5781b1e8c1378c7560b590fc50b3e02485783f79512e34"
+    },
+    {
+      "id": "correlate-before-aggregating",
+      "heading": "Correlate before aggregating",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "observability",
+        "analytics",
+        "investigation"
+      ],
+      "checksum": "sha256:8b970d4eeff32b877359f9e120a51179c01ffa7e090a0b20683ddc4a1b97822d"
+    },
+    {
+      "id": "classify-outcomes",
+      "heading": "Classify outcomes before counting failures",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "failure-analysis",
+        "observability"
+      ],
+      "checksum": "sha256:a4392e53e3047e484270e6f3cbb7701baa22c55f89478f4af6cebaea0ec87dcb"
+    },
+    {
+      "id": "prove-boundary-progress",
+      "heading": "Prove progress at the expected boundary",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "health",
+        "asynchronous-processing",
+        "observability"
+      ],
+      "checksum": "sha256:4371e373112d2ffc0877469d8ba1c20b6437bc7881ba5b703e4bec34f22f6832"
+    },
+    {
+      "id": "external-state-reconciliation",
+      "heading": "Verify external state after changing its declaration",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "declarative-configuration",
+        "deployment",
+        "external-state"
+      ],
+      "checksum": "sha256:bc9dc467fb14968d0538af83f5f7c01694d35beec7a87c8271c28f3c208adcab"
+    },
+    {
+      "id": "unavailable-evidence-gap",
+      "heading": "Preserve unavailable evidence as a gap",
+      "status": "retired",
+      "retirement": "Covered by strict QDD evidence and recovery contracts; never seed or delete automatically."
+    },
+    {
+      "id": "runtime-faithful-mocks",
+      "heading": "Keep mocks faithful to runtime shape",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "testing",
+        "mocks",
+        "runtime-compatibility"
+      ],
+      "checksum": "sha256:5fc3142195e85c3d027d8982c3fa0290e24ad37bd62277a65130259c106fd16c"
+    },
+    {
+      "id": "repeated-measurement",
+      "heading": "Measure cost or performance from repeated runs",
+      "status": "active",
+      "type": "learning",
+      "tags": [
+        "performance",
+        "cost",
+        "benchmarking"
+      ],
+      "checksum": "sha256:ae0fbaeffc65f372ccd928620bc59b368d71669eebcad476bc6851a4488c71b6"
+    },
+    {
+      "id": "final-state-documents",
+      "heading": "Write durable documents as the final definition",
+      "status": "active",
+      "type": "pattern",
+      "tags": [
+        "documentation",
+        "architecture",
+        "decisions"
+      ],
+      "checksum": "sha256:ec701470f115d65d84cd4399f6fb32ac856d78cac0dba9f6f4884150b9305fc2"
+    }
+  ]
+}

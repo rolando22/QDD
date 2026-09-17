@@ -59,6 +59,28 @@ Source packages resolve them through `../../../docs/knowledge-source/...`; flat 
 resolve the installer copy through `../_qdd-docs/knowledge-source/...`. No personal, absolute,
 environment-configured, or external documentation root is part of this contract.
 
+Portable team standards live under `docs/standards` and are installed beside
+the knowledge source at `../_qdd-docs/standards`.
+
+The versioned QDD memory seed and stable manifest live at
+`docs/memory/qdd-sky.md` and `docs/memory/qdd-sky.seed.json`. Both are packaged
+under `../_qdd-docs/memory/`. `sky-seed-native-memory` is an installation/update
+operation, never a workflow dependency: it previews idempotent changes, writes
+only the `qdd-sky/*` namespace through a verified provider adapter, and proves
+each write by reading the complete provider record back. Installation asks
+for Codex, Claude, Engram, or none independently from the skills runtime.
+Claude writes native auto-memory topics and index. Codex appends native ad-hoc
+notes and reports SUBMITTED_PENDING_CONSOLIDATION; its host-wide storage only
+carries contextual project scope. Engram retains project-scoped MCP records.
+Other providers remain inactive until their contracts are verified.
+
+The provider owns indexing, consolidation when applicable, and retrieval. QDD creates no
+workspace mirror, startup context injection, or recurring workflow lookup.
+Retired IDs remain in the manifest without automatic deletion. Only the active
+Markdown and manifest are packaged. Comparison drafts, validation procedures,
+and captured synthetic evidence live under `docs/maintenance/memory/` and are
+not installed, injected, or read by QDD workflows.
+
 ## Public layers
 
 ### Workflow

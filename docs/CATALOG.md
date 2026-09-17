@@ -194,6 +194,7 @@ responsabilidad.
 
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
+| `sky-seed-native-memory` | Sembrar o actualizar los aprendizajes curados de QDD una vez en una memoria persistente compatible. | La instalación permite elegir Codex, Claude, Engram o ninguna memoria. Codex queda pendiente de consolidación; no participa de workflows ni crea un store paralelo. Solo se distribuyen la semilla activa y su manifiesto; pruebas y evidencia quedan en mantenimiento. |
 | `sky-audit-tech-debt` | Auditar deuda técnica local con evidencia y prioridad explícita. | Es de solo lectura; no implementa las mejoras. |
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |
