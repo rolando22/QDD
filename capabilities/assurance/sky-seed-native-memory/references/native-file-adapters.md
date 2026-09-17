@@ -92,6 +92,10 @@ A repeated identical note returns `UNCHANGED` with `consolidation: PENDING`;
 it proves deduplication, not consolidation. Do not write `MEMORY.md`,
 `memory_summary.md`, raw rollouts, or private databases to accelerate it.
 Consolidation is scheduled by Codex and may be delayed by idleness or quota.
+Codex CLI 0.153.4 also enforces a six-hour cooldown after a successful
+consolidation, including an empty initial pass. Importing a note during that
+interval does not bypass it; another eligible native startup is needed after
+the cooldown. This is provider behavior, not an installer delay setting.
 Creating a note alone does not prove that a new consolidation was scheduled.
 Do not promise first-conversation recall: keep the submission pending until
 native generated memory and a fresh-session check provide evidence.
@@ -122,6 +126,8 @@ that prompt assembly, a file checksum, or a mock proves learned behavior.
   native topic files, editable index, scope resolution and startup limits.
 - [Codex memories](https://learn.chatgpt.com/docs/customization/memories):
   local generated state and asynchronous consolidation.
+- [Codex 0.153.4 consolidation scheduler](https://github.com/openai/codex/blob/rust-v0.153.4/codex-rs/state/src/runtime/memories.rs#L21):
+  six-hour success cooldown and claim conditions.
 - Runtime verification: Codex CLI 0.153.4 exposes the ad-hoc notes instructions
   in its memory prompt and its provider-generated extension contract. Recheck
   the selected installation's interface; do not assume this version's
