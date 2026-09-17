@@ -22,7 +22,9 @@ their exact format and evidence rules.
 
 ## Current baseline
 
-- Canonical flow documents: 1 (`mdp/payment-link-corpo.md`).
+- Canonical flow documents: 5 (`mdp/retail-checkout-payment.md`, `mdp/combined-payment-loyalty.md`, `mdp/combined-payment-billetera.md`, `mdp/combined-payment-voucher.md`, `mdp/payment-link-corpo.md`).
 - Automation: not enabled; creation and refresh require an explicit request.
 - Repository architecture documents remain the discovery layer, not proof of current deployment or
   runtime behavior.
+- Wallet topology: the retail checkout MFE talks to the public `/wallet` surface; `sky-ms-wallet`
+  dispatches by payment-method slug. Do not treat provider adapter repositories as MFE callers.

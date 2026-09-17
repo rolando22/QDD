@@ -12,6 +12,7 @@ repositories:
   - sky-ms-wallet-bo
   - app-retail-payment-link
   - app-retail-payment-process
+  - sky-wallet-api
   - sky-ms-wallet
   - payment-management-publisher-ms
   - business-movements
@@ -90,7 +91,8 @@ flowchart TD
 | `portal_wallet_back_office` | mdp | UI que solicita el link de cobro | `origin/main` / `fd60b216d2b1` |
 | `sky-ms-wallet-bo` | mdp | valida, crea, persiste y envía el link | `origin/main` / `37d488707ed1` |
 | `app-retail-payment-link` | mdp | resuelve el link y controla autenticación corporativa | `origin/main` / `e4f5b5bfed82` |
-| `app-retail-payment-process` | mdp | inicia, captura y consulta el pago | `origin/main` / `48733dd81dcd` |
+| `app-retail-payment-process` | mdp | inicia, captura y consulta el pago contra la superficie pública `/wallet` | `origin/main` / `48733dd81dcd` |
+| `sky-wallet-api` | mdp | fachada pública que reenvía `/v2/wallet/payment` a `sky-ms-wallet` | `main` / `eeb260581935` |
 | `sky-ms-wallet` | mdp | procesa el pago y arma el evento aprobado | `origin/main` / `fd6543212af0` |
 | `payment-management-publisher-ms` | mdp | publica el evento de Wallet en RabbitMQ | `origin/main` / `1b125c9aae2b` |
 | `business-movements` | corporativo | consume el pago y registra el movimiento `PAID` | `origin/main` / `6d508adeb513` |
@@ -126,18 +128,21 @@ flowchart TD
 - **Comportamiento**: consulta `POST /wallet/link/get-by-url`, identifica el canal corporativo y
   redirige a login cuando falta una sesión válida.
 - **Salida**: contexto cargado en el store de pago o navegación a login con `isCorpo=true`.
-- **Evidencia**: `Confirmado` — el frontend y `sky-ms-wallet/routes/wallet.ts` implementan ambos
-  extremos de la consulta.
+- **Evidencia**: `Confirmado` — el frontend y la superficie `/wallet/link/get-by-url` coinciden.
+  El hop APIM hacia `sky-wallet-api` (y de ahí a `sky-ms-wallet`) es el mismo que el checkout
+  retail; no hay llamada directa del MFE al adapter de pasarela.
 
 ### Fase 3 — Se inicia y liquida el pago
 
 - **Entrada**: contexto del link y medio de pago elegido.
-- **Componente**: `app-retail-payment-process` — `src/api/wallet-ms.requests.ts`; `sky-ms-wallet` —
-  `routes/wallet-v2.ts` y `BaseSettleOrderUseCase.ts`.
-- **Comportamiento**: inicia con `POST /v2/wallet/payment`; según el gateway captura y consulta el
-  estado. Una vez confirmado, Wallet ejecuta las tareas post-settle.
+- **Componente**: `app-retail-payment-process` — `src/api/wallet-ms.requests.ts`; `sky-wallet-api`
+  — `routes/wallet/wallet-v2.ts`; `sky-ms-wallet` — `routes/wallet-v2.ts` y `BaseSettleOrderUseCase.ts`.
+- **Comportamiento**: inicia con `POST /v2/wallet/payment` contra la superficie pública `/wallet`;
+  `sky-wallet-api` reenvía a `sky-ms-wallet`. Según el gateway captura y consulta el estado. Una
+  vez confirmado, Wallet ejecuta las tareas post-settle.
 - **Salida**: pago persistido y listo para publicación.
-- **Evidencia**: `Confirmado` — rutas cliente/servidor y orquestación post-settle coinciden.
+- **Evidencia**: `Confirmado` callers y orquestación post-settle. El binding APIM del segmento
+  `/wallet` permanece inferido; ver `mdp/retail-checkout-payment.md`.
 
 ### Fase 4 — Wallet publica el pago aprobado
 
@@ -225,8 +230,8 @@ flowchart TD
 | Origen | Método y ruta | Destino | Efecto inmediato | Evidencia |
 |---|---|---|---|---|
 | `portal_wallet_back_office` | `POST /wallet-bo/v2/link/charge-link` | `sky-ms-wallet-bo` | crea y envía el link | Confirmado: caller y route |
-| `app-retail-payment-link` | `POST /wallet/link/get-by-url` | `sky-ms-wallet` | recupera el link | Confirmado: caller y route |
-| `app-retail-payment-process` | `POST /v2/wallet/payment` | `sky-ms-wallet` | inicia el pago | Confirmado: caller y route |
+| `app-retail-payment-link` | `POST /wallet/link/get-by-url` | `sky-wallet-api` → `sky-ms-wallet` | recupera el link | Confirmado caller y routes; APIM Inferencia |
+| `app-retail-payment-process` | `POST /v2/wallet/payment` | `sky-wallet-api` → `sky-ms-wallet` | inicia el pago | Confirmado caller, proxy y route v2; APIM Inferencia |
 | `sky-ms-wallet` | `POST /publish/payment-process` | `payment-management-publisher-ms` | publica el pago vigente | Confirmado: request y controller |
 | Caller no identificado | `POST /publish/reservation` | `management-payment-link-publisher-ms` | iniciaría el evento legado | Faltante: receptor existe, caller vigente no localizado |
 | `management-payment-link-subscriber-ms` | `POST /reservation` | `process-payment-link-bl` | procesa la reserva | Confirmado: interactor y receptor |

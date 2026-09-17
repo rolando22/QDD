@@ -214,6 +214,18 @@ class PluginBuildTests(unittest.TestCase):
         self.assertTrue(
             (docs / "knowledge-source" / "flows" / "mdp" / "payment-link-corpo.md").is_file()
         )
+        self.assertTrue(
+            (docs / "knowledge-source" / "flows" / "mdp" / "retail-checkout-payment.md").is_file()
+        )
+        self.assertTrue(
+            (docs / "knowledge-source" / "flows" / "mdp" / "combined-payment-loyalty.md").is_file()
+        )
+        self.assertTrue(
+            (docs / "knowledge-source" / "flows" / "mdp" / "combined-payment-billetera.md").is_file()
+        )
+        self.assertTrue(
+            (docs / "knowledge-source" / "flows" / "mdp" / "combined-payment-voucher.md").is_file()
+        )
         self.assertTrue((docs / "standards" / "sky-delivery-destinations.md").is_file())
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())

@@ -21,7 +21,7 @@ personal checkout convention, workspace search, or repository-local document.
 ## Current baseline
 
 - Architecture documents: 647.
-- Cross-repository flow documents: 1 (`flows/mdp/payment-link-corpo.md`).
+- Cross-repository flow documents: 5 (`flows/mdp/retail-checkout-payment.md`, `flows/mdp/combined-payment-loyalty.md`, `flows/mdp/combined-payment-billetera.md`, `flows/mdp/combined-payment-voucher.md`, `flows/mdp/payment-link-corpo.md`).
 - Repository artifact name: `ARCHITECTURE.md`.
 - Flow artifact name: `<flow-id>.md` under its owner domain.
 - Identity: full relative repository hierarchy first; document traceability is
