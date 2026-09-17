@@ -17,7 +17,7 @@ python3 scripts/seed_memory.py --memory-dir <resolved-memory-dir> check
 
 The active Markdown sections are the content source. The manifest owns stable
 IDs, status, type, tags, seed version, project scope, topic prefix, and SHA-256
-checksums. `qdd-sky-beta.md` is comparison material and must never be seeded.
+checksums. Only active entries in this pair are installation inputs.
 
 ## Provider boundary
 
@@ -127,7 +127,7 @@ python3 scripts/seed_memory.py --memory-dir <resolved-memory-dir> render --id <i
 
 Call `mem_save` with the rendered `title`, `content`, `type`, `scope=project`,
 confirmed `project`, stable `topic_key`, and `capture_prompt=false`. Reusing the
-topic key is the update mechanism. Never send the beta, retired entries,
+topic key is the update mechanism. Never send retired entries,
 unrelated memories, or raw provider exports.
 
 After every save, search the exact topic again, call `mem_get_observation`,

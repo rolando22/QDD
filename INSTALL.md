@@ -76,8 +76,7 @@ The destination is flat:
 │   ├── standards/
 │   └── memory/
 │       ├── qdd-sky.md
-│       ├── qdd-sky.seed.json
-│       └── qdd-sky-beta.md
+│       └── qdd-sky.seed.json
 └── ...
 ```
 
@@ -95,8 +94,10 @@ Versioned team standards follow the same portable rule: copy `docs/standards/`
 to `<runtime>/_qdd-docs/standards/`. Skills resolve those files through
 `../_qdd-docs/standards/`; do not replace them with personal preferences.
 
-Copy `docs/memory/` to `<runtime>/_qdd-docs/memory/`. The Markdown and
-`qdd-sky.seed.json` are portable seed sources, not a second memory store. Do
+Copy only `docs/memory/qdd-sky.md` and `docs/memory/qdd-sky.seed.json` to
+`<runtime>/_qdd-docs/memory/`. These are portable seed sources, not a second
+memory store. Never recursively copy `docs/memory/` or install maintenance
+reports, synthetic evidence, or comparison drafts from `docs/maintenance/`. Do
 not mirror them under `.sky-ai`, inject them into startup context, or make a
 workflow retrieve them.
 
@@ -123,7 +124,7 @@ Codex and Claude use `references/native-file-adapters.md` and the bundled
 settings without the user's setup choice. On a new machine initialize the
 selected provider and resolve its actual memory location before applying.
 An unavailable interface returns `NOT_ACTIVATED_UNSUPPORTED` with zero writes,
-never an automatic switch to another provider. Never seed `qdd-sky-beta.md`.
+never an automatic switch to another provider.
 
 For a **prebuilt plugin**, finish installation by invoking
 `sky-seed-native-memory plan` in the installed runtime. This is the same
@@ -176,7 +177,8 @@ MEMORY_DESTINATION=<optional explicit choice: codex, claude, engram, none>
    Include:
    SOURCE/docs/knowledge-source -> RUNTIME/_qdd-docs/knowledge-source
    SOURCE/docs/standards -> RUNTIME/_qdd-docs/standards
-   SOURCE/docs/memory -> RUNTIME/_qdd-docs/memory
+   SOURCE/docs/memory/qdd-sky.md -> RUNTIME/_qdd-docs/memory/qdd-sky.md
+   SOURCE/docs/memory/qdd-sky.seed.json -> RUNTIME/_qdd-docs/memory/qdd-sky.seed.json
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
@@ -200,8 +202,10 @@ MEMORY_DESTINATION=<optional explicit choice: codex, claude, engram, none>
    memory plan has writes, its provider, project, and `ADD`/`UPDATE` IDs.
 5. Copy each complete skill package to RUNTIME/<skill-name>. Copy the complete
    versioned knowledge tree to RUNTIME/_qdd-docs/knowledge-source and the
-   versioned team standards to RUNTIME/_qdd-docs/standards. Copy the packaged
-   memory to RUNTIME/_qdd-docs/memory. Do not create or update any
+   versioned team standards to RUNTIME/_qdd-docs/standards. Copy only the two
+   memory seed files listed in step 3 to RUNTIME/_qdd-docs/memory; never copy
+   the entire source memory directory or maintenance material. Do not create
+   or update any
    `<workspace>/.sky-ai/memory/` mirror.
    Preserve executable permissions, keep skill packages
    flat, and preserve unrelated skills and documentation. For a Claude

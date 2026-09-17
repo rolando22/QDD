@@ -216,9 +216,32 @@ class PluginBuildTests(unittest.TestCase):
         )
         self.assertTrue((docs / "standards" / "sky-delivery-destinations.md").is_file())
         self.assertTrue((docs / "memory" / "qdd-sky.md").is_file())
-        self.assertTrue((docs / "memory" / "qdd-sky-beta.md").is_file())
+        self.assertEqual(
+            {path.name for path in (docs / "memory").iterdir()},
+            {"qdd-sky.md", "qdd-sky.seed.json"},
+        )
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())
+
+    def test_maintenance_evidence_is_not_distributed_or_referenced(self) -> None:
+        excluded_names = {
+            "qdd-sky-beta.md", "native-adapter-validation.md", "codex-native-recall.json",
+            "maintain_memory_seed.py",
+        }
+        for path in self.out.rglob("*"):
+            self.assertNotIn(path.name, excluded_names, path)
+            if path.is_file() and path.suffix in {".md", ".json", ".py", ".yaml", ".sh", ".js"}:
+                text = path.read_text(encoding="utf-8")
+                for marker in ("amber-orbit-7319", "Lantern workshop", "docs/maintenance/"):
+                    self.assertNotIn(marker, text, path)
+
+    def test_installed_seeder_does_not_expose_checksum_maintenance(self) -> None:
+        seeder = self.out / "skills/sky-seed-native-memory/scripts/seed_memory.py"
+        result = subprocess.run(
+            [sys.executable, str(seeder), "--help"], capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("update-checksums", result.stdout)
 
     def test_relative_references_resolve_inside_each_plugin(self) -> None:
         for skills_dir in [self.out / "skills", *self.out.glob("optional/*/skills")]:
@@ -371,8 +394,8 @@ class PluginBuildTests(unittest.TestCase):
         self.assertTrue(
             (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky.seed.json").is_file()
         )
-        self.assertTrue(
-            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky-beta.md").is_file()
+        self.assertFalse(
+            (self.out / "skills" / "_qdd-docs" / "memory" / "qdd-sky-beta.md").exists()
         )
 
     def test_bootstrap_hook_preserves_configuration_and_does_not_manage_memory(self) -> None:

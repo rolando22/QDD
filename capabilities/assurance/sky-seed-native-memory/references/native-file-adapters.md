@@ -100,25 +100,13 @@ Creating a note alone does not prove that a new consolidation was scheduled.
 Do not promise first-conversation recall: keep the submission pending until
 native generated memory and a fresh-session check provide evidence.
 
-## Acceptance evidence
+## Verification boundaries
 
-Record storage/import, consolidation, and recall separately. Deterministic
-file tests prove structure, idempotence, conflict preservation, and read-back.
-They do not prove model behavior. For live acceptance, use a disposable native
-profile with permission for that runtime's model execution:
-
-1. Select a provider during installation and import the approved seed.
-2. For Codex, wait for normal native consolidation; verify the scoped learning
-   exists in generated memory without changing generated files.
-3. Open a fresh conversation, without installer history or QDD source context.
-4. Present a realistic case, such as an age threshold plus scheduler cadence.
-   Do not ask the agent to read QDD. Verify native retrieval and an answer that
-   includes both the threshold and cadence, with evidence of the recalled entry.
-5. Reinstall and check zero duplicate writes; test a personal correction and
-   a newer seed without overwriting the correction.
-
-If live execution is unavailable, report `recall: NOT_TESTED`; do not claim
-that prompt assembly, a file checksum, or a mock proves learned behavior.
+Report import/read-back, consolidation, and recall separately. Installation
+verifies the imported records only. Do not run synthetic recall experiments,
+create test memories, or change provider scheduling/quota settings during
+installation. Report recall as `NOT_TESTED` unless the current installation
+has separate evidence from a fresh conversation.
 
 ## Provider evidence
 

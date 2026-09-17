@@ -10,6 +10,8 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import maintain_memory_seed
 SCRIPTS = ROOT / 'capabilities/assurance/sky-seed-native-memory/scripts'
 sys.path.insert(0, str(SCRIPTS))
 import native_memory as native
@@ -43,7 +45,7 @@ class NativeFileMemoryTests(unittest.TestCase):
         path.write_text(path.read_text().replace('Trace its exact key', 'Check its exact key'))
         manifest, sections = seed_memory.load_seed(self.seed)
         manifest['seed_version'] += 1
-        seed_memory.write_checksums(self.seed, manifest, sections)
+        maintain_memory_seed.write_checksums(self.seed, manifest, sections)
 
     def test_claude_first_install_native_index_and_reinstall(self):
         plan = self.plan()

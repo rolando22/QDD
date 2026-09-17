@@ -688,10 +688,10 @@ class FlatInstallClosureTests(unittest.TestCase):
                 ROOT / "docs" / "standards",
                 runtime / "_qdd-docs" / "standards",
             )
-            shutil.copytree(
-                ROOT / "docs" / "memory",
-                runtime / "_qdd-docs" / "memory",
-            )
+            memory = runtime / "_qdd-docs" / "memory"
+            memory.mkdir()
+            for name in ("qdd-sky.md", "qdd-sky.seed.json"):
+                shutil.copy2(ROOT / "docs" / "memory" / name, memory / name)
 
             self.assertEqual(
                 len(
@@ -717,8 +717,9 @@ class FlatInstallClosureTests(unittest.TestCase):
             self.assertTrue(
                 (runtime / "_qdd-docs" / "memory" / "qdd-sky.seed.json").is_file()
             )
-            self.assertTrue(
-                (runtime / "_qdd-docs" / "memory" / "qdd-sky-beta.md").is_file()
+            self.assertEqual(
+                {path.name for path in memory.iterdir()},
+                {"qdd-sky.md", "qdd-sky.seed.json"},
             )
 
             for name in packages:

@@ -239,9 +239,6 @@ work without multi-agent support. See
 - [Architecture](docs/ARCHITECTURE.md)
 - [QDD Sky seed memory](docs/memory/qdd-sky.md)
 - [QDD Sky seed manifest](docs/memory/qdd-sky.seed.json)
-- [Native adapter validation and limits](docs/memory/native-adapter-validation.md)
-- [QDD Sky expanded memory beta](docs/memory/qdd-sky-beta.md) — packaged for
-  explicit comparison, not loaded into workspace memory by default
 - [Output format contracts](docs/FORMAT_CONTRACTS.md)
 - [Embedded knowledge source](docs/knowledge-source/README.md)
 - [Operational glossary](docs/CATALOG.md)

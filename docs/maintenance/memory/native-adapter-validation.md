@@ -4,11 +4,16 @@ Validation date: 2026-09-17. This report separates installation correctness from
 model recall. It is evidence for reviewing the native adapters, not a claim
 that every runtime version or future conversation behaves identically.
 
+This is a maintainer-only report of manual integration validation. It is not
+an automated test or an instruction for installed QDD. The report and its
+evidence are excluded from installation and native memory seeding.
+
 ## Results
 
 | Boundary | Result | Evidence and limit |
 |---|---|---|
 | Installer choice | PASS | Explicit Codex / Claude / Engram / none choice, independent of the skills runtime; covered by installation contract tests. |
+| Runtime/maintenance boundary | PASS | Built plugins contain only the active seed Markdown and manifest in the memory payload. Regression checks exclude comparison drafts, captured synthetic evidence, maintenance references, and the checksum writer from installed packages. |
 | Claude file import | PASS | Fresh native directory receives 18 topics and a discoverable index. The packaged helper also imports successfully from an unrelated temporary working directory. |
 | Claude native format | PASS, documentation-based | Official auto-memory documentation specifies editable Markdown topics, name/description/type metadata, MEMORY.md links, project-specific resolution, and startup limits. |
 | Claude live recall | NOT_TESTED | Live invocation could not authenticate. Documentation plus deterministic verification is the accepted scope for this delivery; no account-based recall claim. |
@@ -65,7 +70,7 @@ until eligibility plus up to 10 until the worker runs), plus execution time.
 Its response included a native memory citation to that entry. The foreground
 conversation had no installer history and did not read the seed or source repo.
 
-The [sanitized synthetic evidence](fixtures/codex-native-recall.json) includes
+The [sanitized synthetic evidence](evidence/codex-native-recall.json) includes
 the exact question, generated memory snapshots, successful job state, native
 retrieval output, and final answer. It excludes credentials and HTTP logs.
 

@@ -59,7 +59,7 @@ class QuickStartMemoryTests(unittest.TestCase):
         self.assertNotIn("Read this in two minutes", self.text)
 
     def test_expanded_beta_is_preserved_but_not_the_active_memory(self) -> None:
-        beta = ROOT / "docs" / "memory" / "qdd-sky-beta.md"
+        beta = ROOT / "docs" / "maintenance" / "memory" / "qdd-sky-beta.md"
         self.assertTrue(beta.is_file())
         self.assertIn("Status: inactive comparison variant", beta.read_text(encoding="utf-8"))
         self.assertNotIn("Status: inactive comparison variant", self.text)

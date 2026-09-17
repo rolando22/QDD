@@ -236,15 +236,6 @@ def build_plan(
     return plan
 
 
-def write_checksums(memory_dir: Path, manifest: dict[str, Any], sections: dict[str, str]) -> None:
-    validate(manifest, sections, verify_checksums=False)
-    for entry in manifest["entries"]:
-        if entry["status"] == "active":
-            entry["checksum"] = checksum(sections[entry["heading"]])
-    path = memory_dir / "qdd-sky.seed.json"
-    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
 def parser() -> argparse.ArgumentParser:
     command = argparse.ArgumentParser()
     command.add_argument("--memory-dir")
@@ -258,7 +249,6 @@ def parser() -> argparse.ArgumentParser:
     plan.add_argument("--project", required=True)
     normalize = subcommands.add_parser("normalize-engram")
     normalize.add_argument("--input-file", required=True)
-    subcommands.add_parser("update-checksums")
     return command
 
 
@@ -267,9 +257,6 @@ def main(argv: list[str] | None = None) -> int:
     try:
         memory_dir = resolve_memory_dir(args.memory_dir)
         manifest, sections = load_seed(memory_dir)
-        if args.command == "update-checksums":
-            write_checksums(memory_dir, manifest, sections)
-            return 0
         validate(manifest, sections)
         if args.command == "check":
             active = sum(entry["status"] == "active" for entry in manifest["entries"])

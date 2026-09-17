@@ -1,15 +1,11 @@
 # QDD Sky memory — beta
 
-Status: inactive comparison variant. This file is packaged but not materialized
-into workspace memory by default.
+Status: inactive comparison variant. Maintainer-only wording proposal; it is
+not packaged, installed, or injected into native memory. The active seed is
+`docs/memory/qdd-sky.md`, governed by `docs/memory/qdd-sky.seed.json`.
 
-This QDD-managed file adds reusable operational knowledge to the workspace
-memory. Strict workflow and capability contracts remain authoritative. Recheck
-mutable facts in current code, configuration, remote refs, deployed artifacts,
-or runtime evidence.
-
-Workspace-specific and user-authored memories live in separate files beside
-this one. QDD installation and updates refresh only the active managed file.
+Use this expanded wording only when reviewing future seed changes. It does
+not define a QDD-managed workspace mirror or user-memory update policy.
 
 ## Business boundaries
 

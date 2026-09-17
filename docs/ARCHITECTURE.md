@@ -76,9 +76,10 @@ Other providers remain inactive until their contracts are verified.
 
 The provider owns indexing, consolidation when applicable, and retrieval. QDD creates no
 workspace mirror, startup context injection, or recurring workflow lookup.
-Retired IDs remain in the manifest without automatic deletion. The expanded
-`docs/memory/qdd-sky-beta.md` is packaged for explicit comparison and is never
-seeded.
+Retired IDs remain in the manifest without automatic deletion. Only the active
+Markdown and manifest are packaged. Comparison drafts, validation procedures,
+and captured synthetic evidence live under `docs/maintenance/memory/` and are
+not installed, injected, or read by QDD workflows.
 
 ## Public layers
 

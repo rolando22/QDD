@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -150,8 +152,11 @@ class NativeMemorySeedTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            manifest, sections = seed_memory.load_seed(memory_dir)
-            seed_memory.write_checksums(memory_dir, manifest, sections)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/maintain_memory_seed.py"),
+                 "--memory-dir", str(memory_dir)], capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
             refreshed, refreshed_sections = seed_memory.load_seed(memory_dir)
             seed_memory.validate(refreshed, refreshed_sections)
 

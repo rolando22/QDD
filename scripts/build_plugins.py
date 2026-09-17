@@ -502,8 +502,14 @@ def build_plugin(spec: PluginSpec, version: str, catalog: dict, out: Path) -> Re
         # Skills resolve these through `../_qdd-docs/...`, so the tree must be a
         # sibling of the skill packages, i.e. inside `skills/`.
         docs_dir = skills_dir / "_qdd-docs"
-        for name in ("knowledge-source", "standards", "memory"):
+        for name in ("knowledge-source", "standards"):
             copy_tree(ROOT / "docs" / name, docs_dir / name)
+        # Only the active seed pair is installable; maintenance evidence and
+        # comparison drafts must never become runtime documentation.
+        memory_dir = docs_dir / "memory"
+        memory_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("qdd-sky.md", "qdd-sky.seed.json"):
+            shutil.copy2(ROOT / "docs" / "memory" / name, memory_dir / name)
         report.docs_files = sum(1 for p in docs_dir.rglob("*") if p.is_file())
         stray = list(docs_dir.rglob("SKILL.md"))
         if stray:
