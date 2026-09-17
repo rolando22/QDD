@@ -100,13 +100,37 @@ Copy `docs/memory/` to `<runtime>/_qdd-docs/memory/`. The Markdown and
 not mirror them under `.sky-ai`, inject them into startup context, or make a
 workflow retrieve them.
 
-During installation or update, `sky-seed-native-memory` may import the active
-records once into a verified project-scoped provider. Engram MCP is currently
-the only supported adapter. Preview every ADD, UPDATE, UNCHANGED, CONFLICT, and
-RETIRED state and include the exact provider, project, and records in the
-installation approval before applying it. If no verified adapter exists,
-report `NOT_ACTIVATED_UNSUPPORTED`, perform zero memory writes, and leave the
-packaged seed available for a future adapter. Never seed `qdd-sky-beta.md`.
+### Choose the memory destination
+
+Memory destination is a required installation choice, separate from where the
+skills are installed. Offer **Codex**, **Claude**, **Engram**, or **none** and
+reuse an explicit choice already supplied. Do not infer it from the active
+agent. Show each option's readiness before asking; the user may defer memory
+without blocking installation.
+
+| Choice | Actual destination | Successful import means |
+|---|---|---|
+| Codex | Selected host's native `memories/extensions/ad_hoc/notes/` | Submitted for native consolidation; recall remains pending |
+| Claude | Confirmed project auto-memory directory and its `MEMORY.md` index | Native files and index verified; recall still needs a fresh session |
+| Engram | Confirmed MCP provider/project | Native records verified; recall still needs a fresh session |
+| none | No memory writes | `SKIPPED`; packaged seed remains available |
+
+After the choice, use `sky-seed-native-memory` to resolve the exact root and
+project and preview ADD, UPDATE, UNCHANGED, CONFLICT, and RETIRED records.
+Include the chosen destination and exact content in the installation approval.
+Codex and Claude use `references/native-file-adapters.md` and the bundled
+`native_memory.py`; Engram uses the MCP contract. Do not change native-memory
+settings without the user's setup choice. On a new machine initialize the
+selected provider and resolve its actual memory location before applying.
+An unavailable interface returns `NOT_ACTIVATED_UNSUPPORTED` with zero writes,
+never an automatic switch to another provider. Never seed `qdd-sky-beta.md`.
+
+For a **prebuilt plugin**, finish installation by invoking
+`sky-seed-native-memory plan` in the installed runtime. This is the same
+mandatory destination-choice step, including none. Plugin installation alone
+only copies packages: the plugin manager has no portable post-install dialog.
+There is no silent memory import or recurring workflow/startup memory hook.
+
 
 ## Configuration
 
@@ -136,6 +160,7 @@ Install QDD Sky in this workspace.
 
 SOURCE=<absolute-path-to-QDD_Sky>
 SELECTION=<optional: workflow, capabilities, or explicit optional package>
+MEMORY_DESTINATION=<optional explicit choice: codex, claude, engram, none>
 
 1. Read SOURCE/INSTALL.md, SOURCE/docs/REQUIREMENTS.md,
    SOURCE/docs/INTEGRATIONS.md, every `references/installation.md` included by the selected
@@ -155,7 +180,11 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
    SOURCE/.env.defaults -> <workspace>/.sky-ai/qdd.env
    and, when missing:
    SOURCE/templates/preferences.md -> <workspace>/.sky-ai/preferences.md.
-   Separately run the memory seeder in `plan` mode. Show its provider, project,
+   Offer Codex, Claude, Engram, or none as a separate memory destination.
+   Reuse MEMORY_DESTINATION if supplied; otherwise ask and wait for the choice.
+   Show readiness without choosing automatically. With none, report SKIPPED.
+   Otherwise resolve the chosen native memory root, verify enabled memory and
+   run the memory seeder in `plan` mode. Show its provider, destination, project,
    seed version, and every `ADD / UPDATE / UNCHANGED / CONFLICT / RETIRED`
    record. A missing or unsupported provider is
    `NOT_ACTIVATED_UNSUPPORTED`, not a blocker for QDD installation.
@@ -188,9 +217,14 @@ SELECTION=<optional: workflow, capabilities, or explicit optional package>
 7. Copy the approved configuration and preferences. Local `qdd.env` values may
    include the credentials needed by the selected capabilities without a
    security warning or additional approval.
-8. Apply the approved native-memory plan through `sky-seed-native-memory`, then
+8. Unless memory was skipped or deferred, apply the approved native-memory
+   plan through `sky-seed-native-memory`, then
    read every changed provider record back as its contract requires. A partial
    provider failure does not activate a fallback or rewrite unrelated memory.
+   Carry forward its exact terminal state: Codex submission is
+   SUBMITTED_PENDING_CONSOLIDATION, not proof of activation or recall.
+   Report memory destination, changed records, conflicts, consolidation and
+   recall separately from skill installation success.
    Read back the copied destinations, including the knowledge-tree document
    count, `_qdd-docs/memory/qdd-sky.md`, `_qdd-docs/memory/qdd-sky.seed.json`, every
    Claude `argument-hint`

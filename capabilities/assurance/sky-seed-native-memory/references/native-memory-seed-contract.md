@@ -23,9 +23,17 @@ checksums. `qdd-sky-beta.md` is comparison material and must never be seeded.
 
 Runtime and memory provider are separate choices. Claude, Codex, OpenCode, or
 another agent may use Engram, another provider, or no persistent provider.
-Detect the available memory interface; never infer it from the agent name.
+Offer Codex, Claude, Engram, and none during installation, and use the user's
+explicit choice. Choosing none returns `SKIPPED` with zero writes. Discover
+available interfaces to report readiness, never to make the choice implicitly.
+The skills runtime directory and the native memory destination are separate.
 
-The only active adapter is Gentleman Programming Engram with these structured
+Codex and Claude use the native file adapters documented in
+`native-file-adapters.md`. Their actual roots must be resolved before approval;
+Codex's host-wide memory uses contextual project scope, not storage isolation.
+Do not claim project-isolated storage for Codex.
+
+The Engram adapter is Gentleman Programming Engram with these structured
 MCP operations and fields:
 
 - `mem_current_project` returns an unambiguous current project and source;
@@ -41,9 +49,20 @@ Do not write. Do not install a provider. Do not copy the seed into `AGENTS.md`,
 `CLAUDE.md`, `.sky-ai/memory`, or another instruction/context file. Do not add
 a QDD retriever as fallback.
 
-Codex native memory, Claude auto memory, OpenCode instructions, AgentMemory,
-and other stores require their own verified adapters. Until one exists here,
-their state remains untouched.
+OpenCode instructions, AgentMemory, and other stores require their own
+verified adapters. Until one exists here, their state remains untouched.
+Never fall back from a selected provider to another destination.
+The ban on context files does not exclude Claude's actual auto-memory index
+or Codex's native incorporation notes; neither is a QDD startup injector.
+
+## Native file plan
+
+For Codex or Claude, follow `native-file-adapters.md` and use the bundled
+`native_memory.py plan|apply`. Plan is read-only. It binds the selected root,
+project, seed, existing content, and exact proposed writes to `plan_id`.
+Reuse the installation approval for that exact plan; a changed plan needs
+review of the changed scope. The token is a stale-plan check, not a substitute
+for user approval or filesystem permissions.
 
 ## Engram plan
 

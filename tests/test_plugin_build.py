@@ -419,6 +419,24 @@ class PluginBuildTests(unittest.TestCase):
             )
             self.assertIn("VALID active=18 retired=1", result.stdout)
             self.assertFalse((Path(workspace) / ".sky-ai" / "memory").exists())
+            native = seeder.with_name("native_memory.py")
+            destination = Path(workspace) / "claude-memory"
+            planned = subprocess.run(
+                ["python3", str(native), "plan", "--provider", "claude",
+                 "--destination", str(destination), "--project", workspace],
+                check=True, capture_output=True, text=True, cwd=workspace,
+            )
+            plan = json.loads(planned.stdout)
+            self.assertEqual(plan["counts"]["ADD"], 18)
+            self.assertFalse(destination.exists())
+            applied = subprocess.run(
+                ["python3", str(native), "apply", "--provider", "claude",
+                 "--destination", str(destination), "--project", workspace,
+                 "--approve-plan", plan["plan_id"]],
+                check=True, capture_output=True, text=True, cwd=workspace,
+            )
+            self.assertEqual(json.loads(applied.stdout)["state"], "ACTIVATED")
+            self.assertTrue((destination / "MEMORY.md").is_file())
 
 
 if __name__ == "__main__":

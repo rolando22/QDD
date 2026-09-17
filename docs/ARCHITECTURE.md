@@ -67,11 +67,14 @@ The versioned QDD memory seed and stable manifest live at
 under `../_qdd-docs/memory/`. `sky-seed-native-memory` is an installation/update
 operation, never a workflow dependency: it previews idempotent changes, writes
 only the `qdd-sky/*` namespace through a verified provider adapter, and proves
-each write by reading the complete provider record back. Engram MCP is the
-first supported adapter. Other providers remain inactive until their import,
-identity, and read-back contracts are verified.
+each write by reading the complete provider record back. Installation asks
+for Codex, Claude, Engram, or none independently from the skills runtime.
+Claude writes native auto-memory topics and index. Codex appends native ad-hoc
+notes and reports SUBMITTED_PENDING_CONSOLIDATION; its host-wide storage only
+carries contextual project scope. Engram retains project-scoped MCP records.
+Other providers remain inactive until their contracts are verified.
 
-The provider owns indexing and retrieval after activation. QDD creates no
+The provider owns indexing, consolidation when applicable, and retrieval. QDD creates no
 workspace mirror, startup context injection, or recurring workflow lookup.
 Retired IDs remain in the manifest without automatic deletion. The expanded
 `docs/memory/qdd-sky-beta.md` is packaged for explicit comparison and is never

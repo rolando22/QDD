@@ -24,7 +24,7 @@
     "sky-seed-native-memory": {
       "mode": "exact",
       "path": "capabilities/assurance/sky-seed-native-memory",
-      "contracts": ["references/native-memory-seed-contract.md"]
+      "contracts": ["references/native-memory-seed-contract.md", "references/native-file-adapters.md"]
     },
     "sky-document-cross-repository-flow": {
       "mode": "exact",

@@ -5,7 +5,9 @@ development. Use a workflow for a complete common outcome. Use a capability for
 one bounded operation. Every full installation packages the curated
 [QDD Sky memory](docs/memory/qdd-sky.md) and its stable seed manifest. The
 installation can import or update those learnings once in a verified native
-memory provider; Engram is the first supported adapter. The provider owns
+memory destination chosen by the installer user: Codex, Claude, Engram, or
+none. Codex submits native incorporation notes for background consolidation;
+Claude writes its auto-memory topics and index. The provider owns
 retrieval afterward, so QDD workflows add no recurring memory call or context.
 Unsupported providers remain untouched and no parallel memory store is created.
 
@@ -148,7 +150,11 @@ workspace preferences, and installs packaged agents when supported.
 
 For a prebuilt installation instead, `scripts/build_plugins.py` applies the same
 flattening rules mechanically and publishes the result to the `release` branch,
-installable by Claude Code, Codex, and OpenCode from one root.
+installable by Claude Code, Codex, and OpenCode from one root. Complete the
+memory step with `sky-seed-native-memory plan`: choose Codex, Claude, Engram,
+or none and approve the resolved destination. The plugin manager copies the
+packages; it does not make this choice or silently import memory. See
+[Choose the memory destination](INSTALL.md#choose-the-memory-destination).
 
 ## Requirements
 
@@ -161,7 +167,7 @@ sessions come from the runtime. See
 
 | Capabilities | Requirement |
 |---|---|
-| `sky-seed-native-memory` | Python 3, packaged seed/manifest, and a verified persistent-memory adapter; currently Engram MCP |
+| `sky-seed-native-memory` | Python 3, packaged seed/manifest, and a selected native destination: Codex ad-hoc notes, Claude auto memory, or Engram MCP |
 | `sky-refine-ticket`, `sky-jira-report` | Read-only Atlassian MCP |
 | `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
 | `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
@@ -233,6 +239,7 @@ work without multi-agent support. See
 - [Architecture](docs/ARCHITECTURE.md)
 - [QDD Sky seed memory](docs/memory/qdd-sky.md)
 - [QDD Sky seed manifest](docs/memory/qdd-sky.seed.json)
+- [Native adapter validation and limits](docs/memory/native-adapter-validation.md)
 - [QDD Sky expanded memory beta](docs/memory/qdd-sky-beta.md) — packaged for
   explicit comparison, not loaded into workspace memory by default
 - [Output format contracts](docs/FORMAT_CONTRACTS.md)
