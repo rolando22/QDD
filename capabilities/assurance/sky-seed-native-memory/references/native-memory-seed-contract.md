@@ -102,15 +102,20 @@ for user approval or filesystem permissions.
 5. Interpret states exactly:
 
    - `ADD`: no project-scoped record uses that topic key.
-   - `UPDATE`: one intact QDD-managed record carries an older checksum.
+   - `UPDATE`: one intact QDD-managed record has different content and a
+     strictly lower seed version.
    - `UNCHANGED`: one intact record matches the current checksum.
    - `CONFLICT`: duplicates, mismatched seed ID, or content changed without a
-     matching checksum. Preserve it and require a separate resolution.
+     matching checksum, or different content with a missing/invalid, equal,
+     or newer stored version. Preserve it and require a separate resolution.
    - `RETIRED_NOT_PRESENT`: do nothing.
    - `RETIRED_PRESERVED`: do not update or delete the existing record.
 
-Delete the temporary comparison file after the plan is complete. It must never
-become a project artifact or contain unrelated provider memory.
+Each row includes `approval_id`, binding the project, exact desired record,
+and complete normalized observations (including absence for `ADD`). Keep the
+approved plan JSON privately until apply finishes; it contains fingerprints,
+not provider content. Delete temporary comparison files after use. They must
+never become project artifacts or contain unrelated provider memory.
 
 ## Approval and apply
 
@@ -119,22 +124,37 @@ approval covers memory writes only when the preview named the provider,
 project, exact records, and plan states. Otherwise ask once for that exact
 memory plan. `plan` never needs write approval.
 
-For each approved `ADD` or `UPDATE`, render only that record:
+Immediately before each approved `ADD` or `UPDATE`, repeat the exact-topic
+search and full observation reads from steps 3–4, including checking absence
+for an `ADD`. Normalize this fresh state into a new private JSON array. Do not
+reuse observations captured before approval. Verify against the saved approved
+plan and obtain only that record's approved payload:
 
 ```text
-python3 scripts/seed_memory.py --memory-dir <resolved-memory-dir> render --id <id>
+python3 scripts/seed_memory.py --memory-dir <resolved-memory-dir> verify-engram \
+  --existing-file <fresh-normalized-json> --project <confirmed-project> \
+  --approved-plan <approved-plan-json> --id <id>
 ```
 
-Call `mem_save` with the rendered `title`, `content`, `type`, `scope=project`,
+On mismatch, report `CONFLICT`, preserve the observation, and require a new
+preview; never save that ID. Merely obtaining the same `ADD`/`UPDATE` state is
+insufficient: the fingerprint must also match. Continue independent IDs.
+
+Only after verification succeeds, immediately call `mem_save` with its returned
+`title`, `content`, `type`, `scope=project`,
 confirmed `project`, stable `topic_key`, and `capture_prompt=false`. Reusing the
 topic key is the update mechanism. Never send retired entries,
 unrelated memories, or raw provider exports.
+Engram exposes no compare-and-swap in this adapter: the fresh check closes the
+approval-pause window, but cannot make the subsequent remote save atomic with
+another writer. Do not claim transactional concurrency protection.
 
 After every save, search the exact topic again, call `mem_get_observation`,
 normalize its `result`, and run the normalized observation through `plan`
 again. Require `UNCHANGED`: this recalculates SHA-256 from the full returned
 payload instead of trusting the embedded checksum marker. A tool success or a
 matching marker without this full-content read-back is not activation proof.
+Delete the private approved plan and fresh comparison files when apply ends.
 
 Continue other independent IDs after an isolated failure. Finish `PARTIAL`
 with exact failed IDs and evidence. Never retry a known incompatible schema,

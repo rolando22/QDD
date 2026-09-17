@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import subprocess
 import tempfile
@@ -84,10 +85,91 @@ class NativeMemorySeedTests(unittest.TestCase):
         older_checksum = seed_memory.checksum(older_payload)
         target["content"] = target["content"].replace(markers["checksum"], older_checksum, 1)
         target["content"] = target["content"].replace(payload, older_payload, 1)
+        self.manifest["seed_version"] += 1
 
         states = self.states(existing)
         self.assertEqual(states[self.active[0]["id"]], "UPDATE")
         self.assertEqual(sum(state == "UNCHANGED" for state in states.values()), 17)
+
+    def test_changed_content_requires_a_strictly_newer_incoming_version(self) -> None:
+        record = self.record(self.active[0])
+        markers, payload = seed_memory.parse_managed_content(record["content"])
+        changed = payload + "Different managed learning\n"
+        content = record["content"].replace(payload, changed).replace(
+            markers["checksum"], seed_memory.checksum(changed))
+        for version in (str(self.manifest["seed_version"]),
+                        str(self.manifest["seed_version"] + 1), "invalid", ""):
+            with self.subTest(stored_version=version):
+                record["content"] = content.replace(
+                    f"QDD-SEED-VERSION: {markers['version']}\n",
+                    f"QDD-SEED-VERSION: {version}\n" if version else "")
+                self.assertEqual(self.states([record])[self.active[0]["id"]], "CONFLICT")
+
+    def test_engram_prewrite_rejects_stale_observations_even_if_state_matches(self) -> None:
+        entry_id = self.active[0]["id"]
+        record = self.record(self.active[0])
+        markers, payload = seed_memory.parse_managed_content(record["content"])
+        old = payload + "Older learning\n"
+        record["content"] = record["content"].replace(payload, old).replace(
+            markers["checksum"], seed_memory.checksum(old))
+        self.manifest["seed_version"] += 1
+        approved = seed_memory.build_plan(self.manifest, self.sections, [record], "sky-airline")
+        result = seed_memory.verify_engram_write(self.manifest, self.sections, [record],
+                                                "sky-airline", approved, entry_id)
+        self.assertEqual(result["content"], self.record(self.active[0])["content"])
+        changed = old + "Concurrent intact managed update\n"
+        record["content"] = record["content"].replace(old, changed).replace(
+            seed_memory.checksum(old), seed_memory.checksum(changed))
+        self.assertEqual(self.states([record])[entry_id], "UPDATE")
+        with self.assertRaises(seed_memory.SeedError):
+            seed_memory.verify_engram_write(self.manifest, self.sections, [record],
+                                            "sky-airline", approved, entry_id)
+
+    def test_engram_prewrite_binds_absence_project_seed_and_observation_identity(self) -> None:
+        entry_id = self.active[0]["id"]
+        approved = seed_memory.build_plan(self.manifest, self.sections, [], "sky-airline")
+        seed_memory.verify_engram_write(self.manifest, self.sections, [],
+                                        "sky-airline", approved, entry_id)
+        for records, project, manifest in (
+            ([self.record(self.active[0])], "sky-airline", self.manifest),
+            ([], "other-project", self.manifest),
+            ([], "sky-airline", {**self.manifest, "seed_version": 2}),
+        ):
+            with self.subTest(project=project, version=manifest["seed_version"], records=bool(records)):
+                with self.assertRaises(seed_memory.SeedError):
+                    seed_memory.verify_engram_write(manifest, self.sections, records,
+                                                    project, approved, entry_id)
+        record = self.record(self.active[0])
+        record["observation_header"] = "#42 [learning] Original title"
+        self.manifest["seed_version"] += 1
+        self.sections[self.active[0]["heading"]] += "New seed content\n"
+        self.active[0]["checksum"] = seed_memory.checksum(self.sections[self.active[0]["heading"]])
+        approved = seed_memory.build_plan(self.manifest, self.sections, [record], "sky-airline")
+        record["observation_header"] = "#43 [learning] Replacement observation"
+        with self.assertRaises(seed_memory.SeedError):
+            seed_memory.verify_engram_write(self.manifest, self.sections, [record],
+                                            "sky-airline", approved, entry_id)
+
+    def test_engram_cli_verifies_fresh_state_before_emitting_write_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            existing = root / "observations.json"
+            existing.write_text("[]")
+            approved = root / "approved.json"
+            approved.write_text(json.dumps(seed_memory.build_plan(
+                self.manifest, self.sections, [], "sky-airline")))
+            args = [sys.executable, str(SCRIPT), "--memory-dir", str(MEMORY_DIR),
+                    "verify-engram", "--existing-file", str(existing),
+                    "--approved-plan", str(approved), "--project", "sky-airline",
+                    "--id", self.active[0]["id"]]
+            result = subprocess.run(args, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["content"], self.record(self.active[0])["content"])
+            existing.write_text(json.dumps([self.record(self.active[0])]))
+            result = subprocess.run(args, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("CONFLICT", result.stderr)
 
     def test_user_modified_qdd_record_is_a_conflict(self) -> None:
         existing = [self.record(self.active[0])]
@@ -127,6 +209,7 @@ class NativeMemorySeedTests(unittest.TestCase):
             "Created: 2026-09-10 12:00:00\n"
         )
         normalized = seed_memory.normalize_engram_result(result)
+        self.assertEqual(normalized["observation_header"], result.splitlines()[0])
         states = self.states([normalized])
         self.assertEqual(states[self.active[0]["id"]], "UNCHANGED")
 
@@ -183,6 +266,9 @@ class NativeMemorySeedTests(unittest.TestCase):
         self.assertIn("Finish `PARTIAL`", contract)
         self.assertIn("Second execution", contract)
         self.assertIn("perform zero writes", contract)
+        self.assertIn("verify-engram", skill)
+        self.assertIn("--approved-plan <approved-plan-json>", contract)
+        self.assertIn("Do not\nreuse observations captured before approval", contract)
 
 
 if __name__ == "__main__":

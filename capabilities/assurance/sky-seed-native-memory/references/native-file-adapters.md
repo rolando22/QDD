@@ -52,6 +52,14 @@ python3 scripts/native_memory.py apply --provider <codex|claude> \
 Apply recomputes the plan and rejects changed content or destination state.
 Every written file is read back in full. Topic failures do not stop independent
 writes; Claude's index is published only after referenced writes succeed.
+Each topic is checked again immediately before publication; new files use
+exclusive creation. Claude appends only the approved index delta, never a full
+snapshot replacement. If its index or a pending topic changes during the batch,
+preserve that change, report `PARTIAL`, and rebuild the plan before retrying.
+The index size limit is rechecked at append. These checks are not a transaction
+with the native provider: an uncoordinated writer can still race an existing
+topic's final check and replacement. Avoid simultaneous import/provider writes;
+do not claim an atomic cross-process update.
 Unrelated files, existing index text, personal edits, retired records, and
 other projects are preserved. Modified managed content is `CONFLICT`.
 A changed learning requires a greater seed version; an old installation cannot

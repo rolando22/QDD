@@ -187,6 +187,7 @@ def normalize_engram_result(text: str) -> dict[str, str]:
             raise SeedError(f"Engram observation result lacks {key}")
         metadata[key.lower()] = match.group(1).strip()
     return {
+        "observation_header": header.strip(),
         "project": metadata["project"],
         "scope": metadata["scope"],
         "topic_key": metadata["topic"],
@@ -211,15 +212,21 @@ def build_plan(
                 continue
             matches.append(item)
 
+        desired = desired_record(manifest, sections, entry) if entry["status"] == "active" else entry
+        row = {"id": entry["id"], "topic_key": topic_key,
+               "approval_id": checksum(json.dumps(
+                   {"project": project, "desired": desired,
+                    "observed": sorted(matches, key=lambda item: json.dumps(item, sort_keys=True))},
+                   sort_keys=True, ensure_ascii=False))}
         if entry["status"] == "retired":
             state = "RETIRED_PRESERVED" if matches else "RETIRED_NOT_PRESENT"
-            plan.append({"id": entry["id"], "topic_key": topic_key, "state": state})
+            plan.append({**row, "state": state})
             continue
         if not matches:
-            plan.append({"id": entry["id"], "topic_key": topic_key, "state": "ADD"})
+            plan.append({**row, "state": "ADD"})
             continue
         if len(matches) != 1:
-            plan.append({"id": entry["id"], "topic_key": topic_key, "state": "CONFLICT"})
+            plan.append({**row, "state": "CONFLICT"})
             continue
 
         markers, payload = parse_managed_content(str(matches[0].get("content", "")))
@@ -230,10 +237,28 @@ def build_plan(
             state = "CONFLICT"
         elif stored_checksum == entry["checksum"]:
             state = "UNCHANGED"
+        elif not re.fullmatch(r"[0-9]+", markers.get("version", "")):
+            state = "CONFLICT"
+        elif int(markers["version"]) >= manifest["seed_version"]:
+            state = "CONFLICT"
         else:
             state = "UPDATE"
-        plan.append({"id": entry["id"], "topic_key": topic_key, "state": state})
+        plan.append({**row, "state": state})
     return plan
+
+
+def verify_engram_write(manifest: dict, sections: dict, existing: list[dict],
+                        project: str, approved: list[dict], entry_id: str) -> dict:
+    """Bind one write to the approved seed and freshly read provider observation."""
+    previous = [row for row in approved if row.get("id") == entry_id]
+    current = [row for row in build_plan(manifest, sections, existing, project)
+               if row["id"] == entry_id]
+    if (len(previous) != 1 or len(current) != 1
+            or current[0]["state"] not in ("ADD", "UPDATE")
+            or previous[0] != current[0]):
+        raise SeedError(f"CONFLICT: {entry_id} changed after approval; preview a new plan")
+    entry = next(entry for entry in manifest["entries"] if entry["id"] == entry_id)
+    return desired_record(manifest, sections, entry)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -247,6 +272,11 @@ def parser() -> argparse.ArgumentParser:
     plan = subcommands.add_parser("plan")
     plan.add_argument("--existing-file", required=True)
     plan.add_argument("--project", required=True)
+    verify = subcommands.add_parser("verify-engram")
+    verify.add_argument("--existing-file", required=True)
+    verify.add_argument("--project", required=True)
+    verify.add_argument("--approved-plan", required=True)
+    verify.add_argument("--id", required=True)
     normalize = subcommands.add_parser("normalize-engram")
     normalize.add_argument("--input-file", required=True)
     return command
@@ -276,6 +306,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "normalize-engram":
             result = Path(args.input_file).read_text(encoding="utf-8")
             print(json.dumps(normalize_engram_result(result), ensure_ascii=False))
+        elif args.command == "verify-engram":
+            raw = json.loads(Path(args.existing_file).read_text(encoding="utf-8"))
+            approved = json.loads(Path(args.approved_plan).read_text(encoding="utf-8"))
+            if not isinstance(approved, list) or not all(isinstance(row, dict) for row in approved):
+                raise SeedError("approved plan must be the JSON array returned by plan")
+            print(json.dumps(verify_engram_write(manifest, sections, extract_existing(raw),
+                                                args.project, approved, args.id), ensure_ascii=False))
         return 0
     except (OSError, json.JSONDecodeError, SeedError) as error:
         print(f"ERROR: {error}", file=sys.stderr)

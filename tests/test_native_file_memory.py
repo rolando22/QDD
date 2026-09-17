@@ -148,16 +148,90 @@ class NativeFileMemoryTests(unittest.TestCase):
 
     def test_partial_write_preserves_index_and_completes_independent_topics(self):
         original = native.write_verified
-        def fail_one(path, content):
+        def fail_one(path, content, expected):
             if 'feature-flag-boundary' in path.name:
                 raise OSError('simulated write failure')
-            return original(path, content)
+            return original(path, content, expected)
         with patch.object(native, 'write_verified', side_effect=fail_one):
             result = self.apply()
         self.assertEqual(result['state'], 'PARTIAL')
         self.assertEqual(len(result['changed_paths']), 17)
         self.assertFalse((self.destination / 'MEMORY.md').exists())
         self.assertEqual(self.apply()['state'], 'ACTIVATED')
+
+    def test_concurrent_index_changes_are_preserved_without_publishing_stale_links(self):
+        self.destination.mkdir()
+        index = self.destination / 'MEMORY.md'
+        index.write_text('Personal index\n')
+        original = native.write_verified
+        def edit_index_during_topics(path, content, expected):
+            original(path, content, expected)
+            index.write_text('Personal index\nNew personal learning\n')
+        with patch.object(native, 'write_verified', side_effect=edit_index_during_topics):
+            result = self.apply()
+        self.assertEqual(result['state'], 'PARTIAL')
+        self.assertEqual(index.read_text(), 'Personal index\nNew personal learning\n')
+        self.assertEqual(len(result['changed_paths']), 18)
+        self.assertEqual(result['readback_failures'][0]['path'], str(index))
+        repaired = self.apply()
+        self.assertEqual(repaired['changed_paths'], [str(index)])
+        self.assertTrue(index.read_text().startswith('Personal index\nNew personal learning\n'))
+
+    def test_index_growth_during_batch_does_not_exceed_native_limit(self):
+        self.destination.mkdir()
+        index = self.destination / 'MEMORY.md'
+        index.write_text('Personal index\n')
+        original = native.write_verified
+        def grow_index(path, content, expected):
+            original(path, content, expected)
+            index.write_text('Personal learning\n' * 199)
+        with patch.object(native, 'write_verified', side_effect=grow_index):
+            result = self.apply()
+        self.assertEqual(result['state'], 'PARTIAL')
+        self.assertEqual(index.read_text(), 'Personal learning\n' * 199)
+        self.assertEqual(self.plan()['state'], 'BLOCKED')
+
+    def test_concurrent_pending_topic_edit_is_preserved_and_index_withheld(self):
+        plan = self.plan()
+        target = Path(plan['writes'][1]['path'])
+        original = native.write_verified
+        def edit_pending_topic(path, content, expected):
+            original(path, content, expected)
+            if str(path) == plan['writes'][0]['path']:
+                target.write_text('Personal correction created during import\n')
+        with patch.object(native, 'write_verified', side_effect=edit_pending_topic):
+            result = native.apply_native(plan, plan['plan_id'])
+        self.assertEqual(result['state'], 'PARTIAL')
+        self.assertEqual(target.read_text(), 'Personal correction created during import\n')
+        self.assertFalse((self.destination / 'MEMORY.md').exists())
+        self.assertEqual(len(result['changed_paths']), 17)
+
+    def test_concurrent_edit_of_existing_topic_is_preserved(self):
+        self.apply()
+        self.newer_seed()
+        original = native.write_verified
+        def edit_before_publish(path, content, expected):
+            path.write_text(path.read_text() + 'Personal correction during update\n')
+            original(path, content, expected)
+        with patch.object(native, 'write_verified', side_effect=edit_before_publish):
+            result = self.apply()
+        self.assertEqual(result['state'], 'PARTIAL')
+        self.assertEqual(result['changed_paths'], [])
+        target = Path(result['readback_failures'][0]['path'])
+        self.assertTrue(target.read_text().endswith('Personal correction during update\n'))
+
+    def test_concurrent_create_after_last_check_is_not_replaced(self):
+        self.destination.mkdir()
+        path = self.destination / 'new-topic.md'
+        original = native.os.link
+        def concurrent_create(source, destination):
+            destination.write_text('Created by another writer\n')
+            original(source, destination)
+        with patch.object(native.os, 'link', side_effect=concurrent_create):
+            with self.assertRaises(FileExistsError):
+                native.write_verified(path, 'QDD content\n', None)
+        self.assertEqual(path.read_text(), 'Created by another writer\n')
+        self.assertEqual(list(self.destination.iterdir()), [path])
 
     def test_symlink_topic_does_not_overwrite_personal_target(self):
         plan = self.plan()

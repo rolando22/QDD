@@ -154,7 +154,13 @@ def finish(plan: dict) -> dict:
     return plan
 
 
-def write_verified(path: Path, content: str) -> None:
+def assert_observed(path: Path, expected: str | None) -> None:
+    actual = read(path)
+    if (checksum(actual) if actual is not None else None) != expected:
+        raise SeedError(f"destination changed after preview; rebuild the plan: {path}")
+
+
+def write_verified(path: Path, content: str, expected: str | None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_symlink():
         raise SeedError(f"refusing managed-file symlink: {path}")
@@ -162,12 +168,40 @@ def write_verified(path: Path, content: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
             stream.write(content)
-        os.replace(temporary, path)
+        # Recheck at publication, not only before a potentially long batch.
+        assert_observed(path, expected)
+        if expected is None:
+            # A concurrent create must never be replaced (including Codex notes).
+            os.link(temporary, path)
+        else:
+            os.replace(temporary, path)
         if read(path) != content:
             raise SeedError(f"read-back mismatch: {path}")
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def append_index_verified(path: Path, delta: str, expected: str | None) -> None:
+    """Publish only approved links; never replace the personal index snapshot."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    assert_observed(path, expected)
+    flags = os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW
+    if expected is None:
+        flags |= os.O_CREAT | os.O_EXCL
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "a+", encoding="utf-8", newline="") as stream:
+        stream.seek(0)
+        before = stream.read()
+        if (checksum(before) if expected is not None or before else None) != expected:
+            raise SeedError(f"index changed after preview; rebuild the plan: {path}")
+        after = before + delta
+        if len(after.splitlines()) > 200 or len(after.encode()) > 25000:
+            raise SeedError("Claude MEMORY.md exceeds its startup read limit")
+        stream.write(delta)
+        stream.flush()
+    if read(path) != after:
+        raise SeedError(f"index changed during append; inspect and rebuild the plan: {path}")
 
 
 def apply_native(plan: dict, approved_plan: str) -> dict:
@@ -176,9 +210,7 @@ def apply_native(plan: dict, approved_plan: str) -> dict:
     if plan["state"] != "PLANNED":
         return plan
     for name, expected in plan["observed"].items():
-        actual = read(Path(name))
-        if (checksum(actual) if actual is not None else None) != expected:
-            raise SeedError("destination changed after preview; rebuild the plan")
+        assert_observed(Path(name), expected)
     changed, failed = [], []
     for item in plan["writes"]:
         path = Path(item["path"].replace("<timestamp>", datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")))
@@ -187,7 +219,11 @@ def apply_native(plan: dict, approved_plan: str) -> dict:
             failed.append({"path": str(path), "reason": "topic write failed; index preserved"})
             continue
         try:
-            write_verified(path, item["content"])
+            expected = plan["observed"].get(str(path))
+            if "append" in item:
+                append_index_verified(path, item["append"], expected)
+            else:
+                write_verified(path, item["content"], expected)
             changed.append(str(path))
         except (OSError, SeedError) as error:
             failed.append({"path": str(path), "reason": str(error)})

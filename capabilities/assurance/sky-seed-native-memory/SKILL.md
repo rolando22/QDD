@@ -37,7 +37,9 @@ read-back, and terminal states.
    `NOT_ACTIVATED_UNSUPPORTED` with zero writes and no fallback.
 4. For `apply`, reuse an exact installation approval that already included the
    memory plan; otherwise request approval once. Upsert only approved
-   `qdd-sky/<stable-id>` records.
+   `qdd-sky/<stable-id>` records. For Engram, retain the approved plan and run
+   `verify-engram` against freshly read observations immediately before each
+   save. A changed fingerprint is a conflict even when the plan state matches.
 5. Read every changed record back from the provider and verify project, native
    identity, seed ID, and checksum (including scope/topic key for Engram).
    Continue independent records after an isolated failure and report the failed IDs. Codex writes an incorporation
