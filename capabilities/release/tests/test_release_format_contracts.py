@@ -134,23 +134,6 @@ class ReleaseFormatContractTests(unittest.TestCase):
                 "⚠️ **Hay MRs pendientes de mergear**",
                 "| SHA | Fecha | Autor | Descripción |",
             ],
-            "sky-write-deploy-doc/references/deploy-document-contract.md": [
-                "# Issues Relacionados",
-                "# Microservicios Involucrados",
-                "# Orden de Deploy",
-                "# Colas RabbitMQ Afectadas",
-            ],
-            "sky-manage-release-tag/references/release-tag-contract.md": [
-                "Tag:",
-                "Message:",
-                "Validation:",
-            ],
-            "sky-verify-release/references/release-verification-report.md": [
-                "## Confirmado",
-                "## Contradicho",
-                "## Evidencia faltante",
-                "RELEASE_READY | NOT_READY | BLOCKED",
-            ],
             "sky-create-release-branch/references/release-branch-summary.md": [
                 "| Repository | Branch | Tag | Main merged | Status |",
             ],

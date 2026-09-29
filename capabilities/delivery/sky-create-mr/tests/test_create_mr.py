@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "create-mr.sh"
+RENDER_SCRIPT = Path(__file__).parents[1] / "scripts" / "render-description.sh"
 READBACK_SCRIPT = Path(__file__).parents[1] / "scripts" / "verify-readback.sh"
 SKILL = Path(__file__).parents[1] / "SKILL.md"
 ROOT = Path(__file__).parents[4]
@@ -328,6 +329,9 @@ class CreateMergeRequestTests(unittest.TestCase):
                 "## 🔗 Enlace a la incidencia\n"
                 "[Jira - VC-1](https://jira.example.invalid/browse/VC-1)",
             )
+            self.assertIn("--squash-before-merge=false", arguments)
+            self.assertIn("--remove-source-branch=true", arguments)
+            self.assertIn(str(Path(repo).parent / "remote.git"), arguments)
 
     def test_uses_exact_description_contract_without_ticket(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -450,17 +454,38 @@ class CreateMergeRequestTests(unittest.TestCase):
                 remote_before,
             )
 
-    def test_allows_business_summary_that_mentions_a_processing_pipeline(self) -> None:
+    def test_description_renderer_accepts_business_language_and_rejects_invalid_input(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            repo, description, environment = self.make_repo(Path(directory))
+            description = Path(directory) / "description.md"
             description.write_text("Optimiza el pipeline de procesamiento de pagos.\n", encoding="utf-8")
-            environment["EXPECTED_SHA"] = git(repo, "rev-parse", "HEAD")
-            environment["GLAB_STATE_FILE"] = str(Path(directory) / "glab.state")
-            self.install_readback_glab(environment)
-
-            result = self.run_script(repo, description, environment)
-
+            result = subprocess.run(
+                ["bash", str(RENDER_SCRIPT), "--summary-file", str(description)],
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Optimiza el pipeline de procesamiento de pagos.", result.stdout)
+
+            for content, arguments, expected_error in (
+                (
+                    "Resumen válido.\n",
+                    ["--ticket", "VC-1](https://example.invalid)"],
+                    "ticket must match",
+                ),
+                ("  \n", [], "must not be empty"),
+            ):
+                with self.subTest(expected_error=expected_error):
+                    description.write_text(content, encoding="utf-8")
+                    result = subprocess.run(
+                        [
+                            "bash", str(RENDER_SCRIPT),
+                            "--summary-file", str(description), *arguments,
+                        ],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(result.returncode, 3)
+                    self.assertIn(expected_error, result.stderr)
 
     def test_pushes_committed_source_head_and_reads_back_exact_sha(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -507,21 +532,6 @@ class CreateMergeRequestTests(unittest.TestCase):
                 git(repo, "rev-parse", "refs/remotes/origin/feature/vc-1"),
                 remote_sha,
             )
-
-    def test_passes_explicit_false_defaults_for_squash_and_true_for_cleanup(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            repo, description, environment = self.make_repo(Path(directory))
-            environment["EXPECTED_SHA"] = git(repo, "rev-parse", "HEAD")
-            environment["GLAB_STATE_FILE"] = str(Path(directory) / "glab.state")
-            self.install_readback_glab(environment)
-
-            result = self.run_script(repo, description, environment)
-
-            self.assertEqual(result.returncode, 0, result.stderr)
-            arguments = self.created_arguments(environment)
-            self.assertIn("--squash-before-merge=false", arguments)
-            self.assertIn("--remove-source-branch=true", arguments)
-            self.assertIn(str(Path(repo).parent / "remote.git"), arguments)
 
     def test_passes_requested_true_squash_and_false_cleanup(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -642,33 +652,6 @@ class CreateMergeRequestTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('"state":"existing-open"', result.stdout)
             self.assertIn('"read_back":"OK"', result.stdout)
-
-    def test_rejects_ticket_markup_injection(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            repo, description, environment = self.make_repo(Path(directory))
-
-            result = self.run_script(
-                repo,
-                description,
-                environment,
-                "--ticket",
-                "VC-1](https://example.invalid)",
-            )
-
-            self.assertEqual(result.returncode, 3)
-            self.assertIn("ticket must match", result.stderr)
-            self.assertNotIn("MR_CREATED", result.stdout)
-
-    def test_rejects_empty_description_summary(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            repo, description, environment = self.make_repo(Path(directory))
-            description.write_text("  \n", encoding="utf-8")
-
-            result = self.run_script(repo, description, environment)
-
-            self.assertEqual(result.returncode, 3)
-            self.assertIn("must not be empty", result.stderr)
-            self.assertNotIn("MR_CREATED", result.stdout)
 
 
 if __name__ == "__main__":
