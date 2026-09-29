@@ -61,7 +61,9 @@ validación local realizable → crear commits → publicar y verificar las rama
 fuente como parte de la creación del MR → crear y releer cada MR.
 
 **Termina en:** `MR_READY` o un bloqueo explícito. No termina al dejar cambios
-locales, una rama o un commit sin el MR prometido.
+locales, una rama o un commit sin el MR prometido. Al cerrar, recomienda
+actualizar `ARCHITECTURE.md` sólo ante cambios materiales y avisa al final si
+algún repositorio modificado pertenece a PCI.
 
 ### `sky-investigate-issue`
 
@@ -198,7 +200,7 @@ responsabilidad.
 | `sky-audit-tech-debt` | Auditar deuda técnica local con evidencia y prioridad explícita. | Es de solo lectura; no implementa las mejoras. |
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |
-| `sky-document-repository-architecture` | Crear o actualizar el `ARCHITECTURE.md` estándar de un repositorio usando evidencia directa. | Entrega el documento local con su formato exacto y trazabilidad a evidencia. |
+| `sky-document-repository-architecture` | Crear o actualizar el `ARCHITECTURE.md` estándar de un repositorio usando evidencia directa. | Entrega el documento local; con pedido explícito `--github-pr`, publica sólo ese documento mediante un PR verificado de QDD. |
 | `sky-document-cross-repository-flow` | Crear o actualizar un flujo funcional end-to-end entre repositorios, organizado bajo un dominio propietario. | Es dueña del formato en `docs/knowledge-source/flows/<dominio>/`; requiere pedido explícito, verifica cada salto y no automatiza actualizaciones. |
 | `sky-jira-report` | Generar un reporte actual de sprint, carga, bloqueos, epic o estado ejecutivo. | Es de solo lectura; no actualiza tickets ni requiere pertenecer a otro workflow. |
 | `sky-write-postmortem` | Escribir un postmortem local y sin culpa para un incidente resuelto. | Es dueña del formato del postmortem; no investiga el incidente ni publica el documento. |

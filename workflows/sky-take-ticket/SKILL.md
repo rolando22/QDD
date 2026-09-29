@@ -168,7 +168,29 @@ an absolute path from the source plan into state or output.
    pass the full ticket delivery report, validation certificate, implementation
    diary, paths, commands, or handoff as the MR body, and do not reformat the
    MR capability's standard description.
-11. Produce the verification handoff described in `references/verification-handoff.md`.
+11. Compare each modified repository's final diff with the knowledge-source
+    assessment from step 2. Recommend an `ARCHITECTURE.md` refresh only when a
+    material documented fact changed or the current document is contradicted:
+    an endpoint, event, consumer, persistence model, external dependency,
+    configuration contract, or main flow. Name the repository and exact changed
+    fact in `## Siguiente paso`; do not recommend a rewrite for a change that
+    leaves the documented architecture valid. When the user has explicitly
+    authorized both the document update and its GitHub PR, invoke
+    `sky-document-repository-architecture <repo> --github-pr` for each affected
+    repository and include the verified PR URL. If only the document update
+    was authorized, invoke the capability without `--github-pr` and report the
+    local artifact. Without either authorization, leave an actionable proposal
+    without writing or publishing shared documentation.
+12. Resolve the full GitLab path of every modified repository from its current
+    remote identity. A `pci` path segment or explicit repository ownership
+    evidence confirms PCI scope; a suggestive name alone does not. For each
+    confirmed PCI repository, append the final PCI alert required by
+    `references/delivery-output-contract.md`. The alert requests the associated
+    separate CAB/RFC documentation before continuing that flow; it does not
+    claim the documentation is missing or create it. Record uncertain PCI
+    identity as `Faltante` rather than silently classifying the repository as
+    non-PCI.
+13. Produce the verification handoff described in `references/verification-handoff.md`.
     For plan-driven work, include plan step → repository/commit/MR traceability
     and every incomplete or blocked step.
 

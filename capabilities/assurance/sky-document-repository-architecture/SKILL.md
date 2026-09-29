@@ -1,18 +1,20 @@
 ---
 name: sky-document-repository-architecture
-description: 'Create or refresh one repository ARCHITECTURE.md from direct code, contract, and authoritative configuration evidence. Use when the user names the repository to document. Do not auto-select a backlog, clone/pull implicitly, commit, push, or create personal notes; local content is not security-gated.'
+description: 'Create or refresh one repository ARCHITECTURE.md from direct evidence. With an explicit GitHub PR request, publish that exact document from a QDD source checkout. Never auto-select a backlog, clone/pull implicitly, or publish by default.'
 ---
 
 # Map Subsystem — Repository Architecture
 
 ## Invocation Metadata
 
-- Argument hint: `<repository-name-or-path>`
+- Argument hint: `<repository-name-or-path> [--github-pr]`
 - Skill: `sky-document-repository-architecture`.
-- Scope: exactly one explicitly named local repository or separately resolved checkout.
+- Scope: exactly one named repository, supplied by the user or by the owning workflow
+  after it confirms the modified repository identity.
 - Destination: the packaged relative knowledge tree only.
-- Mutation: writing the architecture document requires explicit user authorization; Git
-  publication is never implied.
+- Mutation: writing the architecture document requires explicit user authorization.
+  `--github-pr` additionally requires an explicit request for its GitHub PR; ordinary
+  implementation and a local document update do not imply publication.
 
 ## Operating Contract
 
@@ -27,6 +29,9 @@ Resolve the canonical knowledge tree relative to this package:
 
 Write `<knowledge-tree>/<gitlab-repository-path>/ARCHITECTURE.md`. Never create a second canonical
 copy inside a source checkout or another documentation root.
+For `--github-pr`, resolve the QDD source checkout before writing and use its
+packaged source tree as `<knowledge-tree>` throughout. Do not first edit an
+installed runtime copy and then copy it into a Git branch.
 
 ## Reference Loading
 
@@ -54,6 +59,30 @@ only contradicted, expanded, or missing content.
 6. Include business role, callers/callees, contracts, persistence, main behavior flow, evidence
    basis, current traceability, and unresolved gaps.
 7. Validate the rendered document against the loaded contract before writing.
+
+## Optional GitHub PR
+
+Only for an explicitly requested `--github-pr`, use a QDD Sky source checkout
+whose GitHub remote contains the canonical knowledge tree. An installed runtime's
+`_qdd-docs` copy is not a Git checkout or a publication destination. If the source
+checkout is unavailable, report that prerequisite; do not publish a runtime copy,
+clone implicitly, or substitute a different documentation repository.
+
+1. Read the current GitHub default branch and its head. Preserve any existing
+   work by using a clean branch or isolated worktree from that head. Name the
+   branch `feature/<ticket>-architecture` when a ticket exists, otherwise
+   `feature/architecture-<repository-name>`.
+2. Write or update only the selected `ARCHITECTURE.md` at its canonical source
+   path. Review its diff and validate the exact output contract. Do not include
+   unrelated knowledge documents or generated files.
+3. Stage only that document, commit, and push the source branch without force.
+   Create or reuse a GitHub PR against the verified default branch with the
+   repository name, evidence basis, and originating implementation MR linked
+   when known. A PR request authorizes this branch push and PR creation, never
+   merge or deployment.
+4. Read back the PR URL, source head, target, and changed-file list. Return
+   `PR_CREATED` or `PR_UPDATED` only when the PR contains the selected document;
+   otherwise report the exact missing step without claiming publication.
 
 ## Inline Evidence Map (Conditional)
 

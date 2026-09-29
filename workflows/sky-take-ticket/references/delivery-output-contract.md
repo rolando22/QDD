@@ -98,3 +98,14 @@ Use `JIRA RELEASE OK` only after reading the ticket's exact `fixVersion`. A
 Release URL, parent epic, or related issue is candidate evidence and therefore
 uses `SUGERENCIA JIRA RELEASE`, never the green block. When metadata does not
 apply, append none of these blocks.
+
+When at least one modified repository is confirmed to be in PCI, append this
+alert as the **last block**, after any applicable Jira Release block. Replace
+`<repositorios PCI>` with the exact confirmed repository paths; omit the alert
+when none is confirmed. An uncertain identity belongs in `Faltante`, not here.
+
+```markdown
+ALERTA PCI
+- Repositorios: <repositorios PCI>.
+- Para continuar el flujo PCI, preparar o verificar la documentación CAB/RFC asociada a estos cambios: https://skyagile.atlassian.net/wiki/spaces/SD/pages/3990847494/Comit+Consultivo+de+Cambios+CAB.
+```
