@@ -44,6 +44,7 @@ Kubernetes-dependent capability.
 | Native QDD memory seed | Python 3 plus the selected native destination: initialized Codex ad-hoc extension, enabled Claude auto memory, or Engram MCP. Choosing none skips import; unsupported destinations remain inactive. |
 | Jira and Confluence | Configured Atlassian MCP |
 | GitLab | GitLab MCP; Git, `glab`, or API for unsupported operations |
+| Grafana application logs | Already configured read-only Grafana MCP when authenticated to every access layer, or an authorized browser session through Azure SSO and conditional Cloudflare Access; verify environment source/labels and use a bounded query |
 | Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |
 | Dynatrace | Read-only Dynatrace MCP; API or authenticated session when the MCP cannot execute DQL |
 | Browser and UI | Controllable browser for functional testing or visual evidence |

@@ -68,8 +68,10 @@ PNR creation and Jira publication retain their explicit authority gates.
 4. Run the selected cases with `sky-run-tests`; do not silently broaden the test set.
 5. For backend, async, provider or cross-repo cases, use only the runtime
    evidence capability needed to prove the selected observable effect:
-   Kubernetes workload inspection, Dynatrace, RabbitMQ, SABRE or contract
-   tracing. Runtime evidence supports the executed case; it does not expand the
+   Kubernetes workload inspection, Grafana application logs, Dynatrace, RabbitMQ, SABRE or contract
+   tracing. Query only the selected environment; TSTS evidence is optional for
+   a QA/Stage case unless the user explicitly included TSTS acceptance. Runtime
+   evidence supports the executed case; it does not expand the
    verification into incident diagnosis.
 6. For promotion-relevant QA/Stage cases, assess the captured evidence independently.
 7. Publish Jira evidence only after explicit approval and a current qualifying assessment.

@@ -55,6 +55,7 @@ Direct capabilities:
 
 ```text
 "Inspecciona este workload de Kubernetes." → sky-inspect-k8s-workload
+"Busca logs de este registryId en TSTS sin kubectl." → sky-query-grafana
 "Dame DQL para este trace_id."              → sky-query-dynatrace
 "Traza esta routing key."                   → sky-trace-rabbitmq
 "Clasifica este error de SWS."              → sky-triage-sabre

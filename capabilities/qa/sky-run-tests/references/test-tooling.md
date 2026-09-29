@@ -9,7 +9,7 @@ installed binary, package owner, personal path, port, credential, or cluster.
 | HTTP requests | repository test client or `curl` plus JSON parser | exact request draft, not executed |
 | HTTP interception/mock | available interceptor such as `peekr`, repository mock server, or test framework | focused unit/contract mock at the external boundary |
 | Database verification | approved DB connector/client using runtime-injected connection | read-only query draft |
-| Non-Prod workload/logs | `sky-inspect-k8s-workload` or configured observability | exact query/command draft |
+| Non-Prod workload/logs | `sky-inspect-k8s-workload` for pod state; `sky-query-grafana` for bounded application logs when Kubernetes is unavailable or Grafana is configured | exact query/command draft |
 | Local dependencies | repository-native compose/dev scripts | `BLOCKED` with missing service |
 
 ## HTTP interception

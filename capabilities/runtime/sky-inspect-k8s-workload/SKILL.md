@@ -54,10 +54,12 @@ runtime evidence from field shape alone. If a Prod/real-customer contradiction
 appears, preserve it in the local result and report the environment failure.
 Omit unrelated records for clarity.
 
-If GCloud authentication blocks `kubectl`, retry one scoped read after the user
-reauthenticates. If Kubernetes remains unavailable, return the precise access
-blocker and preserve any caller-supplied correlators; do not substitute another
-surface or claim the runtime result.
+If GCloud authentication blocks `kubectl`, use an already available read-only
+integration or retry one scoped read after reauthentication is available. If
+Kubernetes remains unavailable, return the precise access blocker and preserve
+any caller-supplied correlators. The calling workflow may use
+`sky-query-grafana` for application logs; Grafana cannot fill Kubernetes-only
+status, restart, event, or image fields. Do not claim a Kubernetes result from it.
 
 ---
 

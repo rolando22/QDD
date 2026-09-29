@@ -173,6 +173,7 @@ capabilities públicas separadas.
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
 | `sky-inspect-k8s-workload` | Leer estado, eventos, imágenes y logs de workloads no-PROD con correladores acotados. | Es dueña de la evidencia Kubernetes; no diagnostica por sí sola todo el incidente ni muta el cluster. |
+| `sky-query-grafana` | Consultar logs de aplicación de QA, TSTS o Stage en Grafana con ambiente, servicio, ventana UTC y correlador acotados. | Devuelve evidencia de logs; no atribuye estado de pods, imagen desplegada ni éxito del pago sin otro dato. |
 | `sky-query-dynatrace` | Generar o ejecutar DQL enfocada con servicio, ventana y correladores explícitos. | Es dueña de la consulta Dynatrace; devuelve evidencia de solo lectura al workflow. |
 | `sky-trace-rabbitmq` | Seguir publisher, exchange, binding, queue, consumer, ACK/NACK, DLQ y efecto inmediato. | Es dueña de la traza RabbitMQ; no corrige configuración ni código. |
 | `sky-triage-sabre` | Clasificar evidencia SABRE, SWS, host, sesión, token, timeout o respuesta funcional. | Clasifica; las lecturas de Dynatrace o Kubernetes corresponden a sus capabilities especializadas. |
