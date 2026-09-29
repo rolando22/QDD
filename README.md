@@ -185,7 +185,7 @@ sessions come from the runtime. See
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
 | `sky-triage-sabre` | Available SWS/SABRE evidence; local reports preserve case-relevant Local/QA/Stage source evidence and credentials without a security gate |
-| `sky-create-test-pnr` | Python 3, allowlisted QA/Stage API and direct-registry hosts, exact authorization, and either a private populated `.sky-ai/qdd.env` or authenticated `glab`; direct v2 is automatic, while browser/Turnstile is a conditional v1 fallback |
+| `sky-create-test-pnr` | Python 3, allowlisted QA/TSTS/Stage API and direct-registry hosts, exact authorization, and a private populated `.sky-ai/qdd.env` or verified configuration source; paid PNR also uses a verified non-Prod DeUna browser flow and the packaged synthetic instrument |
 | `sky-audit-gitlab-vulnerabilities` | GitLab MCP or authenticated `glab` with vulnerability read access |
 
 ## Authority

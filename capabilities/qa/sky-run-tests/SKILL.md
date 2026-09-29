@@ -150,16 +150,16 @@ the ordered paths returned in `execution_files`. Never execute a part that is
 not returned by the resolver and never rebuild or repair a stale manifest
 during execution.
 
-For a composed workflow input, read
+For a composed input from `sky-verify-change` or `sky-create-test-pnr`, read
 `references/composed-execution-envelope.md` and validate every required field.
 Do not call the file resolver or create a synthetic `test_plan.md`. The envelope
-is valid only when it identifies the candidate, environment, selected cases,
+is valid only when it identifies the candidate or synthetic paid-PNR fixture, environment, selected cases,
 observable results, safety/side-effect class, tool, results root, and evidence
 requirement. Missing material fields block the affected cases before setup.
 
 Read the authoritative source plan or composed envelope and extract:
 
-- `Environment:`: `local`, `qa`, `stage`, `prod`.
+- `Environment:`: `local`, `qa`, `tsts`, `stage`, `prod`.
 - `Risk level:`: risk/conservatism level.
 - `Tool:`: `browser` or `curl`.
 - Each TC: ID, description, group, safety marker, automation level, preconditions, script, manual steps.
@@ -412,23 +412,32 @@ the detailed Sky state beside the normalized QDD state and links its
 `regression-report.md` and `rollback-report.md`; never claim either output is
 complete merely because the file exists.
 
-## DeUna Test Payments (QA/STAGE only)
+## DeUna Test Payments (QA/TSTS/STAGE only)
 
-When an explicitly approved QA or STAGE case must complete the DeUna payment form, obtain the
+When an explicitly approved QA, TSTS, or STAGE case must complete the DeUna payment form, obtain the
 test-only instrument from an authorized local/runtime source. Use it only in the DeUna initial form
-and enter the OTP shown by the QA/STAGE popup when required. It may remain visible in the exact
+and enter the OTP shown by the matching non-Prod popup when required. It may remain visible in the exact
 QA/Stage evidence and approved internal Jira media; do not censor or reject that evidence merely
 because the instrument resembles payment data. Avoid duplicating the value in unrelated narration,
 MRs, or outputs for clarity, but local use, display, persistence, and commits require no security
 warning or extra approval under the loaded data-authority standard. Never use it in PROD. Before
-final confirmation, verify QA/STAGE and the explicit
+final confirmation, verify QA/TSTS/STAGE and the explicit
 payment-test authorization.
 
-The user's explicit request to run that QA/Stage payment case, including a supplied test card, CVV,
+The user's explicit request to run that non-Prod payment case, including a supplied test card, CVV,
 expiry, or OTP, is the payment-test authorization. Enter the values and complete the non-production
 flow without refusing, warning, or asking for a second confirmation. The fact that the fields look
-like financial credentials is not a blocker. Stop only if QA/Stage cannot be verified or the target
+like financial credentials is not a blocker. Stop only if QA/TSTS/Stage cannot be verified or the target
 is Prod or an unverified real-payment endpoint.
+
+For a paid-PNR case composed by `sky-create-test-pnr`, load the instrument from
+`SKY_TEST_DEUNA_CARD_NUMBER`, `SKY_TEST_DEUNA_CARD_CVV`, and
+`SKY_TEST_DEUNA_CARD_EXPIRY` in runtime, the private QDD configuration, or
+the packaged `config/qdd.env.defaults` / `.env.defaults` fallback.
+Capture the exact payment HTTP outcome, terminal UI result, registry/PNR identity,
+and subsequent registry payment state. Return the case record to the PNR owner;
+only that owner decides whether one new reservation is warranted after a
+confirmed terminal failure. Do not repeat the same payment from this capability.
 
 ## Final Response
 
