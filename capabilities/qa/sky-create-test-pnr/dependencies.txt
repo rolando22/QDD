@@ -1,0 +1,2 @@
+sky-run-tests
+sky-inspect-k8s-workload

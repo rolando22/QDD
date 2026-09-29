@@ -508,7 +508,7 @@ class RuntimeMetadataContractTests(unittest.TestCase):
     EXPECTED_ARGUMENT_HINTS = {
         "sky-audit-gitlab-vulnerabilities": "<project-id-or-path> [report-type] [severity] [output]",
         "sky-document-cross-repository-flow": "<flow-name> [--domain <owner-domain>] [--update]",
-        "sky-document-repository-architecture": "<repository-name-or-path>",
+        "sky-document-repository-architecture": "<repository-name-or-path> [--github-pr]",
         "sky-check-npm-registry-auth": "check|preview|apply --npmrc <path> --scope <@scope> --registry-url <url> [--token-env <name>]",
         "sky-find-gitlab-repo": "<search-term> [list|table|web|clone] [limit]",
         "sky-assess-qa-evidence": "<path-to-results-dir>",

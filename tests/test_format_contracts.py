@@ -84,7 +84,7 @@ class FormatContractRegistryTests(unittest.TestCase):
                 none_count += 1
                 self.assertEqual(entry["contracts"], [], f"{name}: none mode has contracts")
 
-        self.assertEqual(exact_count, 53)
+        self.assertEqual(exact_count, 54)
         self.assertEqual(none_count, 11)
 
     def test_catalog_names_every_registered_public_package(self) -> None:
@@ -473,6 +473,79 @@ class FormatContractRegistryTests(unittest.TestCase):
         self.assertIn("ERR.SSW.PRICING.UNABLE_TO_REPRICE", dql)
         self.assertIn("Network and provider intermittency family", dql)
 
+    def test_current_product_docs_describe_present_state_only(self) -> None:
+        product_docs = [
+            ROOT / "README.md",
+            ROOT / "INSTALL.md",
+            ROOT / "CONTRIBUTING.md",
+            ROOT / "docs/ARCHITECTURE.md",
+            ROOT / "docs/CATALOG.md",
+            ROOT / "docs/FORMAT_CONTRACTS.md",
+        ]
+        forbidden = [
+            "external " + "maintenance workflow",
+            "Migration from the " + "legacy",
+            "only shareable " + "runtime content",
+            "outside " + "QDD",
+        ]
+        for path in product_docs:
+            text = path.read_text(encoding="utf-8")
+            for marker in forbidden:
+                self.assertNotIn(marker, text, f"{path.relative_to(ROOT)}: {marker}")
+
+    def test_skills_do_not_repeat_repository_language_policy(self) -> None:
+        repeated_policy = (
+            "Write user-facing responses and generated artifacts in neutral "
+            "Spanish unless the user requests another language."
+        )
+        for path in ROOT.rglob("SKILL.md"):
+            if not is_source(path):
+                continue
+            self.assertNotIn(repeated_policy, path.read_text(encoding="utf-8"))
+
+    def test_claude_install_materializes_only_declared_argument_hints(self) -> None:
+        installer = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        self.assertIn("### Claude invocation hints", installer)
+        self.assertIn("argument-hint: <exact hint>", installer)
+        self.assertIn("Never infer a hint", installer)
+        self.assertIn("do not inject Claude-only frontmatter", installer)
+
+        expected = {
+            "capabilities/assurance/sky-audit-gitlab-vulnerabilities/SKILL.md":
+                "<project-id-or-path> [report-type] [severity] [output]",
+            "capabilities/assurance/sky-document-repository-architecture/SKILL.md":
+                "<repository-name-or-path> [--github-pr]",
+            "capabilities/assurance/sky-document-cross-repository-flow/SKILL.md":
+                "<flow-name> [--domain <owner-domain>] [--update]",
+            "capabilities/delivery/sky-find-gitlab-repo/SKILL.md":
+                "<search-term> [list|table|web|clone] [limit]",
+            "capabilities/delivery/sky-check-npm-registry-auth/SKILL.md":
+                "check|preview|apply --npmrc <path> --scope <@scope> "
+                "--registry-url <url> [--token-env <name>]",
+            "capabilities/qa/sky-assess-qa-evidence/SKILL.md":
+                "<path-to-results-dir>",
+            "capabilities/qa/sky-plan-tests/SKILL.md":
+                "<path-to-spec> [--tool browser|curl] [--env local|qa|stage|prod]",
+            "capabilities/qa/sky-run-tests/SKILL.md":
+                "<path-to-test-plan-or-manifest> [--tool agent-browser|playwright|curl]",
+            "capabilities/runtime/sky-inspect-k8s-workload/SKILL.md":
+                "<namespace/workload | correlator> [QA|STAGE|TSTS]",
+            "capabilities/runtime/sky-triage-sabre/SKILL.md":
+                "'<log/error/servicio/trace_id>'",
+            "workflows/sky-fix-qa-findings/SKILL.md":
+                "<summary-or-iteration> [--iteracion N] [--solo ID,...] "
+                "[--dry-run] [--resume] [--close]",
+            "workflows/sky-take-ticket/SKILL.md":
+                "<ticket | plan-path> [--fase N | --sprint N] [--paso N[.M]] "
+                "[--dry-run] [--close] [--resume]",
+        }
+        for relative_path, hint in expected.items():
+            skill = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertIn(f"- Argument hint: `{hint}`", skill)
+
+            frontmatter = skill.split("---", 2)[1]
+            self.assertNotIn("argument-hint:", frontmatter)
+
     def test_release_artifacts_keep_their_primary_golden_markers(self) -> None:
         files_and_markers = {
             "capabilities/release/sky-write-release-notes/references/release-notes-contract.md": [
@@ -532,6 +605,41 @@ class FormatContractRegistryTests(unittest.TestCase):
             text = (ROOT / relative_path).read_text(encoding="utf-8")
             for dependency in dependencies:
                 self.assertIn(dependency, text, f"{relative_path}: missing {dependency}")
+
+
+class ArchitectureFollowupAndPciContractTests(unittest.TestCase):
+    def test_architecture_pr_is_explicit_and_workflow_owned(self) -> None:
+        capability = (
+            ROOT / "capabilities/assurance/sky-document-repository-architecture/SKILL.md"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / "workflows/sky-take-ticket/SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        dependencies = (ROOT / "workflows/sky-take-ticket/dependencies.txt").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("sky-document-repository-architecture", dependencies.splitlines())
+        self.assertIn("<repository-name-or-path> [--github-pr]", capability)
+        self.assertIn("An installed runtime's", capability)
+        self.assertIn("explicit request for its GitHub PR", capability)
+        self.assertIn("material documented fact changed", workflow)
+        self.assertIn("--github-pr", workflow)
+
+    def test_pci_notice_is_final_and_points_to_cab_not_architecture(self) -> None:
+        contract = (
+            ROOT / "workflows/sky-take-ticket/references/delivery-output-contract.md"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / "workflows/sky-take-ticket/SKILL.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertLess(contract.index("PENDIENTE JIRA RELEASE"), contract.index("ALERTA PCI"))
+        self.assertIn("last block", contract)
+        self.assertIn("/pages/3990847494/Comit+Consultivo+de+Cambios+CAB", contract)
+        self.assertNotIn("ARCHITECTURE.md", contract.split("ALERTA PCI", 1)[1])
+        self.assertIn("`pci` path segment", workflow)
+        self.assertIn("does not\n    claim the documentation is missing or create it", workflow)
 
 
 if __name__ == "__main__":

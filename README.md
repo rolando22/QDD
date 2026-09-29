@@ -68,6 +68,14 @@ contract risk, a real handoff, or an explicit request.
 `sky-find-gitlab-repo`, `sky-clone-gitlab-repo`, `sky-commit-changes`,
 `sky-push-branch`, and `sky-create-mr`.
 
+Changes prepared on main/QA use a bounded TSTS impact check based on the
+candidate diff, shared code paths and relevant environment contracts. APIM is
+checked only when the changed flow uses it. Historical reconciliation is a
+separate one-time, repository-scoped review.
+TSTS findings are scoped follow-ups and do not block QA/Stage delivery unless
+TSTS acceptance is explicitly requested or the same contract also breaks the
+in-scope target.
+
 ### QA
 
 `sky-plan-tests`, `sky-run-tests`, `sky-run-mobile-app`,
@@ -76,7 +84,7 @@ contract risk, a real handoff, or an explicit request.
 
 ### Runtime
 
-`sky-inspect-k8s-workload`, `sky-query-dynatrace`,
+`sky-inspect-k8s-workload`, `sky-query-grafana`, `sky-query-dynatrace`,
 `sky-trace-rabbitmq`, and `sky-triage-sabre`.
 
 ### Release
@@ -96,8 +104,12 @@ idempotent Jira `Relates` work after exact approval.
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
 `sky-seed-native-memory`, `sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-document-cross-repository-flow`,
-`sky-jira-report`, and
-`sky-write-postmortem`.
+`sky-jira-report`, and `sky-write-postmortem`.
+
+After a material implementation change, QDD proposes an architecture refresh.
+An explicitly requested `--github-pr` publishes the selected architecture
+document from the QDD source repository. A confirmed PCI repository receives a
+final reminder about the separate CAB documentation required for its PCI flow.
 
 See [docs/CATALOG.md](docs/CATALOG.md) for the Spanish operational glossary of
 responsibilities, boundaries, handoffs, agents, and optional packages.
@@ -106,6 +118,7 @@ responsibilities, boundaries, handoffs, agents, and optional packages.
 
 ```text
 Toma VC-1234 y deja el MR listo.
+Toma VC-1234 y deja el MR listo en modo low-budget.
 Investiga por qué el PNR ABCDEF no llegó al subscriber en QA.
 Verifica este cambio local con las dependencias de QA.
 Ejecuta solo las pruebas de contrato para este diff.
@@ -118,6 +131,13 @@ The skill follows these English instructions and returns the result in neutral
 Spanish by default.
 
 ## Complexity
+
+Budget is separate from complexity. Say "modo low-budget" for one request or
+set `budget_mode: low` in the workspace's private `.sky-ai/preferences.md` to
+prefer fewer optional reads and repeated checks. QDD still completes the
+requested outcome and keeps required contract, review, validation, and
+publication gates. The exact route is in
+[`docs/standards/budget-mode.md`](docs/standards/budget-mode.md).
 
 - **Low:** one repository, no external contract. Implement, review, run one
   final validation, and create the MR.
@@ -182,10 +202,11 @@ sessions come from the runtime. See
 | `sky-rebuild-tag-chain` (optional advanced) | Local and remote Git; manifests, recorded object/peeled SHA sources, and exact rewrite approval |
 | `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence` | Candidate identity and criteria; test runner, browser, or API as selected |
 | `sky-verify-deployment`, `sky-inspect-k8s-workload` | Kubernetes MCP or `kubectl`, non-Prod context, and read-only access; Dynatrace only with explicit immutable identity |
+| `sky-query-grafana` | Use an already configured read-only Grafana MCP when it can access the target; otherwise use the authorized browser through Azure SSO and, if presented, Cloudflare Access. Verify data source and environment filters before querying. |
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
 | `sky-triage-sabre` | Available SWS/SABRE evidence; local reports preserve case-relevant Local/QA/Stage source evidence and credentials without a security gate |
-| `sky-create-test-pnr` | Python 3, allowlisted QA/Stage API and direct-registry hosts, exact authorization, and either a private populated `.sky-ai/qdd.env` or authenticated `glab`; direct v2 is automatic, while browser/Turnstile is a conditional v1 fallback |
+| `sky-create-test-pnr` | Python 3, allowlisted QA/TSTS/Stage API and direct-registry hosts, exact authorization, and a private populated `.sky-ai/qdd.env` or verified configuration source; paid PNR also uses a verified non-Prod DeUna browser flow and the packaged synthetic instrument |
 | `sky-audit-gitlab-vulnerabilities` | GitLab MCP or authenticated `glab` with vulnerability read access |
 
 ## Authority

@@ -40,6 +40,11 @@ investigation. Because this workflow is read-only, both automatic and manual mod
 routine evidence collection without pauses between capabilities. Pause only for indispensable
 access, a material non-inferable decision, or an action outside this workflow. Do not create routine
 Markdown checkpoints.
+Resolve `budget_mode` from the request or preference. If `low`, load
+`../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). In `low`, take the
+smallest decisive read first and stop widening once the cause or next decisive
+artifact is identified; preserve environment, correlator and certainty gates.
 
 ## Workflow
 
@@ -51,6 +56,10 @@ recovery or mutation actions.
 1. Map the visible symptom to the smallest plausible service path.
 2. Select only the necessary read capability:
    - Kubernetes for scoped QA/TSTS/Stage pod and log evidence;
+   - Grafana for scoped QA/TSTS/Stage application logs when Kubernetes logs or
+     kubeconfig are unavailable, or when Grafana is the configured log surface;
+     use only the target environment, without turning optional TSTS coverage
+     into a prerequisite for a QA/Stage investigation;
    - Dynatrace for observability queries and cross-service time correlation;
    - RabbitMQ for publisher, routing, consumer, ACK/NACK, and DLQ;
    - SABRE for provider/session/functional-response classification;
@@ -58,6 +67,9 @@ recovery or mutation actions.
 3. Trace producer → transport → consumer → persistence → observable side effect when the issue
    crosses a boundary.
 4. Separate direct evidence, inference, contradicted hypotheses, and missing evidence.
+   For booking/payment failures, correlate the payment response, registry state,
+   and the same reservation's logs before classifying fraud, booking, or an
+   environment issue. Do not infer payment success from PNR creation alone.
 5. Stop widening when one specific artifact can decide the remaining uncertainty.
 
 ## Prohibited Actions

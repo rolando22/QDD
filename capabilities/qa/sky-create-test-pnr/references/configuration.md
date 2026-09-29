@@ -32,11 +32,30 @@ approval pause. This does not infer push or publication authority.
 | `registryPassengers` | `48172866` | `VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY` |
 | `registryPayment` | `51525388` | `VUE_APP_API_SKYAIRLINE_SUBSCRIPTION_KEY` |
 
-QA reads `.env.qa`; Stage reads `.env.stage`. If that mapping has moved, the AI may use an available
+QA reads `.env.qa`; Stage reads `.env.stage`. TSTS has no verified GitLab mapping in this package:
+provide its exact endpoints, allowlists and subscriptions in the private workspace config or a
+current authorized runtime source. These TSTS slots are needed only when TSTS
+is the selected target; their absence does not affect QA or Stage execution.
+If that mapping has moved, the AI may use an available
 GitLab MCP/connector, repository search, secret manager, runtime injection, or another authorized
 read-only source to find the current mapping. Validate its environment, producer, and immediate
 consumer before use; never treat an old checkout as current without verification. Return `BLOCKED`
 only after the available authorized alternatives are exhausted.
+
+## Paid PNR instrument and travel date
+
+The distribution defaults include the synthetic DeUna instrument in
+`SKY_TEST_DEUNA_CARD_NUMBER`, `SKY_TEST_DEUNA_CARD_CVV`, and
+`SKY_TEST_DEUNA_CARD_EXPIRY`. The installer copies these into the private
+`<workspace>/.sky-ai/qdd.env` on a new installation; existing private files
+are preserved, so the packaged defaults remain the fallback when those slots
+are absent. A runtime variable may override each value.
+Use them only after verifying the selected QA/TSTS/Stage payment UI and endpoint.
+The instrument does not authorize payment by itself: the user's request must
+explicitly ask for a paid PNR. Pass `--payment-intent` to both CLI preflight and
+creation; it rejects departure dates on or before today + 15 days. The CLI
+still creates a reservation only; the browser payment case belongs to
+`sky-run-tests`.
 
 ## Automatic passenger update and Turnstile fallback
 

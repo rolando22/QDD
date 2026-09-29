@@ -143,7 +143,11 @@ does not authorize a push, upload, or other remote publication.
 
 On first use, copy `templates/preferences.md` to
 `<workspace>/.sky-ai/preferences.md`. Confirm automatic or manual mode with the
-user. Keep `.sky-ai/` outside the local Git candidate.
+user. Keep `budget_mode: standard` by default; offer `low` only when requested
+or when the user chooses to save that preference. A per-request low-budget
+instruction does not rewrite the workspace file. The installed
+`_qdd-docs/standards/budget-mode.md` defines what optional work may be skipped
+without changing required gates. Keep `.sky-ai/` outside the local Git candidate.
 
 Before requesting credentials or configuring an MCP, read
 [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md). It contains the current official

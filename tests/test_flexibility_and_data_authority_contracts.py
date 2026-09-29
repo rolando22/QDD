@@ -76,7 +76,7 @@ class QaStageDataAuthorityContractTests(unittest.TestCase):
         standard = compact(read("docs/standards/data-authority.md"))
 
         for marker in (
-            "Local, QA, or Stage",
+            "Local, QA, TSTS, or Stage",
             "non-production test data by default",
             "Do not classify those values as real PII",
             "already sanitized upstream",

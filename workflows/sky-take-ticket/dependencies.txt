@@ -1,5 +1,6 @@
 sky-explore-code
 sky-consult-knowledge-source
+sky-document-repository-architecture
 sky-reconstruct-ticket-branch
 sky-find-gitlab-repo
 sky-clone-gitlab-repo

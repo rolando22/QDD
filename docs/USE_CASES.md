@@ -21,6 +21,11 @@ Usuario: "Toma VC-1234 y deja el MR listo."
 Entrada: sky-take-ticket
 ```
 
+`"Toma VC-1234 y deja el MR listo en modo low-budget"` usa el mismo workflow
+y entrega el mismo MR con menos exploración opcional. También se puede guardar
+`budget_mode: low` en `.sky-ai/preferences.md`; la complejidad real del cambio
+sigue definiendo las comprobaciones obligatorias.
+
 The workflow uses refinement only when there is real ambiguity and persists a
 plan only when the artifact rule applies. For a runtime bug, it investigates the
 environment with read-only capabilities before editing. It then creates the
@@ -55,6 +60,7 @@ Direct capabilities:
 
 ```text
 "Inspecciona este workload de Kubernetes." → sky-inspect-k8s-workload
+"Busca logs de este registryId en TSTS sin kubectl." → sky-query-grafana
 "Dame DQL para este trace_id."              → sky-query-dynatrace
 "Traza esta routing key."                   → sky-trace-rabbitmq
 "Clasifica este error de SWS."              → sky-triage-sabre
@@ -108,11 +114,14 @@ Direct capabilities:
 "Publica la evidencia aprobada."         → sky-publish-qa-evidence
 "¿Qué imagen está desplegada?"           → sky-verify-deployment
 "Crea un PNR sintético en QA."            → sky-create-test-pnr
+"Crea un PNR pago en QA."                 → sky-create-test-pnr → sky-run-tests
 ```
 
 A test plan that requires a PNR does not authorize its creation. The capability
-requires an explicit QA or Stage environment, an allowlisted host, future dates,
-and synthetic data. It stops before payment.
+requires an explicit QA, TSTS or Stage environment, an allowlisted host, future dates,
+and synthetic data. A paid-PNR request also authorizes one non-Prod DeUna payment,
+with departure strictly more than 15 days away; the CLI stops before payment and
+the capability composes `sky-run-tests` for that step.
 
 ## Prepare a release
 

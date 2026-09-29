@@ -23,6 +23,13 @@ Also load the adaptive-execution standard from the first path that exists:
 `../_qdd-docs/standards/adaptive-execution.md` in a flat installation. Apply it
 before returning a finding or workflow state as `BLOCKED`.
 
+Resolve `budget_mode` from the explicit request or `.sky-ai/preferences.md`.
+If `low`, load `../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). In `low`, keep the
+investigation, fix and re-test set to demonstrated failed cases plus targeted
+regression. Preserve classification, one combined review, required validation,
+state reconciliation and the exact re-test handoff.
+
 ## Invocation
 
 - Argument hint: `<summary-or-iteration> [--iteracion N] [--solo ID,...] [--dry-run] [--resume] [--close]`
@@ -96,6 +103,14 @@ current handoff and may not turn pending work into a completed state.
     handoff is complete. QA execution remains owned by `sky-verify-change`; this
     workflow never infers PASS from a code fix or local validation.
 11. Return the exact re-test handoff to the originating verification workflow.
+
+If any modified repository is confirmed as PCI by its current GitLab path or
+explicit ownership evidence, append the same final PCI documentation alert as
+`sky-take-ticket`: name the repository and point to the separate CAB/RFC
+documentation at
+`https://skyagile.atlassian.net/wiki/spaces/SD/pages/3990847494/Comit+Consultivo+de+Cambios+CAB`
+required before the PCI flow continues. Do not infer that the documentation is
+missing or perform an external write.
 
 After each completed classification, edit, validation, commit, or push read-back,
 atomically persist the state described in

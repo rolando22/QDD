@@ -58,6 +58,23 @@ corresponding scopes from the official tool table. Prefer the runtime's OAuth
 flow, a managed Platform token, or local `qdd.env`. Local storage and use do not
 require a security warning or additional approval.
 
+## Grafana logs
+
+- Official MCP configuration: [Grafana MCP server](https://grafana.com/docs/grafana/latest/developer-resources/mcp/configure/)
+- Conditional browser gate: [Cloudflare Access sessions](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+
+`sky-query-grafana` checks for an already configured read-only MCP first. Use it
+only when it can reach the requested Grafana instance and execute a bounded
+query in the selected non-Prod environment. Otherwise continue with the
+authorized browser session; if Cloudflare Access appears for Grafana, use the
+corporate Azure AD option when offered before checking Grafana log access. A
+browser session does not automatically authenticate an MCP. When Access also
+protects API traffic, the MCP needs a separately approved Access route in
+addition to Grafana read permissions. Recommend installing/configuring the MCP
+for repeated queries, without making it a prerequisite for browser-based
+diagnosis. Do not provision
+credentials or install the MCP as part of a log read.
+
 ## Kubernetes
 
 - Official client-access guide: [Accessing clusters](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster/)

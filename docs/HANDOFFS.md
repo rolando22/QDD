@@ -35,6 +35,7 @@ separately.
 | Jira QA publication | `sky-publish-qa-evidence` | `sky-verify-change` invokes it only with current `PROVES` and exact approval. |
 | Dynatrace query | `sky-query-dynatrace` | Investigation/verification supplies the exact service, window, and correlator. |
 | Kubernetes evidence | `sky-inspect-k8s-workload` | Investigation/verification correlates its runtime result with other owner outputs. |
+| Grafana application logs | `sky-query-grafana` | Investigation/verification supplies environment, service, UTC window and correlator; pod health remains with Kubernetes. |
 | SABRE classification | `sky-triage-sabre` | Investigation/verification routes any required DQL or Kubernetes read to its specialized owner. |
 | Release branch | `sky-create-release-branch` | `sky-prepare-release` supplies the confirmed base, manifest, order, and exclusions. |
 | Release metadata | `sky-update-release-metadata` | `sky-prepare-release` confirms version and later delegates commit/tag operations. |
@@ -149,6 +150,7 @@ Common capabilities:
 sky-explore-code
 → sky-verify-deployment?
 → sky-inspect-k8s-workload?
+→ sky-query-grafana? (application logs when Kubernetes is unavailable or Grafana is configured)
 → sky-query-dynatrace?
 → sky-trace-contract / sky-trace-rabbitmq?
 → sky-triage-sabre?
@@ -165,7 +167,7 @@ sky-verify-deployment?
 → sky-plan-tests?
 → sky-create-test-pnr?
 → sky-run-tests
-→ [sky-inspect-k8s-workload / sky-query-dynatrace /
+→ [sky-inspect-k8s-workload / sky-query-grafana / sky-query-dynatrace /
    sky-trace-rabbitmq / sky-triage-sabre / sky-trace-contract]?
 → sky-assess-qa-evidence?
 → sky-publish-qa-evidence?

@@ -244,6 +244,11 @@
       "path": "capabilities/runtime/sky-inspect-k8s-workload",
       "contracts": ["references/diagnostic-output-contract.md"]
     },
+    "sky-query-grafana": {
+      "mode": "exact",
+      "path": "capabilities/runtime/sky-query-grafana",
+      "contracts": ["references/result-contract.md"]
+    },
     "sky-query-dynatrace": {
       "mode": "exact",
       "path": "capabilities/runtime/sky-query-dynatrace",

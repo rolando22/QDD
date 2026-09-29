@@ -45,6 +45,11 @@ criteria, and changed boundaries. For QA/Stage, call `sky-verify-deployment` bef
 At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
 exist, use automatic mode for this run and offer the portable first-use setup without blocking the
 authorized verification.
+Resolve `budget_mode` from the request or preference. If `low`, load
+`../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). In `low`, select only
+the smallest sufficient cases and evidence surfaces; preserve deployment
+identity, actual execution, exact output artifacts and required evidence gates.
 
 - `automatic`: continue through safe selection, execution, and evidence assessment without
   readiness prompts.
@@ -68,8 +73,10 @@ PNR creation and Jira publication retain their explicit authority gates.
 4. Run the selected cases with `sky-run-tests`; do not silently broaden the test set.
 5. For backend, async, provider or cross-repo cases, use only the runtime
    evidence capability needed to prove the selected observable effect:
-   Kubernetes workload inspection, Dynatrace, RabbitMQ, SABRE or contract
-   tracing. Runtime evidence supports the executed case; it does not expand the
+   Kubernetes workload inspection, Grafana application logs, Dynatrace, RabbitMQ, SABRE or contract
+   tracing. Query only the selected environment; TSTS evidence is optional for
+   a QA/Stage case unless the user explicitly included TSTS acceptance. Runtime
+   evidence supports the executed case; it does not expand the
    verification into incident diagnosis.
 6. For promotion-relevant QA/Stage cases, assess the captured evidence independently.
 7. Publish Jira evidence only after explicit approval and a current qualifying assessment.

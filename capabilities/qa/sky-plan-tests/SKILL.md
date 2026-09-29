@@ -86,7 +86,7 @@ The selected `--env` controls available resources and conservatism.
 | Resource | local | qa / stage | prod |
 | --- | :---: | :---: | :---: |
 | Database | docker exec + mongosh | environment credentials | not available |
-| App logs | logs/all.log or docker logs | Loki/Grafana or kubectl | restricted |
+| App logs | logs/all.log or docker logs | `sky-query-grafana` or `sky-inspect-k8s-workload`, selected by configured access | restricted |
 | Own service chaos | docker stop/start | coordinate with infra | forbidden |
 | External QA service chaos | mock/local interception | coordinate with infra | forbidden |
 | Test data seed | allowed | isolated fixtures only | forbidden |

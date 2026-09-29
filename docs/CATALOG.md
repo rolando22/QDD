@@ -22,6 +22,13 @@ la capability es dueña de una operación; el agent audita, pero no ejecuta ni
 publica. Dividir un workflow en capabilities no permite perder pasos ni cambiar
 su estado final.
 
+`budget_mode: low` es una preferencia independiente de la complejidad y del
+modo automático/manual. Se puede pedir para una corrida ("modo low-budget") o
+guardar en `.sky-ai/preferences.md`. Reduce exploración y revisiones opcionales;
+mantiene el resultado pedido, las pruebas enfocadas, la revisión del diff, la
+validación final, los contratos y las autorizaciones. Ver
+`docs/standards/budget-mode.md`.
+
 Dos reglas compartidas completan ese modelo:
 
 - las recetas y herramientas nombradas son rutas probadas, no listas cerradas;
@@ -35,6 +42,11 @@ Dos reglas compartidas completan ese modelo:
   reutilizable, QDD completa el pedido y recomienda de forma no bloqueante el
   workflow, capability, contrato de agente o regla compartida que conviene
   actualizar, junto con una validación enfocada.
+- para cambios en main/QA, planificación, implementación y review parten del
+  diff y revisan sólo las rutas de código y contratos que podrían afectar TSTS; un
+  inventario histórico se hace por repositorio en una corrida puntual. TSTS es
+  un seguimiento adicional: no bloquea QA/Stage salvo que el pedido incluya
+  aceptación TSTS o el mismo contrato también rompa el alcance solicitado.
 
 ## Qué entrada elegir
 
@@ -61,7 +73,9 @@ validación local realizable → crear commits → publicar y verificar las rama
 fuente como parte de la creación del MR → crear y releer cada MR.
 
 **Termina en:** `MR_READY` o un bloqueo explícito. No termina al dejar cambios
-locales, una rama o un commit sin el MR prometido.
+locales, una rama o un commit sin el MR prometido. Al cerrar, recomienda
+actualizar `ARCHITECTURE.md` sólo ante cambios materiales y avisa al final si
+algún repositorio modificado pertenece a PCI.
 
 ### `sky-investigate-issue`
 
@@ -154,7 +168,7 @@ Confluence sin aprobación.
 | `sky-verify-deployment` | Comparar la identidad esperada con los artefactos desplegados. | Es de solo lectura; una identidad no verificada bloquea la aceptación del candidato esperado. |
 | `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario sin censurar datos de prueba QA/Stage; no ejecuta el caso ni publica la evidencia. |
 | `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Publica el medio QA/Stage aprobado intacto y verifica su read-back; no cambia el veredicto. |
-| `sky-create-test-pnr` | Crear una reserva sintética controlada en QA o Stage, sin pago y en un host permitido. | Requiere autorización para esa mutación no-PROD; devuelve el fixture al flujo de verificación. |
+| `sky-create-test-pnr` | Crear una reserva sintética controlada en QA, TSTS o Stage; completar DeUna cuando se pide un PNR pago. | Requiere petición explícita, hosts verificados y salida de pago confirmada; el CLI solo crea la reserva y la ejecución de pago pertenece a `sky-run-tests`. |
 | `sky-run-mobile-app` | Lanzar la app móvil Sky en simulador/emulador y recorrer escenarios declarados de forma autónoma vía el MCP móvil, recolectando evidencia runtime. | Produce resultados de ejecución por caso; no evalúa suficiencia de evidencia (eso es de `sky-assess-qa-evidence`) ni publica en Jira. |
 
 Unit, component, HTTP/contract, browser, async, persistence y runtime son
@@ -166,6 +180,7 @@ capabilities públicas separadas.
 | Capability | Responsabilidad única | Límite y continuidad |
 |---|---|---|
 | `sky-inspect-k8s-workload` | Leer estado, eventos, imágenes y logs de workloads no-PROD con correladores acotados. | Es dueña de la evidencia Kubernetes; no diagnostica por sí sola todo el incidente ni muta el cluster. |
+| `sky-query-grafana` | Consultar logs de aplicación de QA, TSTS o Stage en Grafana con ambiente, servicio, ventana UTC y correlador acotados. | Devuelve evidencia de logs; no atribuye estado de pods, imagen desplegada ni éxito del pago sin otro dato. |
 | `sky-query-dynatrace` | Generar o ejecutar DQL enfocada con servicio, ventana y correladores explícitos. | Es dueña de la consulta Dynatrace; devuelve evidencia de solo lectura al workflow. |
 | `sky-trace-rabbitmq` | Seguir publisher, exchange, binding, queue, consumer, ACK/NACK, DLQ y efecto inmediato. | Es dueña de la traza RabbitMQ; no corrige configuración ni código. |
 | `sky-triage-sabre` | Clasificar evidencia SABRE, SWS, host, sesión, token, timeout o respuesta funcional. | Clasifica; las lecturas de Dynatrace o Kubernetes corresponden a sus capabilities especializadas. |
@@ -198,7 +213,7 @@ responsabilidad.
 | `sky-audit-tech-debt` | Auditar deuda técnica local con evidencia y prioridad explícita. | Es de solo lectura; no implementa las mejoras. |
 | `sky-audit-gitlab-vulnerabilities` | Consultar el ledger paginado de vulnerabilidades GitLab y su cobertura. | Es de solo lectura; no corrige ni descarta hallazgos. |
 | `sky-consult-knowledge-source` | Resolver y evaluar primero el árbol de `ARCHITECTURE.md` incluido en `docs/knowledge-source/SkyDocs`. | Consulta por ruta relativa y reporta vigencia; no sustituye la verificación del código actual. |
-| `sky-document-repository-architecture` | Crear o actualizar el `ARCHITECTURE.md` estándar de un repositorio usando evidencia directa. | Entrega el documento local con su formato exacto y trazabilidad a evidencia. |
+| `sky-document-repository-architecture` | Crear o actualizar el `ARCHITECTURE.md` estándar de un repositorio usando evidencia directa. | Entrega el documento local; con pedido explícito `--github-pr`, publica sólo ese documento mediante un PR verificado de QDD. |
 | `sky-document-cross-repository-flow` | Crear o actualizar un flujo funcional end-to-end entre repositorios, organizado bajo un dominio propietario. | Es dueña del formato en `docs/knowledge-source/flows/<dominio>/`; requiere pedido explícito, verifica cada salto y no automatiza actualizaciones. |
 | `sky-jira-report` | Generar un reporte actual de sprint, carga, bloqueos, epic o estado ejecutivo. | Es de solo lectura; no actualiza tickets ni requiere pertenecer a otro workflow. |
 | `sky-write-postmortem` | Escribir un postmortem local y sin culpa para un incidente resuelto. | Es dueña del formato del postmortem; no investiga el incidente ni publica el documento. |
