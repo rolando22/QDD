@@ -30,6 +30,8 @@ class TstsImpactStandardTests(unittest.TestCase):
         self.assertIn("A code-only diff may still affect TSTS", standard)
         self.assertIn("A passing QA test alone never proves TSTS behavior", standard)
         self.assertIn("APIM is one possible dependency", standard)
+        self.assertIn("not a universal delivery gate", standard)
+        self.assertIn("they do not block an authorized QA/Stage implementation", standard)
 
 
 if __name__ == "__main__":

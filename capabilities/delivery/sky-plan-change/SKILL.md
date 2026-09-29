@@ -34,8 +34,9 @@ step, dependency, file, or acceptance-criteria identifiers. A later
    When the proposed main/QA change may share code or a contract with TSTS, load
    `../../../docs/standards/tsts-configuration-impact.md` from the source tree or
    `../_qdd-docs/standards/tsts-configuration-impact.md` in a flat installation.
-   Use its incremental changed-file/consumer check to state TSTS impact and owner
-   action in the plan; do not propose copying QA values into TSTS by default.
+   Use its incremental changed-file/consumer check only for a plausible TSTS
+   path. State any TSTS impact as a scoped follow-up, not a prerequisite for
+   unrelated QA/Stage work; do not propose copying QA values into TSTS by default.
 5. Define repos, likely files/symbols, dependency order, compatibility, data
    handling, error policy, focused tests, final validation, monitoring, and
    rollout/rollback observations.

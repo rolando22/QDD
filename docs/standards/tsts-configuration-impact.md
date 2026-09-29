@@ -7,6 +7,16 @@ adjust. APIM is one possible dependency, not a required surface or assumed cause
 It also supports a separately requested one-time audit of a named repository
 and ref range. Do not scan every Sky repository or schedule periodic work by default.
 
+TSTS is an additional environment, not a universal delivery gate. Run this
+check only when the changed path plausibly runs in TSTS or the user explicitly
+requests TSTS coverage. If the diff has no such path, record `NO_TSTS_IMPACT`
+briefly and continue. `TSTS_CHANGE_REQUIRED` and `UNVERIFIED` are scoped
+follow-ups: they do not block an authorized QA/Stage implementation, MR, or
+verification by default. They become a gate only when the current request
+explicitly includes TSTS acceptance or the same proven incompatible contract
+also breaks an in-scope target. Missing TSTS access or configuration alone is
+never a reason to stop independent QA/Stage work.
+
 ## Incremental check
 
 1. Identify the exact repository, base/head refs, and any uncommitted candidate
@@ -29,8 +39,8 @@ and ref range. Do not scan every Sky repository or schedule periodic work by def
    `NO_TSTS_IMPACT`, `TSTS_ALREADY_ALIGNED`, `TSTS_CHANGE_REQUIRED`, or
    `UNVERIFIED`. Include the changed source/consumer, TSTS counterpart, expected
    test in QA and TSTS, evidence, and next owner action. A missing counterpart
-   or inaccessible runtime is `UNVERIFIED`, not permission to create a manifest
-   or claim that the environment is stable.
+   or inaccessible runtime is `UNVERIFIED`, not permission to create a manifest,
+   claim that the environment is stable, or block unrelated work.
 5. If TSTS needs a code/config/DevOps change, name its owning repository and
    owner. Edit only authorized scope; do not add or change a DevOps-owned
    manifest by default. Validate code/contract compatibility in both

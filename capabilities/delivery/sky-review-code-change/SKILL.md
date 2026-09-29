@@ -36,9 +36,12 @@ Review in this priority order so correctness is never hidden by style:
    For a main/QA change on a path potentially used in TSTS, load the TSTS impact standard from
    `../../../docs/standards/tsts-configuration-impact.md` (source) or
    `../_qdd-docs/standards/tsts-configuration-impact.md` (flat runtime).
-   Review the changed code/contracts and TSTS result; flag a demonstrated missing TSTS
-   change or unsupported `NO_TSTS_IMPACT` claim. Do not equate a file match
-   with a valid environment-specific value.
+   Review the changed code/contracts and TSTS result; report a demonstrated
+   missing TSTS change or unsupported `NO_TSTS_IMPACT` claim as a scoped
+   follow-up by default, not a merge blocker. Treat it as a gate only when the
+   request explicitly requires TSTS acceptance or the same incompatibility
+   breaks an in-scope target. Do not equate a file match with a valid
+   environment-specific value.
 5. Trace the changed behavior's Git history and functional contract. If the same ticket/initiative
    introduced an incorrect behavior, report any fallback, controlled runtime rollback, feature
    flag, compatibility branch, or alternate path that keeps it reachable. Such a path is acceptable

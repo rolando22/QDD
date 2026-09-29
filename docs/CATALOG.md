@@ -37,7 +37,9 @@ Dos reglas compartidas completan ese modelo:
   actualizar, junto con una validación enfocada.
 - para cambios en main/QA, planificación, implementación y review parten del
   diff y revisan sólo las rutas de código y contratos que podrían afectar TSTS; un
-  inventario histórico se hace por repositorio en una corrida puntual.
+  inventario histórico se hace por repositorio en una corrida puntual. TSTS es
+  un seguimiento adicional: no bloquea QA/Stage salvo que el pedido incluya
+  aceptación TSTS o el mismo contrato también rompa el alcance solicitado.
 
 ## Qué entrada elegir
 

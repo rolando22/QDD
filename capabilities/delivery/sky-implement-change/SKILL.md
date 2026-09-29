@@ -25,6 +25,8 @@ records remain separate capabilities.
    or `../_qdd-docs/standards/tsts-configuration-impact.md` (flat runtime).
    Start from the exact candidate diff, inspect changed code and contracts with
    their TSTS counterparts, and report its result without copying environment values.
+   Missing TSTS configuration or access does not stop the authorized QA/Stage
+   implementation unless TSTS acceptance is explicitly in scope.
    Do not edit a DevOps-owned TSTS manifest unless that exact scope is authorized.
 6. Run only fast, focused checks needed while developing. Leave the consolidated
    gate to `sky-run-local-validation`.
