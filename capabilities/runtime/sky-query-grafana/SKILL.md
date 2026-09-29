@@ -25,7 +25,9 @@ path, a UTC time window, and a stable correlator (PNR, registryId, bookingId,
 request/trace ID, or a specific error signature). If the correlator is absent,
 ask for it only when the service plus narrow window cannot identify a useful
 read. Accept these inputs from the calling workflow or QA case without asking
-again. Do not search an all-environment or unbounded log stream.
+again. Query only the requested environment. TSTS access or log coverage is not
+required for a QA/Stage case and never blocks its independent execution or
+diagnosis. Do not search an all-environment or unbounded log stream.
 
 Use the existing authorized Grafana Azure SSO session in a browser when present.
 If a configured read-only Grafana MCP is available, use its bounded log query

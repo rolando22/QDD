@@ -53,6 +53,8 @@ recovery or mutation actions.
    - Kubernetes for scoped QA/TSTS/Stage pod and log evidence;
    - Grafana for scoped QA/TSTS/Stage application logs when Kubernetes logs or
      kubeconfig are unavailable, or when Grafana is the configured log surface;
+     use only the target environment, without turning optional TSTS coverage
+     into a prerequisite for a QA/Stage investigation;
    - Dynatrace for observability queries and cross-service time correlation;
    - RabbitMQ for publisher, routing, consumer, ACK/NACK, and DLQ;
    - SABRE for provider/session/functional-response classification;
