@@ -4,6 +4,7 @@ Copy this template to `.sky-ai/preferences.md` in the target workspace on first 
 
 ```yaml
 execution_mode: automatic
+budget_mode: standard
 delivery_target: MR_READY
 readiness_checkpoint: false
 routine_intermediate_markdown: false
@@ -17,6 +18,11 @@ manual_pause_points:
 
 - Evaluate readiness internally. It never creates a pause by itself.
 - Automatic mode continues across capabilities while the original request authorizes the scope.
+- `budget_mode: low` prioritizes the minimal route to the requested result. An explicit
+  per-request low-budget choice applies to that run without changing this file;
+  `standard` remains the default. Load the installed `budget-mode.md` standard
+  before skipping optional work. Budget mode does not change approval gates,
+  exact output contracts, or required review and validation.
 - Manual mode pauses at most before the first local mutation and after consolidated validation, before the commit or first remote effect. It does not pause between read-only capabilities or create a document for each pause.
 - Stop only for a material decision that cannot be inferred, an unauthorized irreversible action, or an indispensable missing prerequisite.
 - Before reporting a blocker, exhaust safe in-scope alternatives available in the runtime. Named

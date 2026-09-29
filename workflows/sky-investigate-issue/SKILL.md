@@ -40,6 +40,11 @@ investigation. Because this workflow is read-only, both automatic and manual mod
 routine evidence collection without pauses between capabilities. Pause only for indispensable
 access, a material non-inferable decision, or an action outside this workflow. Do not create routine
 Markdown checkpoints.
+Resolve `budget_mode` from the request or preference. If `low`, load
+`../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). In `low`, take the
+smallest decisive read first and stop widening once the cause or next decisive
+artifact is identified; preserve environment, correlator and certainty gates.
 
 ## Workflow
 

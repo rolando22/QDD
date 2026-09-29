@@ -118,6 +118,7 @@ responsibilities, boundaries, handoffs, agents, and optional packages.
 
 ```text
 Toma VC-1234 y deja el MR listo.
+Toma VC-1234 y deja el MR listo en modo low-budget.
 Investiga por qué el PNR ABCDEF no llegó al subscriber en QA.
 Verifica este cambio local con las dependencias de QA.
 Ejecuta solo las pruebas de contrato para este diff.
@@ -130,6 +131,13 @@ The skill follows these English instructions and returns the result in neutral
 Spanish by default.
 
 ## Complexity
+
+Budget is separate from complexity. Say "modo low-budget" for one request or
+set `budget_mode: low` in the workspace's private `.sky-ai/preferences.md` to
+prefer fewer optional reads and repeated checks. QDD still completes the
+requested outcome and keeps required contract, review, validation, and
+publication gates. The exact route is in
+[`docs/standards/budget-mode.md`](docs/standards/budget-mode.md).
 
 - **Low:** one repository, no external contract. Implement, review, run one
   final validation, and create the MR.

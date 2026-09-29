@@ -21,6 +21,11 @@ Usuario: "Toma VC-1234 y deja el MR listo."
 Entrada: sky-take-ticket
 ```
 
+`"Toma VC-1234 y deja el MR listo en modo low-budget"` usa el mismo workflow
+y entrega el mismo MR con menos exploración opcional. También se puede guardar
+`budget_mode: low` en `.sky-ai/preferences.md`; la complejidad real del cambio
+sigue definiendo las comprobaciones obligatorias.
+
 The workflow uses refinement only when there is real ambiguity and persists a
 plan only when the artifact rule applies. For a runtime bug, it investigates the
 environment with read-only capabilities before editing. It then creates the

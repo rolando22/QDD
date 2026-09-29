@@ -20,6 +20,13 @@ When the user supplies an existing plan, do not silently replace its phase,
 step, dependency, file, or acceptance-criteria identifiers. A later
 `sky-take-ticket` workflow resumes those identifiers from repository evidence.
 
+When the user requests low-budget planning or the workspace preference is
+`budget_mode: low`, load `../../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). Focus on the named
+repository, changed boundary, immediate consumer and required validation; do
+not perform broad discovery or an advisory TSTS review without a concrete
+in-scope reason. Preserve the exact plan template when a plan is requested.
+
 ## Procedure
 
 1. Confirm the requested behavior, non-goals, acceptance criteria, and evidence.
@@ -28,7 +35,9 @@ step, dependency, file, or acceptance-criteria identifiers. A later
 2. Use `sky-consult-knowledge-source` for every candidate repository before
    broad exploration. Reuse current, complete architecture documentation and
    inspect current code/configuration for changed, stale, or contract-critical
-   claims.
+   claims. In low-budget mode with an established single-repo owner, start from
+   the directly affected code; consult architecture when ownership or a changed
+   boundary needs it.
 3. Inspect the real code and configuration before naming owners or files.
 4. For every changed cross-boundary value, apply `sky-trace-contract`.
    When the proposed main/QA change may share code or a contract with TSTS, load

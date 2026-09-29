@@ -117,6 +117,11 @@ applicable. It must report the skipped condition. A required stage that cannot
 run produces a concrete blocker; it never disappears because the owning
 capability is unavailable.
 
+`budget_mode: low` selects a shorter path through optional reads, checks and
+artifacts. It does not change the required ordered outcome, capability owners,
+exact output formats, or terminal state rules. It is separate from the risk or
+complexity of the change and from automatic/manual execution mode.
+
 ### Capability
 
 A capability executes one bounded public intent and stops. It can run directly

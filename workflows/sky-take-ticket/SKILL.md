@@ -44,6 +44,10 @@ before any terminal `BLOCKED` result.
 At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
 exist, use automatic mode for this run and offer the portable first-use setup without blocking the
 authorized work.
+Resolve `budget_mode` from an explicit request or that preference. If `low`, load
+`../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). `low` changes only
+optional breadth; it does not change `MR_READY` gates or plan-driven approvals.
 
 - `automatic`: continue through all authorized local work, final validation, source-branch push,
   and MR creation without routine readiness prompts. This never bypasses the
@@ -53,6 +57,17 @@ authorized work.
   for either pause.
 
 Specific authority gates for irreversible or separately governed actions still apply.
+
+In low-budget mode for a known, single-repository change with no changed
+external contract, take the short route in the budget standard: read the ticket
+and directly affected code; keep the plan in context; implement and test the
+changed behavior; perform one combined diff review and one consolidated final
+validation; then commit, push/read back, and create the MR. Read a parent/linked
+ticket, architecture document, historical diff, or runtime source only when it
+can change acceptance, ownership, the immediate consumer, or a concrete risk.
+Do not run an advisory TSTS comparison outside explicit TSTS scope or a proven
+shared-contract dependency. Preserve every step below that applies to the
+actual changed boundary and the exact terminal handoff.
 
 ## Plan-Driven Invocation
 
@@ -97,7 +112,8 @@ an absolute path from the source plan into state or output.
    dependencies, completed steps, pending steps, validation gates, and blockers.
    Resume from current repository evidence; do not repeat or silently discard
    completed work. Read the complete ticket and, when relevant, its parent epic,
-   subtasks, linked specification, and release-scope dependencies. Read the
+   subtasks, linked specification, and release-scope dependencies. In low-budget
+   mode, read related issues only when they can change scope or acceptance.
    Resolve the ticket description through `sky-refine-ticket`: inspect Jira's
    native value and populated description-like custom fields before declaring
    it missing, and preserve the selected field identity. Read the ticket's
@@ -112,7 +128,9 @@ an absolute path from the source plan into state or output.
    `sky-clone-gitlab-repo` only for an unambiguous missing checkout. For each
    candidate, consult its relative embedded `ARCHITECTURE.md` first through
    `sky-consult-knowledge-source`, then inspect current code/configuration for
-   stale, missing, or contract-critical claims. Then inspect
+   stale, missing, or contract-critical claims. In low-budget mode, a known
+   single-repo owner may proceed from current code and the directly affected
+   files; consult architecture when ownership or a changed boundary needs it. Then inspect
    branches, dirty state, relevant code, and immediate consumers. When the
    request is to fix a runtime bug, first use only the necessary investigation
    capabilities from `dependencies.txt` to establish the last confirmed hop,
