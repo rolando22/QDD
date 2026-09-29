@@ -232,6 +232,19 @@ class EnvironmentSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'not allowlisted for QA'):
             create_pnr.validate_environment(config)
 
+    def test_tsts_requires_its_own_validated_hosts(self):
+        config = environment_config(
+            env='TSTS',
+            base_url='https://tsts-api.example.test',
+            allowed_hosts=frozenset({'tsts-api.example.test'}),
+        )
+        create_pnr.validate_environment(config)
+        with self.assertRaisesRegex(ValueError, 'not allowlisted for TSTS'):
+            create_pnr.validate_environment(
+                environment_config(env='TSTS', base_url='https://qa-api.example.test',
+                                   allowed_hosts=frozenset({'tsts-api.example.test'}))
+            )
+
     def test_production_host_is_rejected_even_when_allowlisted(self):
         config = environment_config(
             base_url='https://api.skyairline.com',
@@ -522,6 +535,17 @@ class InputSafetyTests(unittest.TestCase):
         today, search, passenger = valid_inputs(departure_days=-1)
         with self.assertRaisesRegex(ValueError, 'in the future'):
             create_pnr.validate_inputs(search, passenger, today=today)
+
+    def test_paid_pnr_requires_departure_strictly_after_fifteen_days(self):
+        for days in (1, 15):
+            today, search, passenger = valid_inputs(departure_days=days)
+            create_pnr.validate_inputs(search, passenger, today=today)
+            with self.assertRaisesRegex(ValueError, 'more than 15 days'):
+                create_pnr.validate_inputs(search, passenger, today=today,
+                                           payment_intent=True)
+
+        today, search, passenger = valid_inputs(departure_days=16)
+        create_pnr.validate_inputs(search, passenger, today=today, payment_intent=True)
 
         today, search, passenger = valid_inputs(departure_days=30, return_days=20)
         with self.assertRaisesRegex(ValueError, 'on or after'):

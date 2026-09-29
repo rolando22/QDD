@@ -108,11 +108,14 @@ Direct capabilities:
 "Publica la evidencia aprobada."         → sky-publish-qa-evidence
 "¿Qué imagen está desplegada?"           → sky-verify-deployment
 "Crea un PNR sintético en QA."            → sky-create-test-pnr
+"Crea un PNR pago en QA."                 → sky-create-test-pnr → sky-run-tests
 ```
 
 A test plan that requires a PNR does not authorize its creation. The capability
-requires an explicit QA or Stage environment, an allowlisted host, future dates,
-and synthetic data. It stops before payment.
+requires an explicit QA, TSTS or Stage environment, an allowlisted host, future dates,
+and synthetic data. A paid-PNR request also authorizes one non-Prod DeUna payment,
+with departure strictly more than 15 days away; the CLI stops before payment and
+the capability composes `sky-run-tests` for that step.
 
 ## Prepare a release
 

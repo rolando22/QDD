@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create one synthetic QA/Stage PNR without crossing the payment boundary."""
+"""Create one synthetic non-Prod PNR without crossing the payment boundary."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote, urljoin, urlparse
@@ -360,8 +360,8 @@ def is_production_host(host: str) -> bool:
 
 
 def validate_environment(config: EnvironmentConfig) -> None:
-    if config.env not in {'QA', 'STAGE'}:
-        raise ValueError('Only QA and STAGE are allowed')
+    if config.env not in {'QA', 'TSTS', 'STAGE'}:
+        raise ValueError('Only QA, TSTS, and STAGE are allowed')
 
     parsed = urlparse(config.base_url)
     if parsed.scheme != 'https':
@@ -417,11 +417,14 @@ def validate_inputs(
     passenger: PassengerData,
     *,
     today: date | None = None,
+    payment_intent: bool = False,
 ) -> None:
     current_date = today or date.today()
     departure = parse_iso_date(search.departure_date, 'departure_date')
     if departure <= current_date:
         raise ValueError('departure_date must be in the future')
+    if payment_intent and departure <= current_date + timedelta(days=15):
+        raise ValueError('paid PNR departure_date must be more than 15 days from today')
 
     if search.flight_type == 'RT':
         if not search.return_date:
@@ -1005,9 +1008,14 @@ def load_config(args: argparse.Namespace) -> EnvironmentConfig:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description='Create one controlled synthetic Sky QA/Stage reservation and stop before payment.'
+        description='Create one controlled synthetic Sky QA/TSTS/Stage reservation and stop before payment.'
     )
-    parser.add_argument('--env', choices=['QA', 'STAGE'], required=True)
+    parser.add_argument('--env', choices=['QA', 'TSTS', 'STAGE'], required=True)
+    parser.add_argument(
+        '--payment-intent',
+        action='store_true',
+        help='Validate the >15-day travel rule for a paid PNR; payment remains a separate browser step.',
+    )
     parser.add_argument(
         '--config',
         help=(
@@ -1158,7 +1166,7 @@ def main(argv: list[str] | None = None) -> int:
 
         config = load_config(args)
         search, passenger = build_inputs(args)
-        validate_inputs(search, passenger)
+        validate_inputs(search, passenger, payment_intent=args.payment_intent)
         resume_registry_id = (
             validate_registry_id(args.resume_registry_id) if args.resume_registry_id else None
         )

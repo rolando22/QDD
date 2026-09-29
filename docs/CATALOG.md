@@ -161,7 +161,7 @@ Confluence sin aprobación.
 | `sky-verify-deployment` | Comparar la identidad esperada con los artefactos desplegados. | Es de solo lectura; una identidad no verificada bloquea la aceptación del candidato esperado. |
 | `sky-assess-qa-evidence` | Determinar si capturas, video, logs u otros artefactos prueban el escenario declarado. | Produce el veredicto primario sin censurar datos de prueba QA/Stage; no ejecuta el caso ni publica la evidencia. |
 | `sky-publish-qa-evidence` | Publicar en el issue Jira exacto una evidencia con veredicto vigente `PROVES` y cuerpo aprobado. | Publica el medio QA/Stage aprobado intacto y verifica su read-back; no cambia el veredicto. |
-| `sky-create-test-pnr` | Crear una reserva sintética controlada en QA o Stage, sin pago y en un host permitido. | Requiere autorización para esa mutación no-PROD; devuelve el fixture al flujo de verificación. |
+| `sky-create-test-pnr` | Crear una reserva sintética controlada en QA, TSTS o Stage; completar DeUna cuando se pide un PNR pago. | Requiere petición explícita, hosts verificados y salida de pago confirmada; el CLI solo crea la reserva y la ejecución de pago pertenece a `sky-run-tests`. |
 | `sky-run-mobile-app` | Lanzar la app móvil Sky en simulador/emulador y recorrer escenarios declarados de forma autónoma vía el MCP móvil, recolectando evidencia runtime. | Produce resultados de ejecución por caso; no evalúa suficiencia de evidencia (eso es de `sky-assess-qa-evidence`) ni publica en Jira. |
 
 Unit, component, HTTP/contract, browser, async, persistence y runtime son

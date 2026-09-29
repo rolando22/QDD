@@ -30,8 +30,9 @@ Detalle QDD:
 - `Ruta / fechas`: origin, destination, departure date, optional return date, and trip type.
 - `RegistryId`: created registry identifier or `No creado`.
 - `PNR`: observed PNR or `No obtenido`.
-- `Estado payment`: last payment-status value observed by the read-only polling call or
-  `No consultado`.
+- `Estado payment`: for an unpaid PNR, the last value observed by the read-only polling call or
+  `No consultado`; for a paid PNR, the last correlated state observed after the DeUna attempt,
+  with `No confirmado` when UI and backend disagree or the payment outcome is unknown.
 - `Evidencia`: commands/statuses and case-relevant confirmed QA/Stage test identifiers or fields.
   Do not censor synthetic/test data from shape alone. If a Prod/real-customer contradiction appears,
   preserve it in the local result and mark the environment/input failure; omit only unrelated content.
@@ -42,7 +43,8 @@ Detalle QDD:
 - `Llamadas realizadas`: endpoint operation names and status codes plus case-relevant confirmed
   QA/Stage test fields and credentials when relevant. Local handling follows the loaded
   data-authority standard and requires no additional gate.
-- `Estado parcial`: every created remote identifier and last confirmed step, or
+- `Estado parcial`: every created remote identifier (including both attempts if a confirmed
+  terminal failure allowed one replacement) and last confirmed step, or
   `Sin estado parcial.`
 
 For a dry-run, populate the same two blocks and state explicitly under `Evidencia` that no endpoint
