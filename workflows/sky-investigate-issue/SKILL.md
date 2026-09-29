@@ -51,6 +51,8 @@ recovery or mutation actions.
 1. Map the visible symptom to the smallest plausible service path.
 2. Select only the necessary read capability:
    - Kubernetes for scoped QA/TSTS/Stage pod and log evidence;
+   - Grafana for scoped QA/TSTS/Stage application logs when Kubernetes logs or
+     kubeconfig are unavailable, or when Grafana is the configured log surface;
    - Dynatrace for observability queries and cross-service time correlation;
    - RabbitMQ for publisher, routing, consumer, ACK/NACK, and DLQ;
    - SABRE for provider/session/functional-response classification;
@@ -58,6 +60,9 @@ recovery or mutation actions.
 3. Trace producer → transport → consumer → persistence → observable side effect when the issue
    crosses a boundary.
 4. Separate direct evidence, inference, contradicted hypotheses, and missing evidence.
+   For booking/payment failures, correlate the payment response, registry state,
+   and the same reservation's logs before classifying fraud, booking, or an
+   environment issue. Do not infer payment success from PNR creation alone.
 5. Stop widening when one specific artifact can decide the remaining uncertainty.
 
 ## Prohibited Actions

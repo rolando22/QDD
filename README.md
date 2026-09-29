@@ -76,7 +76,7 @@ contract risk, a real handoff, or an explicit request.
 
 ### Runtime
 
-`sky-inspect-k8s-workload`, `sky-query-dynatrace`,
+`sky-inspect-k8s-workload`, `sky-query-grafana`, `sky-query-dynatrace`,
 `sky-trace-rabbitmq`, and `sky-triage-sabre`.
 
 ### Release
@@ -182,6 +182,7 @@ sessions come from the runtime. See
 | `sky-rebuild-tag-chain` (optional advanced) | Local and remote Git; manifests, recorded object/peeled SHA sources, and exact rewrite approval |
 | `sky-plan-tests`, `sky-run-tests`, `sky-assess-qa-evidence` | Candidate identity and criteria; test runner, browser, or API as selected |
 | `sky-verify-deployment`, `sky-inspect-k8s-workload` | Kubernetes MCP or `kubectl`, non-Prod context, and read-only access; Dynatrace only with explicit immutable identity |
+| `sky-query-grafana` | Azure SSO browser access to `grafana.skyairline.com` or a separately configured read-only Grafana MCP; verify data source and environment filters before querying |
 | `sky-query-dynatrace` | Read-only Dynatrace MCP; browser/API only as a recorded fallback |
 | `sky-trace-rabbitmq` | Code/configuration and read-only broker access when required |
 | `sky-triage-sabre` | Available SWS/SABRE evidence; local reports preserve case-relevant Local/QA/Stage source evidence and credentials without a security gate |

@@ -1,5 +1,6 @@
 sky-explore-code
 sky-inspect-k8s-workload
+sky-query-grafana
 sky-query-dynatrace
 sky-trace-rabbitmq
 sky-triage-sabre

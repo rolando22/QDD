@@ -5,6 +5,7 @@ sky-publish-qa-evidence
 sky-verify-deployment
 sky-create-test-pnr
 sky-inspect-k8s-workload
+sky-query-grafana
 sky-query-dynatrace
 sky-trace-rabbitmq
 sky-triage-sabre

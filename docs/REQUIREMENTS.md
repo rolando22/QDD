@@ -52,6 +52,7 @@ Kubernetes-dependent capability.
 | RabbitMQ | Code and configuration, plus read-only broker access when applicable |
 | SABRE and SWS | Authorized operational evidence and access |
 | Test PNR | Python 3, exact allowlists for the QA/Stage API and direct registry service, and either a private populated `qdd.env` or authenticated `glab`; direct v2 is automatic, while browser/Turnstile is a conditional v1 fallback |
+| Grafana application logs | Existing Azure SSO browser session for `grafana.skyairline.com` or a separately configured read-only Grafana MCP; verify environment source/labels and use a bounded query |
 | Optional HTML | Node.js and Playwright |
 
 The knowledge source is not an external integration. The distribution contains repository

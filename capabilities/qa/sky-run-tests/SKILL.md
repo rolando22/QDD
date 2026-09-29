@@ -30,6 +30,9 @@ Load the concrete recipe matching the selected case before execution:
 - non-PROD Kubernetes workload/log correlation: compose
   `sky-inspect-k8s-workload` through the owning workflow and consume its exact
   runtime result;
+- non-PROD Grafana log correlation: compose `sky-query-grafana` through the
+  owning workflow when Kubernetes logs are unavailable or Grafana is the
+  configured application-log source;
 - MongoDB verification: `references/mongodb-recipes.md`.
 
 Each recipe uses explicit runtime/workspace configuration and placeholders; it
@@ -71,15 +74,17 @@ available read-only surfaces instead of blocking on just one:
 
 1. Execute/inspect the **frontend** flow and capture the user-visible result.
 2. Give the owning workflow the stable correlator and UTC window required for
-   `sky-inspect-k8s-workload`; consume its returned runtime observation instead
-   of issuing a second kubectl recipe from this capability.
+   `sky-inspect-k8s-workload` or `sky-query-grafana`; consume the returned runtime
+   observation instead of issuing a duplicate log query from this capability.
 3. Inspect the associated persisted record in **MongoDB Compass** through the
    QA/STAGE connection, read-only, when access is available.
 
 Correlate surfaces by identifier and timestamp; do not infer a match from a
-similar-looking record. If the Kubernetes owner reports an access blocker, keep
-the case's runtime dimension pending and continue only independent frontend or
-Compass observations. Do not mutate test data through Compass.
+similar-looking record. If Kubernetes access is blocked, ask the owning workflow
+for a bounded Grafana log read. Application-log evidence may complete the log
+correlation, but pod health and deployed image remain pending unless separately
+proved. Continue independent frontend or Compass observations. Do not mutate
+test data through Compass.
 
 Frontend photo/video remains the publishable evidence for frontend cases. For
 backend-only cases with no such screen, the valid QA/STAGE log or Compass

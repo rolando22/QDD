@@ -68,7 +68,7 @@ PNR creation and Jira publication retain their explicit authority gates.
 4. Run the selected cases with `sky-run-tests`; do not silently broaden the test set.
 5. For backend, async, provider or cross-repo cases, use only the runtime
    evidence capability needed to prove the selected observable effect:
-   Kubernetes workload inspection, Dynatrace, RabbitMQ, SABRE or contract
+   Kubernetes workload inspection, Grafana application logs, Dynatrace, RabbitMQ, SABRE or contract
    tracing. Runtime evidence supports the executed case; it does not expand the
    verification into incident diagnosis.
 6. For promotion-relevant QA/Stage cases, assess the captured evidence independently.

@@ -35,8 +35,10 @@ activity stops, messages accumulate, or DLQ evidence appears.
 
 1. Use `sky-trace-rabbitmq` to prove publisher → exchange/routing → binding and
    queue → consumer → ACK/NACK/retry → DLX/DLQ → immediate business effect.
-2. Use `sky-inspect-k8s-workload` for current non-PROD
-   consumer state and the last correlated processing/error event.
+2. Use `sky-inspect-k8s-workload` for current non-PROD consumer state and the
+   last correlated processing/error event. If Kubernetes logs are unavailable,
+   use `sky-query-grafana` for that application-log event while leaving consumer
+   pod health unverified.
 3. Separate these outcomes: no live consumer, binding mismatch, poison message,
    retry exhaustion, downstream persistence failure, or missing runtime access.
 4. A quiet log window alone does not prove a hung consumer; require expected
