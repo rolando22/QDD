@@ -123,6 +123,8 @@ existing installations that preserve an older private config. Do not repeat its 
 browser and payment endpoint belong to the selected non-Prod environment before entering it.
 TSTS endpoint and subscription slots intentionally have no unverified default: resolve and set
 the actual TSTS origins, host allowlists, and subscriptions before TSTS creation.
+Validate and load only the selected environment. Missing TSTS values are a
+TSTS-only prerequisite and never block a QA or Stage PNR or paid-PNR request.
 
 ## Execution Flow
 

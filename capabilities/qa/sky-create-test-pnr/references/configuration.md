@@ -34,7 +34,9 @@ approval pause. This does not infer push or publication authority.
 
 QA reads `.env.qa`; Stage reads `.env.stage`. TSTS has no verified GitLab mapping in this package:
 provide its exact endpoints, allowlists and subscriptions in the private workspace config or a
-current authorized runtime source. If that mapping has moved, the AI may use an available
+current authorized runtime source. These TSTS slots are needed only when TSTS
+is the selected target; their absence does not affect QA or Stage execution.
+If that mapping has moved, the AI may use an available
 GitLab MCP/connector, repository search, secret manager, runtime injection, or another authorized
 read-only source to find the current mapping. Validate its environment, producer, and immediate
 consumer before use; never treat an old checkout as current without verification. Return `BLOCKED`
