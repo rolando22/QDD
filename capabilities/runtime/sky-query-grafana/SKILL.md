@@ -29,13 +29,28 @@ again. Query only the requested environment. TSTS access or log coverage is not
 required for a QA/Stage case and never blocks its independent execution or
 diagnosis. Do not search an all-environment or unbounded log stream.
 
-Use the existing authorized Grafana Azure SSO session in a browser when present.
-If a configured read-only Grafana MCP is available, use its bounded log query
-tool. Do not assume a Grafana data source is Loki or that a label named
+Check once for an already configured Grafana MCP/connector. Prefer it when its
+read-only log tool can reach this Grafana instance through every applicable
+access layer and scope the requested environment; a tool listing or login
+redirect alone is not proof of access. If unavailable or unauthenticated,
+continue immediately in an authorized browser and recommend the optional MCP
+once when it would help repeated queries. Do not wait for installation or
+configuration to finish an otherwise accessible browser investigation.
+
+In the browser, use the existing corporate session. If Cloudflare Access appears
+for the requested Grafana host, use its corporate Azure AD option when offered
+and complete any subsequent Grafana login, then verify the final Grafana host
+and a bounded read. Reuse an available SSO session; hand off an interactive
+credential or MFA step to the user when required. Do not bypass Access, copy
+browser cookies into the MCP, or request passwords or tokens in chat. The
+example of another Access-protected site does not establish that Grafana
+always presents this gate.
+
+Do not assume a Grafana data source is Loki or that a label named
 `environment`, `namespace`, or `app` exists: inspect the current data source and
 labels first. Verify that the selected source/tenant and query filters identify
-the requested environment before reading case data. An Azure login page alone
-does not prove log access. Do not request passwords or tokens in chat.
+the requested environment before reading case data. An Access, Azure, or
+Grafana login page alone does not prove log access.
 
 ## Query and interpretation
 
@@ -61,9 +76,11 @@ unverified. Never turn absence of logs into proof that the request did not occur
 ## Optional MCP recommendation
 
 The official Grafana MCP server may be installed separately when the team has
-an approved read-only Grafana credential/auth route. Configure read-only tools
-only (`--disable-write` and a bounded Loki log limit if Loki is the verified
-source); its `query_loki_logs` tool is useful only when that data source and
-permissions are actually present. The browser with Azure SSO remains a usable
-route without an MCP. Do not install an MCP, create a service account, or
-persist a token as part of this read-only capability.
+an approved read-only Grafana credential/auth route. If Cloudflare Access
+protects the Grafana API, the MCP also needs an approved non-browser Access
+route; a Grafana token alone or an existing browser SSO session does not supply
+it. Configure read-only tools (`--disable-write` and a bounded Loki log limit
+if Loki is verified); `query_loki_logs` is useful only when that source and its
+permissions are present. Recommend this setup without blocking the current
+browser path. Do not install an MCP, create a service account or Access token,
+or persist credentials as part of this read-only capability.
