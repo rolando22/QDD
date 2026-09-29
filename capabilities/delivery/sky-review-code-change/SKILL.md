@@ -9,6 +9,14 @@ description: 'Review a Sky code diff for correctness, architecture, contract com
 
 Review the exact local diff or GitLab MR without changing it. Findings are
 evidence-backed and actionable; review readiness is not functional QA evidence.
+When the user requests low-budget review or the workspace preference is
+`budget_mode: low`, load `../../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). Perform one focused
+pass over changed lines and immediate consumers. Skip optional style,
+performance or historical exploration when the diff has no relevant signal;
+keep correctness, security, changed-contract and regression checks plus the
+exact review output contract. In step 5, trace Git history only if behavior is
+removed, a fallback is added, or an introducing-commit decision is needed.
 
 ## Review Order
 

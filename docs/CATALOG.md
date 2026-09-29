@@ -22,6 +22,13 @@ la capability es dueña de una operación; el agent audita, pero no ejecuta ni
 publica. Dividir un workflow en capabilities no permite perder pasos ni cambiar
 su estado final.
 
+`budget_mode: low` es una preferencia independiente de la complejidad y del
+modo automático/manual. Se puede pedir para una corrida ("modo low-budget") o
+guardar en `.sky-ai/preferences.md`. Reduce exploración y revisiones opcionales;
+mantiene el resultado pedido, las pruebas enfocadas, la revisión del diff, la
+validación final, los contratos y las autorizaciones. Ver
+`docs/standards/budget-mode.md`.
+
 Dos reglas compartidas completan ese modelo:
 
 - las recetas y herramientas nombradas son rutas probadas, no listas cerradas;

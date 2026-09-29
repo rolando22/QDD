@@ -61,6 +61,12 @@
 
 ## Efficient validation
 
+- `budget_mode: low` in private workspace preferences, or an explicit per-request
+  low-budget instruction, follows `docs/standards/budget-mode.md`. Skip optional
+  exploration and redundant passes while preserving the requested outcome,
+  exact formats, authority gates, focused review, required tests and final
+  validation. This is independent of change complexity and automatic/manual mode.
+
 - Do not run a full build or lint after every edit.
 - Review the coherent diff first. Then run one consolidated final validation.
 - After a failure, rerun only the affected check while fixing it. Finish with one clean consolidated pass.

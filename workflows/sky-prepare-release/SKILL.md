@@ -56,6 +56,12 @@ independently.
 At entry, read `.sky-ai/preferences.md` from the active workspace when it exists. If it does not
 exist, use automatic mode for this run and offer the portable first-use setup without blocking
 authorized preparation.
+Resolve `budget_mode` from the request or preference. If `low`, load
+`../../docs/standards/budget-mode.md` (source) or
+`../_qdd-docs/standards/budget-mode.md` (flat runtime). In `low`, avoid
+optional historical exploration and repeat checks already proved in the
+current handoff; retain every required release identity, topology, contract,
+approval and remote verification gate.
 
 - `automatic`: continue through authorized local preparation and declared remote artifacts without
   readiness prompts.
