@@ -97,6 +97,14 @@ current handoff and may not turn pending work into a completed state.
     workflow never infers PASS from a code fix or local validation.
 11. Return the exact re-test handoff to the originating verification workflow.
 
+If any modified repository is confirmed as PCI by its current GitLab path or
+explicit ownership evidence, append the same final PCI documentation alert as
+`sky-take-ticket`: name the repository and point to the separate CAB/RFC
+documentation at
+`https://skyagile.atlassian.net/wiki/spaces/SD/pages/3990847494/Comit+Consultivo+de+Cambios+CAB`
+required before the PCI flow continues. Do not infer that the documentation is
+missing or perform an external write.
+
 After each completed classification, edit, validation, commit, or push read-back,
 atomically persist the state described in
 `references/fix-state-contract.md`. State is resumability evidence, never proof

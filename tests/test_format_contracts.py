@@ -514,7 +514,7 @@ class FormatContractRegistryTests(unittest.TestCase):
             "capabilities/assurance/sky-audit-gitlab-vulnerabilities/SKILL.md":
                 "<project-id-or-path> [report-type] [severity] [output]",
             "capabilities/assurance/sky-document-repository-architecture/SKILL.md":
-                "<repository-name-or-path>",
+                "<repository-name-or-path> [--github-pr]",
             "capabilities/assurance/sky-document-cross-repository-flow/SKILL.md":
                 "<flow-name> [--domain <owner-domain>] [--update]",
             "capabilities/delivery/sky-find-gitlab-repo/SKILL.md":
@@ -605,6 +605,41 @@ class FormatContractRegistryTests(unittest.TestCase):
             text = (ROOT / relative_path).read_text(encoding="utf-8")
             for dependency in dependencies:
                 self.assertIn(dependency, text, f"{relative_path}: missing {dependency}")
+
+
+class ArchitectureFollowupAndPciContractTests(unittest.TestCase):
+    def test_architecture_pr_is_explicit_and_workflow_owned(self) -> None:
+        capability = (
+            ROOT / "capabilities/assurance/sky-document-repository-architecture/SKILL.md"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / "workflows/sky-take-ticket/SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        dependencies = (ROOT / "workflows/sky-take-ticket/dependencies.txt").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("sky-document-repository-architecture", dependencies.splitlines())
+        self.assertIn("<repository-name-or-path> [--github-pr]", capability)
+        self.assertIn("An installed runtime's", capability)
+        self.assertIn("explicit request for its GitHub PR", capability)
+        self.assertIn("material documented fact changed", workflow)
+        self.assertIn("--github-pr", workflow)
+
+    def test_pci_notice_is_final_and_points_to_cab_not_architecture(self) -> None:
+        contract = (
+            ROOT / "workflows/sky-take-ticket/references/delivery-output-contract.md"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / "workflows/sky-take-ticket/SKILL.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertLess(contract.index("PENDIENTE JIRA RELEASE"), contract.index("ALERTA PCI"))
+        self.assertIn("last block", contract)
+        self.assertIn("/pages/3990847494/Comit+Consultivo+de+Cambios+CAB", contract)
+        self.assertNotIn("ARCHITECTURE.md", contract.split("ALERTA PCI", 1)[1])
+        self.assertIn("`pci` path segment", workflow)
+        self.assertIn("does not\n    claim the documentation is missing or create it", workflow)
 
 
 if __name__ == "__main__":

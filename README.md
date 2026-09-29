@@ -96,8 +96,12 @@ idempotent Jira `Relates` work after exact approval.
 `sky-audit-tech-debt`, `sky-audit-gitlab-vulnerabilities`,
 `sky-seed-native-memory`, `sky-consult-knowledge-source`,
 `sky-document-repository-architecture`, `sky-document-cross-repository-flow`,
-`sky-jira-report`, and
-`sky-write-postmortem`.
+`sky-jira-report`, and `sky-write-postmortem`.
+
+After a material implementation change, QDD proposes an architecture refresh.
+An explicitly requested `--github-pr` publishes the selected architecture
+document from the QDD source repository. A confirmed PCI repository receives a
+final reminder about the separate CAB documentation required for its PCI flow.
 
 See [docs/CATALOG.md](docs/CATALOG.md) for the Spanish operational glossary of
 responsibilities, boundaries, handoffs, agents, and optional packages.
