@@ -68,6 +68,10 @@ contract risk, a real handoff, or an explicit request.
 `sky-find-gitlab-repo`, `sky-clone-gitlab-repo`, `sky-commit-changes`,
 `sky-push-branch`, and `sky-create-mr`.
 
+Configuration and APIM changes use a bounded TSTS impact check based on the
+candidate diff and relevant environment keys. Historical reconciliation is a
+separate one-time, repository-scoped review.
+
 ### QA
 
 `sky-plan-tests`, `sky-run-tests`, `sky-run-mobile-app`,

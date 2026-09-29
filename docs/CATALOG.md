@@ -35,6 +35,9 @@ Dos reglas compartidas completan ese modelo:
   reutilizable, QDD completa el pedido y recomienda de forma no bloqueante el
   workflow, capability, contrato de agente o regla compartida que conviene
   actualizar, junto con una validación enfocada.
+- para cambios de configuración o APIM, planificación, implementación y review
+  parten del diff y revisan sólo las claves que podrían afectar TSTS; un
+  inventario histórico se hace por repositorio en una corrida puntual.
 
 ## Qué entrada elegir
 
