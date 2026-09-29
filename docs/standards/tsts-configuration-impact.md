@@ -1,36 +1,41 @@
-# TSTS configuration impact
+# TSTS impact of changes prepared on main/QA
 
-Use this read-only check for a concrete code or configuration change. It also
-supports a separately requested one-time audit of a named repository and ref
-range. Do not scan every Sky repository or schedule periodic work by default.
+Use this read-only check for a concrete code or configuration change destined
+for `main`/QA when the same service or flow is also exercised in TSTS. The goal
+is to keep both environments testable and identify what TSTS must verify or
+adjust. APIM is one possible dependency, not a required surface or assumed cause.
+It also supports a separately requested one-time audit of a named repository
+and ref range. Do not scan every Sky repository or schedule periodic work by default.
 
 ## Incremental check
 
 1. Identify the exact repository, base/head refs, and any uncommitted candidate
    diff. Start with the changed-file list (`git diff --name-only <base>...<head>`
-   plus the relevant working-tree diff). Read only changed hunks in configuration
-   surfaces: `.env*`, application config modules, YAML, feature flags, APIM route
-   or subscription-key names, and code that changes a config key's consumer.
-   A code change with no config-contract effect ends as `NO_TSTS_IMPACT`.
-2. Extract only changed key names, paths, and consumer behavior for analysis.
-   Keep values and secrets out of summaries. Confirm whether the change applies
-   to TSTS; an APIM reference in code is a lead, not proof of an APIM platform
-   change. For an unversioned APIM change, obtain scoped remote evidence or
-   return `UNVERIFIED`.
-3. Resolve the matching TSTS source from the repository's own `.env.tsts` or
-   the current `configuration-tsts-k8s` repository by service identity and key,
-   not by filename similarity alone. Compare the relevant key and immediate
-   consumer with the changed environment. Keep TSTS-specific hosts, IDs,
-   credentials, and feature settings distinct; never copy QA values blindly.
-4. Record one result per changed configuration contract:
+   plus the relevant working-tree diff), then inspect changed hunks and their
+   immediate consumers. Include application code, contracts, config, flags,
+   routes, subscriptions, deployment assumptions, and test fixtures only when
+   the diff touches them. A code-only diff may still affect TSTS.
+2. Trace the changed input or producer through its next consumer and observable
+   behavior. Confirm whether the same path, dependency, or feature is used in
+   TSTS. A changed APIM reference is a lead, not proof of an APIM platform
+   change; verify any unversioned external setting from a scoped source.
+3. For a shared path, compare required TSTS inputs and contracts with changed
+   QA/main behavior. Resolve TSTS config from the owning repository's `.env.tsts`,
+   current `configuration-tsts-k8s`, or another authoritative source only when
+   relevant. Compare keys, routes, payloads, flags, permissions, and consumer
+   expectations. Keep TSTS-specific hosts, IDs, credentials, and intentional
+   differences distinct; never copy QA values blindly.
+4. Record one result per changed behavior:
    `NO_TSTS_IMPACT`, `TSTS_ALREADY_ALIGNED`, `TSTS_CHANGE_REQUIRED`, or
-   `UNVERIFIED`. Include the changed source/key, TSTS counterpart or missing
-   evidence, and the next owner action. A missing counterpart is `UNVERIFIED`,
-   not automatic permission to create a manifest.
-5. If a TSTS change is required, include it only when that exact repository and
-   DevOps-owned scope are authorized. Otherwise report the dependency to DevOps.
-   Validate the changed producer/key, consumer, and intended TSTS behavior
-   separately from any claim about deployment or runtime health.
+   `UNVERIFIED`. Include the changed source/consumer, TSTS counterpart, expected
+   test in QA and TSTS, evidence, and next owner action. A missing counterpart
+   or inaccessible runtime is `UNVERIFIED`, not permission to create a manifest
+   or claim that the environment is stable.
+5. If TSTS needs a code/config/DevOps change, name its owning repository and
+   owner. Edit only authorized scope; do not add or change a DevOps-owned
+   manifest by default. Validate code/contract compatibility in both
+   environments separately from deployed version and functional runtime
+   results. A passing QA test alone never proves TSTS behavior.
 
 ## One-time historical review
 

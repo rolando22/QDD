@@ -33,10 +33,10 @@ Review in this priority order so correctness is never hidden by style:
 4. For any payload, routing key, persisted value, URL, or shared state change,
    verify the immediate consumer and side effect using
    [references/contract-risk.md](references/contract-risk.md).
-   For configuration or APIM changes, load the TSTS impact standard from
+   For a main/QA change on a path potentially used in TSTS, load the TSTS impact standard from
    `../../../docs/standards/tsts-configuration-impact.md` (source) or
    `../_qdd-docs/standards/tsts-configuration-impact.md` (flat runtime).
-   Review the changed keys and TSTS result; flag a demonstrated missing TSTS
+   Review the changed code/contracts and TSTS result; flag a demonstrated missing TSTS
    change or unsupported `NO_TSTS_IMPACT` claim. Do not equate a file match
    with a valid environment-specific value.
 5. Trace the changed behavior's Git history and functional contract. If the same ticket/initiative

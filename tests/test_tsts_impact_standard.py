@@ -27,6 +27,9 @@ class TstsImpactStandardTests(unittest.TestCase):
         self.assertIn("## One-time historical review", standard)
         self.assertIn("Do not scan every Sky repository", standard)
         self.assertIn("never copy QA values blindly", standard)
+        self.assertIn("A code-only diff may still affect TSTS", standard)
+        self.assertIn("A passing QA test alone never proves TSTS behavior", standard)
+        self.assertIn("APIM is one possible dependency", standard)
 
 
 if __name__ == "__main__":

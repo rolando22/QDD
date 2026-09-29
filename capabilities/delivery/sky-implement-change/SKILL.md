@@ -20,11 +20,11 @@ records remain separate capabilities.
 4. Remove incorrect behavior introduced by the active initiative; do not preserve
    it as a fallback unless the requirement explicitly demands compatibility.
 5. Follow local architecture, typing, configuration, and formatting conventions.
-   For a changed configuration contract or APIM reference, load the TSTS impact
+   For a main/QA change on a path potentially used in TSTS, load the TSTS impact
    standard from `../../../docs/standards/tsts-configuration-impact.md` (source)
    or `../_qdd-docs/standards/tsts-configuration-impact.md` (flat runtime).
-   Start from the exact candidate diff, inspect only changed keys and their
-   TSTS counterparts, and report its result without copying environment values.
+   Start from the exact candidate diff, inspect changed code and contracts with
+   their TSTS counterparts, and report its result without copying environment values.
    Do not edit a DevOps-owned TSTS manifest unless that exact scope is authorized.
 6. Run only fast, focused checks needed while developing. Leave the consolidated
    gate to `sky-run-local-validation`.
