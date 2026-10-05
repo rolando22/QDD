@@ -568,7 +568,7 @@ class RuntimeMetadataContractTests(unittest.TestCase):
         self.assertGreaterEqual(len(discovered), 10)
         self.assertEqual(
             {name for name, implicit in discovered.items() if implicit},
-            {"sky-triage-sabre"},
+            {"sky-run-local-microfrontend", "sky-triage-sabre"},
         )
         for explicit_name in (
             "sky-document-cross-repository-flow",

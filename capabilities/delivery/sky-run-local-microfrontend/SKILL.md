@@ -33,11 +33,9 @@ Read [references/local-runtime-handoff.md](references/local-runtime-handoff.md)
 before starting a server or handing off an override. It contains the required
 runtime proof and the exact end-of-message override contract.
 
-Also use `sky-microfrontends` and read its
-`references/local-override-recipes.md` and
-`references/microfrontend-knowledge.md` before resolving the runtime chain.
-Those references remain the source of truth for root-config, single-spa,
-SystemJS, CORS, and import-map behavior.
+Also use `sky-microfrontends` and its local-override guidance and MFE knowledge
+base before resolving the runtime chain. Those resources remain the source of
+truth for root-config, single-spa, SystemJS, CORS, and import-map behavior.
 
 ## Procedure
 
