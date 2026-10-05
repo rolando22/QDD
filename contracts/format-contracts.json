@@ -101,6 +101,11 @@
       "path": "capabilities/delivery/sky-plan-change",
       "contracts": ["references/plan-template.md"]
     },
+    "sky-perfect-ui": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-perfect-ui",
+      "contracts": ["references/pixel-perfect-contract.md"]
+    },
     "sky-publish-mr-review": {
       "mode": "none",
       "path": "capabilities/delivery/sky-publish-mr-review",
@@ -130,6 +135,11 @@
       "mode": "exact",
       "path": "capabilities/delivery/sky-run-local-validation",
       "contracts": ["references/validation-certificate.md"]
+    },
+    "sky-run-local-microfrontend": {
+      "mode": "exact",
+      "path": "capabilities/delivery/sky-run-local-microfrontend",
+      "contracts": ["references/local-runtime-handoff.md"]
     },
     "sky-trace-contract": {
       "mode": "exact",

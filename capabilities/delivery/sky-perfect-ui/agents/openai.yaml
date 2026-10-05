@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Perfect UI"
+  short_description: "Implementa o revisa UI Sky con fidelidad pixel-perfect"
+  default_prompt: "Use $sky-perfect-ui to compare this Sky UI against the approved design, implement only scoped visual corrections, and report measured visual evidence."
+policy:
+  allow_implicit_invocation: false

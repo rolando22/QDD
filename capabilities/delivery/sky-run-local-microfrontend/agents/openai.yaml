@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sky Run Local Microfrontend"
+  short_description: "Levanta y prueba root-config y MFEs locales con override vigente"
+  default_prompt: "Use $sky-run-local-microfrontend to run this Sky root-config and MFE locally, prove the served bundle, and give me the exact current override command."
+policy:
+  allow_implicit_invocation: true

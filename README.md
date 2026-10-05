@@ -60,10 +60,10 @@ contract risk, a real handoff, or an explicit request.
 ### Delivery and code
 
 `sky-refine-ticket`, `sky-plan-change`, `sky-generate-technical-spec`,
-`sky-microfrontends`, `sky-create-ticket-branch`,
+`sky-perfect-ui`, `sky-microfrontends`, `sky-create-ticket-branch`,
 `sky-reconstruct-ticket-branch`, `sky-implement-change`,
 `sky-implement-mobile-change`, `sky-iterate-local-findings`,
-`sky-write-code-tests`, `sky-run-local-validation`,
+`sky-write-code-tests`, `sky-run-local-validation`, `sky-run-local-microfrontend`,
 `sky-review-code-change`, `sky-publish-mr-review`, `sky-explore-code`, `sky-trace-contract`,
 `sky-find-gitlab-repo`, `sky-clone-gitlab-repo`, `sky-commit-changes`,
 `sky-push-branch`, and `sky-create-mr`.
@@ -192,7 +192,7 @@ sessions come from the runtime. See
 | `sky-publish-qa-evidence`, `sky-create-jira-deploy-step`, `sky-publish-confluence-document`, `sky-link-release-doc-in-jira` | Atlassian MCP and explicit approval for exact content and destination |
 | `sky-consult-knowledge-source` | Versioned `docs/knowledge-source/SkyDocs` tree installed at the declared relative runtime path |
 | `sky-document-cross-repository-flow` | Versioned `docs/knowledge-source/flows` tree plus the local checkouts and repository-defined tools for every material hop |
-| `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-microfrontends`, `sky-implement-change`, `sky-implement-mobile-change`, `sky-iterate-local-findings`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
+| `sky-explore-code`, `sky-plan-change`, `sky-generate-technical-spec`, `sky-perfect-ui`, `sky-microfrontends`, `sky-implement-change`, `sky-implement-mobile-change`, `sky-iterate-local-findings`, `sky-write-code-tests`, `sky-run-local-validation`, `sky-review-code-change`, `sky-trace-contract`, `sky-audit-tech-debt`, `sky-document-repository-architecture` | Local checkout and repository-defined tools |
 | `sky-run-mobile-app` | Mobile app checkout, platform simulator/emulator tooling, and a mobile-automation MCP; non-Prod app environments only |
 | `sky-process-ticket-backlog` (optional advanced) | Everything `sky-take-ticket` requires, applied per backlog item |
 | `sky-create-ticket-branch`, `sky-commit-changes`, `sky-reconstruct-ticket-branch`, `sky-create-release-branch`, `sky-update-release-metadata`, `sky-write-release-notes`, `sky-implementation-doc`, `sky-write-deploy-doc`, `sky-write-postmortem` | Local Git; Python 3 for deterministic metadata tools |

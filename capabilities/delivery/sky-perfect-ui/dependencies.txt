@@ -1,0 +1,2 @@
+sky-run-local-microfrontend
+sky-run-local-validation

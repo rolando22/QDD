@@ -47,7 +47,7 @@ Kubernetes-dependent capability.
 | Grafana application logs | Already configured read-only Grafana MCP when authenticated to every access layer, or an authorized browser session through Azure SSO and conditional Cloudflare Access; verify environment source/labels and use a bounded query |
 | Kubernetes | Kubernetes MCP or `kubectl`, correct context, GCloud, and VPN |
 | Dynatrace | Read-only Dynatrace MCP; API or authenticated session when the MCP cannot execute DQL |
-| Browser and UI | Controllable browser for functional testing or visual evidence |
+| Browser and UI | Controllable browser for functional testing or visual evidence; `sky-perfect-ui` also requires an approved Figma node or traceable visual reference, deterministic fixture, and loaded target font |
 | Mobile app and UI | Mobile repository checkout, platform simulator/emulator tooling (Xcode/Android SDK), and a mobile-automation MCP for autonomous driving |
 | TypeScript and frontend | Node.js and the package manager declared by the repository |
 | RabbitMQ | Code and configuration, plus read-only broker access when applicable |

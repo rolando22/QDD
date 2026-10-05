@@ -139,6 +139,7 @@ Confluence sin aprobación.
 |---|---|---|
 | `sky-refine-ticket` | Leer un ticket y evaluar alcance, criterios, ambigüedad, complejidad y riesgo contractual. | Es de solo lectura; devuelve el alcance confirmado o los puntos que impiden comenzar. |
 | `sky-plan-change` | Convertir alcance confirmado en un plan implementable con repositorios, contratos, orden y validación. | Entrega el plan; no crea ramas ni implementa. |
+| `sky-perfect-ui` | Implementar o revisar una superficie UI contra un nodo Figma o referencia aprobada, con medición estricta de tokens, estilos, estados y responsive. | No modifica el diseño fuente, no publica ni declara pixel-perfect sin baseline equivalente y evidencia visual medida. |
 | `sky-generate-technical-spec` | Producir la especificación técnica estándar desde requisitos confirmados y evidencia del repositorio. | Es dueña del formato de la especificación; no ejecuta el cambio. |
 | `sky-microfrontends` | Mapear root config, import maps, lifecycle, rutas, eventos, estado compartido y consumidores inmediatos de un MFE. | Es de solo lectura; entrega el mapa técnico al flujo que lo solicitó. |
 | `sky-create-ticket-branch` | Crear una rama local limpia desde una base confirmada. | Solo crea Git local; no reconstruye historia mezclada ni publica la rama. |
@@ -147,6 +148,7 @@ Confluence sin aprobación.
 | `sky-write-code-tests` | Crear o ajustar pruebas enfocadas sin cambiar implícitamente el comportamiento de producción. | Entrega el diff de pruebas; no corrige código productivo. |
 | `sky-review-code-change` | Revisar el diff por correctitud, arquitectura, contratos, tipos, seguridad y regresiones. | Es de solo lectura; los hallazgos vuelven a `sky-implement-change` o `sky-write-code-tests`. |
 | `sky-run-local-validation` | Ejecutar una pasada consolidada realizable de build o typecheck, checks enfocados, tests y smoke aplicable. | Reporta qué pasó, falló o no pudo ejecutarse; no crea commits ni prueba un ambiente remoto. |
+| `sky-run-local-microfrontend` | Levantar root-config y MFEs locales, comprobar el bundle SystemJS servido y entregar el override vigente. | No implementa producto, no hace rebase/commit ni cambia import maps remotos; el override se actualiza tras cada rebuild. |
 | `sky-explore-code` | Localizar y explicar código o un flujo acotado. | Es de solo lectura; no convierte la exploración en implementación. |
 | `sky-trace-contract` | Seguir productor, payload, transporte, consumidor, persistencia y efecto observable entre límites. | Entrega la traza primaria; para alto riesgo puede pasar por `contract_trace_auditor`. |
 | `sky-find-gitlab-repo` | Resolver un proyecto GitLab y su checkout local por nombre, URL o identificador. | Solo resuelve identidad y ubicación; no clona. |
