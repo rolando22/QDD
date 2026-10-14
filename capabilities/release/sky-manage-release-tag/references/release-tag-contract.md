@@ -12,7 +12,7 @@ Build the message from the exact release section at the peeled release commit:
 
 Type: PROD
 Fixed
-- [VC-123](<jira-ticket-url>) Descripción del cambio
+- [VC-123](<jira-ticket-url>) <título del ticket en Jira>
 ```
 
 Contract:

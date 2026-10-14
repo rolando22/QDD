@@ -14,7 +14,7 @@ and before all historical releases:
 ## [X.Y.Z] - YYYY-MM-DD
 Type: PROD
 ### Added
-- [VC-123](<jira-base-url>/browse/VC-123) Descripción del cambio
+- [VC-123](<jira-base-url>/browse/VC-123) <título del ticket en Jira>
 ```
 
 Contract:
@@ -34,6 +34,9 @@ Contract:
   `Removed`, `Deprecated`, or `Security`.
 - Use one linked bullet per included ticket. Resolve `jira-base-url` from
   workspace configuration or ticket evidence; never hardcode a tenant.
+- The bullet text is the ticket's current Jira summary, copied verbatim. Do
+  not reword it, fix its spelling, or append a technical description.
+- Never list the same ticket twice in one version section.
 - If there is no ticket, describe the confirmed commit scope without
   manufacturing a ticket link.
 - Keep one `## [X.Y.Z]` heading. Merge duplicate draft sections before handoff.
