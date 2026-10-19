@@ -103,6 +103,11 @@ Archivos excluidos:
    determine whether the change is a feature, production fix, release, or
    contract change that requires an entry under repository conventions. Do not
    omit a required entry or create one for a trivial change without evidence.
+   Each entry is exactly `- [<KEY>](<jira-base-url>/browse/<KEY>) <summary>`,
+   where `<summary>` is the ticket's current Jira summary copied verbatim
+   (no rewording, spelling fixes, or appended description). Keep one entry per
+   ticket per version; merge duplicates instead of adding a second bullet.
+   Dependency or vulnerability remediation does not get a changelog entry.
 6. Build the repository-conformant message and commit locally.
 7. Verify commit SHA, subject, trailers, staged state, and remaining changes
    with `git log -1 --format=%B` and
