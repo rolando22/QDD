@@ -17,6 +17,9 @@ Unsupported providers remain untouched and no parallel memory store is created.
 - `capabilities/` executes one bounded intent and stops.
 - Deterministic operations run once at the correct stage.
 - Readiness is internal. It does not create routine pauses or approvals.
+- Ticket delivery uses independent review, correction of supported findings,
+  failed-case re-tests and final validation. Current review-loop evidence is
+  required before publication or readiness; it does not certify functional QA.
 - Results separate confirmed facts, inference, and missing evidence.
 - Explicit output templates are compatibility contracts. Workflows preserve the
   exact format owned by their capability instead of summarizing or replacing it.
@@ -53,7 +56,8 @@ workflow.
 
 Automatic mode does not create routine `refinement.md`, `plan.md`, or
 intermediate handoff files. Persist an artifact only for multi-repository or
-contract risk, a real handoff, or an explicit request.
+contract risk, a real handoff, an explicit request, or the required local
+review-loop record and its evidence. Do not generate one document per stage.
 
 ## Capability catalog
 

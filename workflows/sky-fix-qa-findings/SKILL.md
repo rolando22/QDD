@@ -89,11 +89,17 @@ current handoff and may not turn pending work into a completed state.
 7. After the implementation diff exists, delegate focused regression tests for
    the demonstrated failure to `sky-write-code-tests`. Do not add unrelated
    production changes while creating tests.
-8. Delegate the combined diff to `sky-review-code-change`. Route blocking code
-   findings back through `sky-implement-change` and blocking test findings back
-   through `sky-write-code-tests`, review again, and then run one consolidated
-   `sky-run-local-validation` per repository. A downstream contract mismatch,
-   failing check, or unresolved actionable review finding blocks handoff.
+8. Apply `../../capabilities/delivery/sky-review-code-change/references/review-loop.md`
+   (source) or `../sky-review-code-change/references/review-loop.md` (flat runtime). Explicitly delegate
+   the combined diff to an independent reviewer using `sky-review-code-change`;
+   the implementer cannot approve its own correction. Preserve finding IDs,
+   reproduce and correct supported blockers through the owning capabilities,
+   re-execute failed cases plus focused regression, and obtain independent
+   review of the corrected complete candidate. Run one consolidated
+   `sky-run-local-validation` per repository after the last correction.
+   Require current `REVIEW_LOOP_ACCOUNTED` from the review capability checker before
+   publication or `RETEST_READY`. Missing independence, stale evidence,
+   a downstream contract mismatch or a failing check blocks the handoff.
 9. Commit and push the exact existing feature branches when the request is to
    leave them ready for re-test. Never force-push. An existing MR is updated by
    the branch push; do not create another MR unless explicitly requested.

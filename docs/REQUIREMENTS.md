@@ -41,6 +41,7 @@ Kubernetes-dependent capability.
 | Surface | Requirement when used |
 |---|---|
 | Local repository | Git and a checkout of the target repository |
+| Ticket delivery and correction | An independent reviewer that did not author the change, Python 3 for the local review-loop checker, and current review/re-test/validation artifacts |
 | Native QDD memory seed | Python 3 plus the selected native destination: initialized Codex ad-hoc extension, enabled Claude auto memory, or Engram MCP. Choosing none skips import; unsupported destinations remain inactive. |
 | Jira and Confluence | Configured Atlassian MCP |
 | GitLab | GitLab MCP; Git, `glab`, or API for unsupported operations |
@@ -87,7 +88,7 @@ used when the primary connector cannot produce required visual evidence.
 
 ## Result requirements
 
-- `MR_READY`: source branches, commits, final validation, verified push, and real MRs.
+- `MR_READY`: independent review, resolved blocking findings, current `REVIEW_LOOP_ACCOUNTED`, source branches, commits, final validation, verified push, and real MRs.
 - QA `PASS`: deployed candidate, executed case, and proven observable effect.
 - `RELEASE_READY`: verified functional content, metadata, topology, and requested artifacts.
 - `TAG_PUBLISHED`: unambiguous publication request and freshly read remote refs.

@@ -18,6 +18,17 @@
   proactively recommend the narrowest durable QDD update and focused regression test. Keep that
   maintenance recommendation advisory unless the user explicitly asks to apply it.
 
+## Ticket delivery review loop
+
+- Ticket implementation and correction workflows explicitly require an independent
+  reviewer that did not author the change. Self-review does not satisfy this gate.
+- Reproduce supported blocking findings, correct them within existing authority,
+  re-execute failed cases and focused regression, obtain independent re-review,
+  and validate the final candidate before publication or readiness. Keep the
+  current review-loop evidence owned by sky-take-ticket; green checks alone
+  cannot replace it. Preserve missing review/evidence as blocked and continue
+  independent authorized work. Review-only requests remain read-only.
+
 ## Git and publication
 
 - Never push directly to `main` or `master`.
@@ -103,4 +114,4 @@
 - Packaged agents are read-only reviewers owned by a capability.
 - Invoke them manually or through the assurance gate declared by the owning capability. They never select themselves.
 - They do not mutate, publish, create routine artifacts, or activate workflows.
-- Missing multi-agent support does not block a capability unless the user explicitly requires an independent review.
+- Missing multi-agent support does not block a capability unless the user or composing delivery workflow explicitly requires an independent review.

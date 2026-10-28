@@ -11,6 +11,11 @@ Jira deploy Step, QA result, architecture document, or release document,
 preserve that capability's referenced format unchanged and attach the handoff
 separately.
 
+Ticket delivery and correction require the independent review loop packaged by
+`sky-review-code-change/references/review-loop.md`. The workflow orchestrates
+correction and validation; the review capability remains read-only. Its checker
+blocks incomplete or stale evidence, never certifies semantic correctness or QA.
+
 ## Operation ownership
 
 | Operation | Single owner | Workflow responsibility |
@@ -21,7 +26,7 @@ separately.
 | Mixed-history ticket reconstruction | `sky-reconstruct-ticket-branch` | `sky-take-ticket` selects it instead of normal branch creation; release preparation never selects it. |
 | Production edit | `sky-implement-change` | Delivery/remediation workflows route only production findings here. |
 | Code-test edit | `sky-write-code-tests` | Delivery/remediation workflows route only test findings here. |
-| Code review | `sky-review-code-change` | The workflow loops blocking findings to the correct edit owner before validation. |
+| Code review | `sky-review-code-change` | Use an independent reviewer; preserve finding IDs, reproduce/fix/re-test blockers, obtain re-review and current review-loop evidence before final readiness. |
 | Local validation | `sky-run-local-validation` | The workflow requests one consolidated realizable pass and retains any unavailable check as a blocker or explicit residual verification. |
 | Commit | `sky-commit-changes` | The workflow supplies the exact reviewed paths and required subject. |
 | Standalone branch publication | `sky-push-branch` | Used directly when the outcome is an updated existing branch/MR, such as QA remediation. |

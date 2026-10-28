@@ -26,6 +26,9 @@ Use this exact terminal report:
 
 ## Validación
 
+- Revisión independiente: <identidad real, candidato y reporte>
+- Ciclo de corrección: <hallazgos/disposiciones y re-tests; ninguno bloqueante abierto>
+- Comprobante de revisión: REVIEW_LOOP_ACCOUNTED | BLOCKED — <registro local>
 - Build/typecheck: <resultado exacto>
 - Lint/format: <resultado exacto>
 - Tests: <X passing, Y failing/skipped>
