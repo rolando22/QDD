@@ -14,9 +14,8 @@ cross-repository contracts. This workflow may compose only the public capabiliti
 `dependencies.txt`; a capability never expands back into this workflow.
 
 Read `../../capabilities/delivery/sky-review-code-change/references/review-loop.md`
-(source) or `../sky-review-code-change/references/review-loop.md` (flat runtime) at entry. It owns
-independent review, finding correction, re-test, re-review and final validation;
-all are required for the current candidate before publication or readiness.
+(source) or `../sky-review-code-change/references/review-loop.md` (flat runtime)
+at entry. Apply this shared protocol throughout steps 8–10.
 
 ## Preconditions
 
@@ -171,26 +170,16 @@ an absolute path from the source plan into state or output.
    building those tests only where they shorten feedback; do not hide
    production behavior changes inside the test operation.
 8. Delegate the combined implementation and test diff to
-   `sky-review-code-change` using an independent reviewer. The reviewer must not
-   have authored the change; invoking the capability on the implementer is
-   self-review and does not satisfy this gate. No fixed model or packaged agent
-   is required. Preserve finding IDs; reproduce supported blocking defects,
-   route code/test corrections through their owning capabilities, execute the
-   failed cases plus focused regression, and obtain independent review of the
-   corrected complete candidate. Continue this loop within existing authority
-   without another user request. Style-only bot suggestions stay optional.
-   Apply the review-loop reference above; unavailable independence or unresolved
-   findings block readiness while independent authorized work continues.
+   `sky-review-code-change` using an independent reviewer and follow the shared
+   review-loop protocol above. Route blocking production findings through
+   `sky-implement-change` and test findings through `sky-write-code-tests`
+   until the current candidate is approved.
 9. Run one consolidated final validation per changed repository: build/typecheck, scoped
    lint/format check, related tests, contract checks, and the applicable smoke. If one check fails,
    rerun only the affected check while correcting it, then close with one clean consolidated pass.
    Do not rebuild after every edit or run workspace-wide lint unless explicitly requested.
-10. Require current `REVIEW_LOOP_ACCOUNTED` from
-   the checker packaged with `sky-review-code-change` plus final passing validation evidence, as
-   defined by the review-loop reference above. Reconcile both after any source,
-   test, dependency, target-base or rebase change; repeat only affected checks
-   and obtain a current independent disposition. Keep records outside the
-   application commit and MR body. Structural success is not semantic proof.
+10. Require current `REVIEW_LOOP_ACCOUNTED` and passing final validation under
+   the shared protocol before committing and publishing.
    Commit every required ticket branch, then delegate MR creation for every
    changed repository to `sky-create-mr` in the safe
    producer/consumer/configuration order. That capability owns the prerequisite

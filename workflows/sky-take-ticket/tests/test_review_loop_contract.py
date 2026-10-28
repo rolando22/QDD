@@ -9,8 +9,13 @@ class ReviewLoopContractTests(unittest.TestCase):
         for path in ['workflows/sky-take-ticket/SKILL.md', 'workflows/sky-fix-qa-findings/SKILL.md']:
             text = (ROOT / path).read_text()
             with self.subTest(path=path):
-                for required in ['review-loop.md', 'independent', 'focused regression', 'REVIEW_LOOP_ACCOUNTED']:
+                for required in ['review-loop.md', 'independent', 'REVIEW_LOOP_ACCOUNTED']:
                     self.assertIn(required, text)
+                source = '../../capabilities/delivery/sky-review-code-change/references/review-loop.md'
+                flat = '../sky-review-code-change/references/review-loop.md'
+                self.assertIn('`' + source + '`', text)
+                self.assertIn('`' + flat + '`', text)
+                self.assertTrue(((ROOT / path).parent / source).is_file())
 
     def test_delivery_format_retains_review_loop_evidence(self):
         text = (ROOT / 'workflows/sky-take-ticket/references/delivery-output-contract.md').read_text()
@@ -24,9 +29,13 @@ class ReviewLoopContractTests(unittest.TestCase):
         self.assertIn('independent re-review are required', text)
 
     def test_review_protocol_does_not_make_self_review_independent(self):
-        text = (ROOT / 'capabilities/delivery/sky-review-code-change/SKILL.md').read_text().lower()
+        package = ROOT / 'capabilities/delivery/sky-review-code-change'
+        skill = (package / 'SKILL.md').read_text()
+        self.assertIn('read and apply [references/review-loop.md](references/review-loop.md)',
+                      ' '.join(skill.split()))
+        text = (package / 'references/review-loop.md').read_text().lower()
         self.assertIn('did not author', text)
-        self.assertIn('self-review', text) if 'self-review' in text else self.assertIn('self-invoking', text)
+        self.assertIn('the implementer cannot satisfy this gate', text)
 
     def test_required_reference_distinguishes_producers_and_evidence_limits(self):
         text = (ROOT / 'capabilities/delivery/sky-review-code-change/references/review-loop.md').read_text()

@@ -20,18 +20,10 @@ removed, a fallback is added, or an introducing-commit decision is needed.
 
 ## Independence when composed by delivery
 
-Read [references/review-loop.md](references/review-loop.md) when composed by
-ticket implementation or correction. It defines the shared evidence checker.
-
-For ticket implementation and correction workflows, the reviewer must be a
-separate instance or human that did not author the change. Record its real
-identity, exact candidate, stable finding IDs and report for the composing
-workflow's review loop. Self-invoking this capability does not prove independence.
-On re-review, verify each blocking finding's correction and failed-case re-test
-on the current complete diff. Review all in-scope producer meanings and
-transformations rather than trusting normalized fixtures or the implementer's
-prior conclusion. This capability remains read-only; the workflow owns fixes,
-validation and the evidence record. Do not invoke a workflow from here.
+When composed by ticket implementation or correction, read and apply
+[references/review-loop.md](references/review-loop.md). Return the current
+candidate identity, stable finding IDs and reviewer disposition to the composing
+workflow, which owns corrections, validation and the evidence record.
 
 ## Review Order
 
