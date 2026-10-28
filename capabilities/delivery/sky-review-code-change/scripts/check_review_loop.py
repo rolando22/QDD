@@ -13,7 +13,7 @@ def git(repo, *args):
     return subprocess.check_output(['git', '-C', str(repo), *args])
 
 
-def candidates(repositories, base_ref):
+def candidates(repositories, base_ref, repository_bases=None):
     result = []
     for identity, repo in sorted(repositories.items()):
         root = Path(git(repo, 'rev-parse', '--show-toplevel').decode().strip())
@@ -21,19 +21,20 @@ def candidates(repositories, base_ref):
         digest = hashlib.sha256()
         for name in sorted(set(names.split(b'\0')) - {b''}):
             path = root / os.fsdecode(name)
-            digest.update(name + b'\0')
             try:
-                digest.update(str(path.lstat().st_mode).encode() + b'\0')
-                if path.is_symlink():
-                    digest.update(os.fsencode(os.readlink(path)))
-                elif path.is_file():
-                    digest.update(path.read_bytes())
+                mode = path.lstat().st_mode
             except FileNotFoundError:
-                digest.update(b'DELETED')
+                continue
+            digest.update(name + b'\0' + str(mode).encode() + b'\0')
+            if path.is_symlink():
+                digest.update(os.fsencode(os.readlink(path)))
+            elif path.is_file():
+                digest.update(path.read_bytes())
             digest.update(b'\0')
+        target = (repository_bases or {}).get(identity, base_ref)
         result.append({
             'repository': identity,
-            'base_sha': git(root, 'rev-parse', base_ref + '^{commit}').decode().strip(),
+            'base_sha': git(root, 'rev-parse', target + '^{commit}').decode().strip(),
             'content_sha256': digest.hexdigest(),
         })
     return result
@@ -131,6 +132,7 @@ def main():
     parser.add_argument('command', choices=['snapshot', 'check'])
     parser.add_argument('--repo', action='append', required=True, help='Stable component ID=local path')
     parser.add_argument('--base-ref', default='origin/main')
+    parser.add_argument('--repo-base', action='append', default=[], help='Component ID=target ref override')
     parser.add_argument('--record', type=Path)
     args = parser.parse_args()
     try:
@@ -140,7 +142,13 @@ def main():
             if not identity.strip() or not path or identity in repositories:
                 raise ValueError('Use distinct component IDs and nonempty paths')
             repositories[identity] = Path(path).resolve()
-        current = candidates(repositories, args.base_ref)
+        repository_bases = {}
+        for value in args.repo_base:
+            identity, ref = value.split('=', 1)
+            if identity not in repositories or not ref or identity in repository_bases:
+                raise ValueError('Use distinct existing component IDs and nonempty target refs')
+            repository_bases[identity] = ref
+        current = candidates(repositories, args.base_ref, repository_bases)
         if args.command == 'snapshot':
             print(json.dumps(current, indent=2))
             return 0

@@ -54,6 +54,9 @@ python3 <review-skill-dir>/scripts/check_review_loop.py snapshot \
   --repo api=<api-path> --repo web=<web-path> > <evidence-dir>/candidate.json
 ```
 
+`--base-ref` defaults to `origin/main` for every repository. When targets differ,
+add an override such as `--repo-base web=origin/master` to both commands.
+
 Use that generated array for both candidate fields below only after the
 corresponding review/validation actually occurred. Each artifact is a nonempty
 file, addressed relative to the record, with its actual SHA-256. Record real
@@ -103,7 +106,8 @@ Require REVIEW_LOOP_ACCOUNTED and a passing current validation receipt before
 publication or the terminal readiness claim. Keep their paths in the local
 handoff, outside the MR body. The guard fingerprints tracked and non-ignored
 untracked content plus target-base SHA in each repository. An ordinary commit
-with identical reviewed content does not require repeating the review; remote
+or staging operation with identical reviewed content, including renames and
+deletions, does not require repeating the review; remote
 publication must still read back the committed HEAD separately. Fetch target
 refs before capture; the guard does not fetch or verify deployments. Recheck
 ignored dependency/environment changes explicitly because they are outside the

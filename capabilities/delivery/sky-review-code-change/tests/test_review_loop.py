@@ -108,6 +108,25 @@ class ReviewLoopTests(unittest.TestCase):
         self.git('commit', '-m', 'candidate')
         self.assertEqual(self.verdict()['status'], 'REVIEW_LOOP_ACCOUNTED')
 
+    def assert_staging_and_commit_preserve_evidence(self, *paths):
+        candidate = guard.candidates({'api': self.repo}, 'main')
+        self.assertNotEqual(candidate, self.candidate)
+        self.record['reviewed_candidate'] = candidate
+        self.record['validation']['candidate'] = candidate
+        self.assertEqual(self.verdict()['status'], 'REVIEW_LOOP_ACCOUNTED')
+        self.git('add', *paths)
+        self.assertEqual(self.verdict()['status'], 'REVIEW_LOOP_ACCOUNTED')
+        self.git('commit', '-m', 'reviewed candidate')
+        self.assertEqual(self.verdict()['status'], 'REVIEW_LOOP_ACCOUNTED')
+
+    def test_reviewed_rename_preserves_evidence_through_staging_and_commit(self):
+        (self.repo / 'price.txt').rename(self.repo / 'renamed-price.txt')
+        self.assert_staging_and_commit_preserve_evidence('price.txt', 'renamed-price.txt')
+
+    def test_reviewed_deletion_preserves_evidence_through_staging_and_commit(self):
+        (self.repo / 'price.txt').unlink()
+        self.assert_staging_and_commit_preserve_evidence('price.txt')
+
     def test_omitted_participating_repository_blocks(self):
         self.assertEqual(self.verdict(repositories={'api': self.repo, 'web': self.repo})['status'], 'BLOCKED')
 
@@ -151,6 +170,29 @@ class ReviewLoopTests(unittest.TestCase):
         snapshot = subprocess.run(args + ['snapshot'], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(snapshot.stdout), self.candidate)
         checked = subprocess.run(args + ['check', '--record', str(record)], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(checked.stdout)['status'], 'REVIEW_LOOP_ACCOUNTED')
+
+    def test_cli_snapshot_and_check_use_each_repository_target(self):
+        web = self.root / 'web'
+        subprocess.run(['git', 'clone', '--quiet', '--branch', 'main', str(self.repo), str(web)],
+                       capture_output=True, text=True, check=True)
+        subprocess.run(['git', '-C', str(web), 'branch', '-m', 'main', 'master'],
+                       capture_output=True, text=True, check=True)
+        args = ['python3', str(SCRIPT), '--repo', 'api=' + str(self.repo),
+                '--repo', 'web=' + str(web), '--base-ref', 'main', '--repo-base', 'web=master']
+        snapshot = subprocess.run(args + ['snapshot'], capture_output=True, text=True, check=True)
+        candidate = json.loads(snapshot.stdout)
+        self.assertEqual(candidate[0], self.candidate[0])
+        self.assertEqual(candidate[1]['repository'], 'web')
+        target = subprocess.check_output(['git', '-C', str(web), 'rev-parse', 'master']).decode().strip()
+        self.assertEqual(candidate[1]['base_sha'], target)
+        record = deepcopy(self.record)
+        record['reviewed_candidate'] = candidate
+        record['validation']['candidate'] = candidate
+        path = self.root / 'record.json'
+        path.write_text(json.dumps(record))
+        checked = subprocess.run(args + ['check', '--record', str(path)],
+                                 capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(checked.stdout)['status'], 'REVIEW_LOOP_ACCOUNTED')
 
 
