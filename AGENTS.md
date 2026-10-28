@@ -17,6 +17,8 @@
 - When a user-provided alternative or correction proves reusable, finish the current outcome and
   proactively recommend the narrowest durable QDD update and focused regression test. Keep that
   maintenance recommendation advisory unless the user explicitly asks to apply it.
+- For pull requests to QDD-Sky itself, apply the harness review criteria in
+  [CONTRIBUTING.md](CONTRIBUTING.md#reviewing-qdd-pull-requests).
 
 ## Ticket delivery review loop
 
