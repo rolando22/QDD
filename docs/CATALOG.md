@@ -146,7 +146,7 @@ Confluence sin aprobación.
 | `sky-reconstruct-ticket-branch` | Reconstruir el delta neto de un ticket sobre una base limpia cuando su historia está mezclada. | Es alternativa a la creación normal de rama; no pertenece a la preparación de release. |
 | `sky-implement-change` | Modificar código de producción dentro de un alcance ya definido. | Entrega el diff de producción; las pruebas, revisión y validación conservan dueños separados. |
 | `sky-write-code-tests` | Crear o ajustar pruebas enfocadas sin cambiar implícitamente el comportamiento de producción. | Entrega el diff de pruebas; no corrige código productivo. |
-| `sky-review-code-change` | Revisar el diff por correctitud, arquitectura, contratos, tipos, seguridad y regresiones. | Es de solo lectura; los hallazgos vuelven a `sky-implement-change` o `sky-write-code-tests`. |
+| `sky-review-code-change` | Revisar el diff por correctitud, arquitectura, contratos, tipos, seguridad y regresiones. | En entregas y correcciones exige un revisor independiente; incluye el comprobante del ciclo de hallazgos y revalidación. Sigue siendo de solo lectura. |
 | `sky-run-local-validation` | Ejecutar una pasada consolidada realizable de build o typecheck, checks enfocados, tests y smoke aplicable. | Reporta qué pasó, falló o no pudo ejecutarse; no crea commits ni prueba un ambiente remoto. |
 | `sky-run-local-microfrontend` | Levantar root-config y MFEs locales, comprobar el bundle SystemJS servido y entregar el override vigente. | No implementa producto, no hace rebase/commit ni cambia import maps remotos; el override se actualiza tras cada rebuild. |
 | `sky-explore-code` | Localizar y explicar código o un flujo acotado. | Es de solo lectura; no convierte la exploración en implementación. |

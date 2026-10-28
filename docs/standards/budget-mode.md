@@ -33,6 +33,12 @@ behavior changed; review the combined diff once; run one consolidated set of
 repository-required checks; commit, push, read back the source, and create the
 MR. Keep a compact in-context plan rather than a new plan artifact.
 
+The independent ticket-delivery review and correction loop is a required gate,
+including in low-budget mode. One independent review is sufficient when it has
+no supported blocking findings. After a blocking correction, the failed case,
+focused regression and independent re-review are required; they are not an
+optional second pass. Do not repeat unchanged checks or unaffected repositories.
+
 ## Omit optional work when irrelevant
 
 - Skip broad repository discovery, historical audits, unrelated architecture

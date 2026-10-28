@@ -14,6 +14,20 @@ QDD Sky contains runtime packages that are ready to share.
 - Agents provide an independent second review. Executable operations remain capabilities, and each `AGENT.md` stays inside its owner package.
 - Runtime instructions remain in English. User-facing output contracts and generated artifact templates remain in neutral Spanish.
 
+## Reviewing QDD pull requests
+
+Review PRs to this repository as changes to an agent harness: skills, workflows,
+agents, tools, packaging, and their runtime contracts.
+
+- Trace findings through the composed workflow and its existing owner checks before declaring a blocker.
+- Prefer deterministic scripts for mechanical checks that prevent retries or repeated model work;
+  account for their setup and runtime cost.
+- Require additional model review passes, evidence requests, or blocking gates only when justified by
+  a concrete failure path in a supported workflow. A script-level counterexample that skips an existing
+  owner check does not by itself establish a missing workflow control.
+- Prioritize frequent runtime context and token use over occasional maintenance convenience while
+  preserving required correctness, authority, and evidence gates.
+
 ## Validation
 
 Run only the tests or dry runs for the affected package. Also review its parent

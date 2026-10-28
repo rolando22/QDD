@@ -2,7 +2,7 @@
 name: sky-take-ticket
 description: 'Deliver an implementation ticket or requested bug fix from confirmed scope to an MR-ready change. Use when the user asks to take, implement, fix, or complete a ticket, including a runtime bug that must be investigated before editing. Do not use for analysis-only refinement/diagnosis, QA verification, or release preparation.'
 disable-model-invocation: false
-allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git *), Bash(glab *), Bash(jq *), Bash(find *), Bash(mkdir *), Bash(cat *), Bash(md5sum *), Bash(stat *)
+allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git *), Bash(glab *), Bash(jq *), Bash(find *), Bash(mkdir *), Bash(cat *), Bash(md5sum *), Bash(stat *), Bash(python3 *)
 ---
 
 # Take Ticket
@@ -12,6 +12,10 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git *), Bash(glab *), Bash(jq
 Turn one authorized ticket into an `MR_READY` change while preserving existing work and
 cross-repository contracts. This workflow may compose only the public capabilities listed in
 `dependencies.txt`; a capability never expands back into this workflow.
+
+Read `../../capabilities/delivery/sky-review-code-change/references/review-loop.md`
+(source) or `../sky-review-code-change/references/review-loop.md` (flat runtime)
+at entry. Apply this shared protocol throughout steps 8–10.
 
 ## Preconditions
 
@@ -157,21 +161,26 @@ an absolute path from the source plan into state or output.
    Do not retain an incorrect behavior introduced by the active initiative
    unless an explicit requirement protects it.
 6. For every changed payload, persisted value, route, event, or shared state, prove that the next
-   consumer accepts it and preserves the required side effect.
+   consumer accepts it and preserves the required side effect. Independently
+   inspect all in-scope producers and transformations: field meaning, units,
+   currency and aggregation. A shared field name or a fixture already normalized
+   by the implementer does not establish the producer contract.
 7. After the implementation diff exists, delegate focused regression and
    contract-test creation to `sky-write-code-tests`. Run focused checks while
    building those tests only where they shorten feedback; do not hide
    production behavior changes inside the test operation.
 8. Delegate the combined implementation and test diff to
-   `sky-review-code-change` for scope, hardcoding, typing, secrets, generated
-   noise, contracts, and missing tests. Send every blocking production finding
-   back through `sky-implement-change` and every blocking test finding through
-   `sky-write-code-tests`, then review again.
+   `sky-review-code-change` using an independent reviewer and follow the shared
+   review-loop protocol above. Route blocking production findings through
+   `sky-implement-change` and test findings through `sky-write-code-tests`
+   until the current candidate is approved.
 9. Run one consolidated final validation per changed repository: build/typecheck, scoped
    lint/format check, related tests, contract checks, and the applicable smoke. If one check fails,
    rerun only the affected check while correcting it, then close with one clean consolidated pass.
    Do not rebuild after every edit or run workspace-wide lint unless explicitly requested.
-10. Commit every required ticket branch, then delegate MR creation for every
+10. Require current `REVIEW_LOOP_ACCOUNTED` and passing final validation under
+   the shared protocol before committing and publishing.
+   Commit every required ticket branch, then delegate MR creation for every
    changed repository to `sky-create-mr` in the safe
    producer/consumer/configuration order. That capability owns the prerequisite
    push and remote-SHA read-back before opening or reusing the MR. Selecting this
@@ -214,7 +223,8 @@ an absolute path from the source plan into state or output.
 
 Keep bounded refinement, planning, and handoffs in active context. Create a durable Markdown
 artifact only for multi-repo work, contract risk, a real cross-person/session handoff, or an explicit
-request.
+request. The required local review-loop record and its report/validation evidence
+are retained separately; do not generate one document per routine stage.
 
 ## Implementation Standard
 
@@ -262,7 +272,8 @@ fix. For mixed `main` history that would drag unrelated changes, use
 
 ## Terminal States
 
-- `MR_READY`: implementation, corrected review findings, final consolidated validation, commit,
+- `MR_READY`: implementation, independent corrected review, current
+  `REVIEW_LOOP_ACCOUNTED`, final consolidated validation, commit,
   source-branch push/read-back, and every required MR are complete.
 - `BLOCKED`: a material non-inferable decision, irreversible risk, or indispensable
   access/evidence still prevents safe completion after equivalent in-scope paths were attempted or

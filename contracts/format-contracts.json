@@ -129,7 +129,7 @@
     "sky-review-code-change": {
       "mode": "exact",
       "path": "capabilities/delivery/sky-review-code-change",
-      "contracts": ["references/review-output-contract.md"]
+      "contracts": ["references/review-output-contract.md", "references/review-loop.md"]
     },
     "sky-run-local-validation": {
       "mode": "exact",

@@ -18,6 +18,13 @@ keep correctness, security, changed-contract and regression checks plus the
 exact review output contract. In step 5, trace Git history only if behavior is
 removed, a fallback is added, or an introducing-commit decision is needed.
 
+## Independence when composed by delivery
+
+When composed by ticket implementation or correction, read and apply
+[references/review-loop.md](references/review-loop.md). Return the current
+candidate identity, stable finding IDs and reviewer disposition to the composing
+workflow, which owns corrections, validation and the evidence record.
+
 ## Review Order
 
 Review in this priority order so correctness is never hidden by style:
