@@ -16,10 +16,6 @@ Unsupported providers remain untouched and no parallel memory store is created.
 - `workflows/` orchestrates complete outcomes.
 - `capabilities/` executes one bounded intent and stops.
 - Deterministic operations run once at the correct stage.
-- An explicit implementation request covers the selected steps of a supplied
-  plan; automatic mode reuses that authority without per-step confirmations.
-- Tests protect missing required behavior, concrete regressions, and changed
-  contracts. Preserve the existing coverage policy and stricter repository/CI gates.
 - Readiness is internal. It does not create routine pauses or approvals.
 - Ticket delivery uses independent review, correction of supported findings,
   failed-case re-tests and final validation. Current review-loop evidence is
@@ -251,13 +247,6 @@ work without multi-agent support. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Optional packages
-
-Optional formats activate from the requested result (for example, "un HTML" or
-"una presentación"), without requiring a skill name. Packaging findings as a
-document or JSON does not require HTML or presentation generators. The current
-plugin build keeps all existing packages available; a deterministic installer
-with mandatory core and selectable extensions is tracked in
-[issue #68](https://github.com/qurable/QDD-Sky/issues/68).
 
 - `sky-audit-day` under `optional/qa/`: blind double-pass review over a Sky feature/fix/hotfix diff.
 - `sky-mutation-test` under `optional/qa/`: ephemeral StrykerJS mutation testing for a Sky microservice.

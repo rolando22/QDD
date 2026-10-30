@@ -8,9 +8,6 @@ activates a workflow.
 
 Readiness is an internal evaluation. In automatic mode, the workflow continues
 without asking for confirmation between steps covered by the original intent.
-This also covers explicitly requested implementation from a supplied plan.
-`--dry-run` stays read-only, and manual mode retains its two grouped pauses.
-New material scope or separately governed actions still require authority.
 It stops only for a material decision that cannot be inferred, an unauthorized
 irreversible action, or indispensable access or evidence.
 
