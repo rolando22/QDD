@@ -19,6 +19,8 @@ A release-metadata-only commit belongs to the release owner.
 Own only the local commit. Never create or switch branches, push, open an MR,
 merge, tag, release, or modify Jira from this capability. Never use
 `--no-verify` or `--no-gpg-sign` to bypass repository controls.
+A failed hook, signature, or repository policy blocks the commit until the
+underlying failure is resolved.
 
 ## Preflight
 
