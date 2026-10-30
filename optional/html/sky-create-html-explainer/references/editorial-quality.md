@@ -4,6 +4,12 @@ Apply this pass to reader-facing prose in HTML, presentations and packaged
 findings. Preserve every required output heading, field, status, evidence item,
 certainty label and delivery format. Edit optional copy around those contracts.
 
+- Use everyday words and concrete verbs the audience would use. State who does
+  what and what happens. Replace abstract wording when a plain sentence explains
+  the same thing: instead of `deriva cada expectativa desde su predicado`, write
+  `revisa cómo se calcula cada resultado esperado y qué datos necesita`. Use a
+  short example when it helps. Keep necessary technical terms and explain their
+  role where they appear; plain language must preserve the meaning.
 - Start with the fact, actor, action, state or result the reader needs. Replace
   automatic contrasts such as `No es X. Es Y.`, `No es X, sino Y` and
   `Más que X...` with that information. Keep a factual negation or comparison
