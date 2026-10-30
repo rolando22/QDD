@@ -38,8 +38,7 @@ Use this skill before `/sky-investigate-issue` when the main request is observab
 - "este warn/error de Dynatrace, qué significa?";
 - "errores del último día".
 
-If after the queries a concrete code bug appears, recommend `/sky-investigate-issue`;
-stop after this bounded query/triage result.
+If after the queries a concrete code bug appears, continue with `/sky-investigate-issue`.
 
 ## Rules
 
@@ -62,7 +61,7 @@ stop after this bounded query/triage result.
    - network/timeouts → network error family.
 3. Deliver 1-3 queries, not a long list. The goal is for the dev to paste them in order.
 4. Below each query, explain what to look at and what conclusion it enables.
-5. Close with the next cut: widen the window, drill into trace, compare services, or recommend `/sky-investigate-issue`. Stop after this bounded query/triage result.
+5. Close with the next cut: widen the window, drill into trace, compare services, or move to `/sky-investigate-issue`.
 
 ## Validated DQL Syntax
 
