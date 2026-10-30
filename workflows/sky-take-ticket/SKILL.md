@@ -33,10 +33,9 @@ at entry. Apply this shared protocol throughout steps 8–10.
   validations already authorized by the implementation request.
 - Never write to Jira, Confluence, or Google Docs without explicit approval.
 
-Readiness is evaluated internally for an ordinary ticket request. A supplied
-implementation plan has the stricter plan-driven approval gates below: approval
-of the selected execution block before the first branch/edit and confirmation
-of each step's proposed diff before applying it.
+Readiness is evaluated internally. An explicit implementation request also
+authorizes the selected steps of a supplied plan. Preserve their scope and
+identifiers; ask only for a material unresolved decision or missing authority.
 
 ## Execution Mode
 
@@ -51,11 +50,11 @@ authorized work.
 Resolve `budget_mode` from an explicit request or that preference. If `low`, load
 `../../docs/standards/budget-mode.md` (source) or
 `../_qdd-docs/standards/budget-mode.md` (flat runtime). `low` changes only
-optional breadth; it does not change `MR_READY` gates or plan-driven approvals.
+optional breadth; it does not change `MR_READY` gates or authority boundaries.
 
 - `automatic`: continue through all authorized local work, final validation, source-branch push,
-  and MR creation without routine readiness prompts. This never bypasses the
-  plan-driven execution-block or per-step diff confirmations.
+  and MR creation without routine readiness prompts, including authorized plan
+  steps. Pause when a material scope decision or separate authority is missing.
 - `manual`: pause only before the first local mutation and after consolidated validation before the
   commit or first remote write. Do not pause between capabilities and do not create a Markdown file
   for either pause.
@@ -98,10 +97,13 @@ sky-take-ticket <relative-plan-path> [--fase N | --sprint N] [--paso N[.M]] [--d
   silently marking blocked or unverified criteria complete.
 
 Before the first plan-driven mutation, present one execution block containing
-only the selected plan steps, repositories, exact files, and dependent/later
-steps left out of scope, then obtain explicit approval. `--dry-run` stops after
-that preview. For each approved step, inspect the named files, preview the exact
-files and change intent, and obtain confirmation before applying its diff.
+the selected plan steps, repositories, exact files, and dependent/later steps
+left out of scope. `--dry-run` stops after that preview. A request to inspect or
+plan alone does not authorize implementation. For an explicit implementation
+request, reuse its authorization and proceed through the selected steps;
+inspect each step's files and change intent without requesting repeated
+confirmations. Ask when scope materially changes, a decision remains unresolved,
+or separate authority is required. Manual mode retains its two grouped pauses.
 
 For every cross-session plan handoff, `--resume`, or `--close`, read and apply
 `references/plan-state-contract.md`. Persist the exact state under

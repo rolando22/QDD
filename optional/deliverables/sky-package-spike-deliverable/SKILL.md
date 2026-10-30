@@ -13,6 +13,12 @@ flow, decision table, findings, or handoff—not a decorative landing page.
 - This capability packages supplied or workspace-backed findings. It does not claim that missing
   investigation was performed.
 - Produce only the explicitly selected local artifacts and preserve their evidence boundary.
+- Select formats from the user's requested result, such as "un HTML" or "una presentación";
+  never require a skill name. Without a format request, create a concise Markdown handoff.
+- HTML and presentation generators are optional on-demand support. A document or JSON handoff
+  does not require, load, or install either generator. Use an already installed matching capability
+  only for its requested format; otherwise use available local authoring/rendering tools. Missing
+  optional support does not block a different selected format or authorize installing extensions.
 - A request for a technical specification from requirements is not a completed-spike packaging
   request.
 
@@ -42,7 +48,7 @@ personal home, owner, repository, or remote destination.
 3. Preserve every material flow, capability, result, and recommendation as `EXISTING`, `INFERRED`,
    or `PROPOSED`, with its concrete source where available.
 4. For interactive HTML, create or refresh `flows.json` first and validate the schema.
-5. Generate standalone HTML:
+5. Only for requested interactive HTML, use the packaged standalone renderer:
 
    ```bash
    python3 scripts/build_flow_html.py <flows.json> <index.html>
@@ -54,11 +60,14 @@ personal home, owner, repository, or remote destination.
 7. Apply a human-language editorial pass: direct findings, concrete actions/evidence, real product
    vocabulary, and no artificial drama or unsupported transformation claims.
 8. Validate the selected artifacts locally. HTML must require no fetch, CDN, server, secret, or
-   private absolute path. Render and inspect desktop, tablet, and mobile through the installed local
-   HTML validation capability.
+   private absolute path. For selected HTML, render and inspect desktop, tablet, and mobile with an
+   available local browser. The optional HTML capability may supply its checker when installed;
+   it is not a prerequisite for Markdown, JSON, or document output. Record unavailable visual
+   validation explicitly rather than claiming PASS.
 9. If the user requested a presentation, pass audience, type, decision, vocabulary, certainty,
    evidence, and CTA to the presentation capability. Do not claim a deck until it exists and was
-   rendered.
+   rendered. If that optional capability is absent, use the available presentation-authoring
+   runtime without expanding into unrequested formats.
 10. Return the exact delivery contract.
 
 ## HTML Rules

@@ -34,8 +34,8 @@ change lockfiles, publish a report, or create tickets.
 
 ### Important: Insufficient Tests
 
-Use the repository/CI coverage threshold when present. Otherwise use 60% as the Sky baseline for
-branches, functions, lines, and statements. Never lower a stricter threshold. Missing tests for
+Use the repository/CI coverage threshold when present; otherwise report it as undeclared rather
+than inventing a numeric gate. Never lower an existing threshold. Missing tests for
 business-critical behavior, error paths, mappings, contracts, or changed values are findings even
 when aggregate coverage passes.
 

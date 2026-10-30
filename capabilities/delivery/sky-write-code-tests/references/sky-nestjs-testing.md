@@ -57,9 +57,11 @@ coverage.
 - `Mocked<T>` used where the repository uses `@suites/unit`.
 - RabbitMQ payload changes have a publisher/consumer contract test.
 
-Project coverage is at least 60% for branches, functions, lines, and statements
-unless the repository or CI declares a stricter threshold. Never lower a
-threshold to make a change pass.
+Meet the repository/CI coverage thresholds and required checks. If no numeric
+threshold is declared, report it as undeclared. Reuse existing tests and add
+only missing required behavior, concrete regression protection, or changed
+contracts. Never lower an existing threshold or add unrelated cases to raise
+coverage. Release, tag, and MR work alone do not justify new tests.
 
 Prefer the repository's focused command. Common shapes are:
 

@@ -107,9 +107,10 @@
   write/publication. The authority for the exact remote action is sufficient; do not add a second
   data-security approval for Local/QA/Stage test content. Never infer remote publication from local
   use or persistence. Host-platform rules remain outside QDD's authority.
-- `sky-create-test-pnr` supports QA and Stage only, with an allowlisted host, future dates, and exact
-  authorization. It stops before payment and never targets Prod; route explicit QA/Stage payment
-  tests to `sky-run-tests` rather than treating payment as globally prohibited.
+- `sky-create-test-pnr` supports QA, TSTS, and Stage with verified allowlisted hosts, future dates,
+  and explicit creation authority. Its CLI creates the reservation only. An explicit paid-PNR
+  request continues through `sky-run-tests` and verifies the final payment state under the
+  capability's paid-PNR contract. Never target Prod or infer payment from an unpaid PNR request.
 
 ## Specialized agents
 

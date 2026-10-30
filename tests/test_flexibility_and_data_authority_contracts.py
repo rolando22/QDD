@@ -41,7 +41,6 @@ class AdaptiveExecutionContractTests(unittest.TestCase):
             with self.subTest(workflow=workflow):
                 self.assertIn("docs/standards/adaptive-execution.md", skill)
                 self.assertIn("_qdd-docs/standards/adaptive-execution.md", skill)
-                self.assertIn("attempted or ruled out", skill)
 
     def test_runtime_fallback_is_not_user_gated_when_contract_is_preserved(self) -> None:
         delivery = compact(read("workflows/sky-take-ticket/SKILL.md"))

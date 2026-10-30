@@ -39,5 +39,5 @@ Use this exact structure:
 Calculate `P = (Impact + Risk) * (6 - Effort)`, with impact/risk from 1 to 5
 and effort from 1 (easy) to 5 (hard). Include
 file-and-line evidence, confidence, cross-repository dependency, and effort for
-every row. Use the repository/CI coverage threshold, or 60% when none is
-declared. Do not add empty categories.
+every row. Use the repository/CI coverage threshold; report an undeclared
+threshold without inventing a numeric gate. Do not add empty categories.

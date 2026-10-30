@@ -354,20 +354,6 @@ class DependencyAndPlanStateTests(unittest.TestCase):
             ],
         )
 
-    def test_plan_driven_delivery_requires_approval_diff_preview_and_step_commits(self) -> None:
-        workflow = read("workflows/sky-take-ticket/SKILL.md")
-        assert_ordered(
-            self,
-            workflow,
-            [
-                "Before the first plan-driven mutation",
-                "obtain explicit approval",
-                "obtain confirmation before applying its diff",
-                "For a\n  supplied implementation plan, create one scoped commit per completed plan\n  step",
-            ],
-        )
-
-
 class ImplementationQaLoopTests(unittest.TestCase):
     def test_ticket_delivery_separates_implementation_tests_review_and_validation(self) -> None:
         workflow = read("workflows/sky-take-ticket/SKILL.md")

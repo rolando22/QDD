@@ -104,6 +104,37 @@ class PluginBuildTests(unittest.TestCase):
             if group.is_dir():
                 self.assertIn(f"optional/{group.name}/*", claimed)
 
+    def test_spike_plugin_renders_without_optional_format_generators(self) -> None:
+        plugin = self.out / "optional" / "qdd-sky-deliverables"
+        package = plugin / "skills" / "sky-package-spike-deliverable"
+        required = [
+            line.strip()
+            for line in (package / "dependencies.txt").read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(required, [])
+        for name in ("sky-create-html-explainer", "sky-create-presentation"):
+            self.assertFalse((plugin / "skills" / name).exists())
+
+        fixture = self.sources["sky-package-spike-deliverable"] / "tests/fixtures/flow.json"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "index.html"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(package / "scripts" / "build_flow_html.py"),
+                    str(fixture),
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rendered = output.read_text(encoding="utf-8")
+            self.assertIn("Publicar orden", rendered)
+            self.assertNotRegex(rendered, r'(?:src|href)=["\x27]https?://')
+
     # -- invocation hints -------------------------------------------------
 
     def test_materialized_hints_are_exactly_the_declared_ones(self) -> None:

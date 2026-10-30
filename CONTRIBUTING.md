@@ -34,6 +34,13 @@ Run only the tests or dry runs for the affected package. Also review its parent
 workflow when authority, handoffs, cross-repository contracts, or terminal
 states change.
 
+Test executable behavior, package resources/dependencies, and public output
+contracts. Keep exact golden assertions for contracted templates and states;
+avoid freezing incidental instruction wording or repeating the same prose
+assertion in every caller. Evaluate instruction-only behavioral changes with
+focused positive/negative scenarios rather than treating string presence as
+proof of model behavior.
+
 Before completing a repository-wide format-contract change, run:
 
 ```bash

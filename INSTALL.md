@@ -19,6 +19,14 @@ root that Claude Code, Codex, and OpenCode can each install.
 - Install a package under `optional/` only when it is explicitly selected.
 - When the runtime supports specialized agents, materialize the agents packaged by selected capabilities. The skills also work without them.
 
+`dependencies.txt` lists required dependencies only. Optional format support is
+selected from the user's requested result, such as HTML or a presentation;
+packaging a document or JSON does not install those generators. Existing plugin
+packages remain available. A future deterministic installer with mandatory QDD
+core and explicitly selectable extensions is tracked in
+[issue #68](https://github.com/qurable/QDD-Sky/issues/68); this does not change
+the current installation routes below.
+
 Typical destinations:
 
 - Codex project runtime: `<workspace>/.agents/skills`
