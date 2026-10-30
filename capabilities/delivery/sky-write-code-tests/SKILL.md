@@ -26,7 +26,9 @@ repository-local convention wins and must be reported.
    NestJS Sky repository using `@suites/unit`, load and apply
    `references/sky-nestjs-testing.md`; do not replace `TestBed.solitary()` with
    direct class construction or hand-written dependency mocks.
-3. Cover the success path, relevant failure path, and changed contract edge.
+3. Reuse existing coverage first. Cover the success path, relevant failure path,
+   and changed contract edge. Add cases only for missing required behavior, a
+   concrete regression, or a changed contract; each case must add evidence.
 4. Keep mocks at external boundaries; do not mock away the behavior under test.
 5. Run only the new or directly affected tests while authoring.
 6. Report untestable runtime assumptions separately.

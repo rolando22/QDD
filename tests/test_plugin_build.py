@@ -104,6 +104,37 @@ class PluginBuildTests(unittest.TestCase):
             if group.is_dir():
                 self.assertIn(f"optional/{group.name}/*", claimed)
 
+    def test_spike_plugin_renders_without_optional_format_generators(self) -> None:
+        plugin = self.out / "optional" / "qdd-sky-deliverables"
+        package = plugin / "skills" / "sky-package-spike-deliverable"
+        required = [
+            line.strip()
+            for line in (package / "dependencies.txt").read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(required, [])
+        for name in ("sky-create-html-explainer", "sky-create-presentation"):
+            self.assertFalse((plugin / "skills" / name).exists())
+
+        fixture = self.sources["sky-package-spike-deliverable"] / "tests/fixtures/flow.json"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "index.html"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(package / "scripts" / "build_flow_html.py"),
+                    str(fixture),
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rendered = output.read_text(encoding="utf-8")
+            self.assertIn("Publicar orden", rendered)
+            self.assertNotRegex(rendered, r'(?:src|href)=["\x27]https?://')
+
     # -- invocation hints -------------------------------------------------
 
     def test_materialized_hints_are_exactly_the_declared_ones(self) -> None:
@@ -234,6 +265,23 @@ class PluginBuildTests(unittest.TestCase):
         )
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())
+
+    def test_optional_deliverables_ship_the_same_local_editorial_policy(self) -> None:
+        installed = self.installed()
+        expected = None
+        for name in (
+            "sky-create-html-explainer",
+            "sky-create-presentation",
+            "sky-package-spike-deliverable",
+        ):
+            with self.subTest(skill=name):
+                relative = "references/editorial-quality.md"
+                source = (self.sources[name] / relative).read_bytes()
+                if expected is None:
+                    expected = source
+                self.assertEqual(source, expected)
+                self.assertEqual((installed[name] / relative).read_bytes(), source)
+                self.assertIn(relative, (installed[name] / "SKILL.md").read_text())
 
     def test_maintenance_evidence_is_not_distributed_or_referenced(self) -> None:
         excluded_names = {

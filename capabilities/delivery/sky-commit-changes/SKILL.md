@@ -90,7 +90,7 @@ Archivos excluidos:
 
 ## Procedure
 
-1. Verify the current non-main ticket branch and inspect all worktree changes.
+1. Apply the Preflight branch rule and inspect all worktree changes.
 2. Verify the effective Git identity without modifying configuration.
 3. Select only files belonging to the requested change.
 4. Review the staged diff for secrets, generated noise, unrelated edits, and

@@ -1,19 +1,21 @@
 #!/usr/bin/env node
+import { constants } from 'node:fs';
 import { access, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [targetArgument, outputArgument] = process.argv.slice(2);
+const preflight = targetArgument === '--preflight';
 
-if (!targetArgument || extname(targetArgument).toLowerCase() !== '.html') {
-  console.error('Usage: node scripts/check_html_layout.mjs <local-html> [output-dir]');
+if (!preflight && (!targetArgument || extname(targetArgument).toLowerCase() !== '.html')) {
+  console.error('Usage: node scripts/check_html_layout.mjs <local-html> [output-dir] | --preflight');
   process.exit(2);
 }
 
-const targetPath = resolve(targetArgument);
+const targetPath = preflight ? null : resolve(targetArgument);
 try {
-  await access(targetPath);
+  if (!preflight) await access(targetPath);
 } catch {
   console.error(`ERROR: local HTML does not exist: ${targetPath}`);
   process.exit(2);
@@ -31,6 +33,26 @@ try {
     );
     process.exit(2);
   }
+}
+
+const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || chromium.executablePath();
+let executableAvailable = false;
+try {
+  await access(executablePath, constants.X_OK);
+  executableAvailable = true;
+} catch {}
+
+if (preflight) {
+  console.log(JSON.stringify({
+    status: executableAvailable ? 'AVAILABLE' : 'BLOCKED',
+    executablePath,
+    launchCheck: 'NOT_RUN',
+  }, null, 2));
+  process.exit(executableAvailable ? 0 : 2);
+}
+if (!executableAvailable) {
+  console.error(`BLOCKED: configured browser executable is unavailable: ${executablePath}`);
+  process.exit(2);
 }
 
 const outputDirectory = outputArgument ? resolve(outputArgument) : null;

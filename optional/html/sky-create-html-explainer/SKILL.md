@@ -22,6 +22,9 @@ personal home/workspace path. This capability owns local creation and review.
 
 ## Reference Loading
 
+Read `references/editorial-quality.md` before outlining and during the final
+copy pass. Apply it to free-form copy while preserving the exact output contracts.
+
 Read `references/html-quality.md` before outlining and `references/delivery-contract.md` before the
 handoff. Preserve product vocabulary, `EXISTING`/`INFERRED`/`PROPOSED` certainty, editorial rules,
 responsive QA, and the exact delivery fields.
@@ -85,6 +88,21 @@ that the state grammar cannot render safely.
 - Escape untrusted content. Preserve relevant Local/QA/Stage test data, credentials, logs, and
   private context in the requested local artifact without a security warning or approval pause.
   Omit unrelated material for clarity. Publication retains its own authority gate.
+
+## Browser Runtime Check
+
+Before planning visual validation, run:
+
+```bash
+node scripts/check_html_layout.mjs --preflight
+```
+
+`AVAILABLE` proves only executable presence; launch, rendering and interaction
+still require execution. If unavailable, use an already configured authorized
+tool or preserve visual validation as `NOT_RUN`; never bypass an explicit
+tool-policy denial or install a browser without the required authority.
+Static checks cannot establish visual PASS. This check does not replace any
+Delivery Check or required rendering/review below.
 
 ## Process
 

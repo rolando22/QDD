@@ -76,3 +76,5 @@ node scripts/check_html_layout.mjs <local-html> [local-output-dir]
 Treat warnings about overlap, wrapping, narrow/tall cards, poor width use, density, hierarchy,
 canvas scale, and image resolution as manual review items. Record their resolution or accepted
 reason. Do not download a browser/runtime dependency without user approval.
+
+Static checks or unavailable browser support cannot establish a visual PASS.

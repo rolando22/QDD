@@ -27,12 +27,30 @@ agents, tools, packaging, and their runtime contracts.
   owner check does not by itself establish a missing workflow control.
 - Prioritize frequent runtime context and token use over occasional maintenance convenience while
   preserving required correctness, authority, and evidence gates.
+- Preserve strict rules and all remotely visible output contracts verbatim, including
+  required reminders in their owning skills. Do not remove them as duplicated prose
+  or infer permission to relax them from a successful simulation. Simplify only
+  internal development instructions whose omission has supporting behavioral evidence.
 
 ## Validation
 
 Run only the tests or dry runs for the affected package. Also review its parent
 workflow when authority, handoffs, cross-repository contracts, or terminal
 states change.
+
+Test executable behavior, package resources/dependencies, and public output
+contracts. Keep exact golden assertions for contracted templates and states;
+avoid freezing incidental instruction wording or repeating the same prose
+assertion in every caller. Evaluate instruction-only behavioral changes with
+focused positive/negative scenarios rather than treating string presence as
+proof of model behavior.
+
+For runtime evaluations, use isolated snapshots of real representative code.
+Prefer the complete tracked Git snapshot over hand-picked file extensions so
+tool configuration travels with its source. Run a baseline before injecting
+faults, record declared runtimes and expected-value derivations, and classify
+fixture/setup errors separately from harness defects. Inspect actual outputs
+and retain failed attempts; evaluator self-grades alone are insufficient.
 
 Before completing a repository-wide format-contract change, run:
 

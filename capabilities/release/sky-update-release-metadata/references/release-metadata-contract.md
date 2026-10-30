@@ -5,8 +5,9 @@ metadata-only release commit descriptor, and local result report.
 
 ## Changelog section
 
-Insert one release section immediately after the existing `Unreleased` heading
-and before all historical releases:
+Insert one release section after the complete existing `Unreleased` section,
+including any pending entries, and before all historical releases. Pending
+entries stay under `Unreleased`; they never become part of the new version:
 
 ```markdown
 ## [Unreleased]

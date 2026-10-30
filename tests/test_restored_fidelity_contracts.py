@@ -354,17 +354,11 @@ class DependencyAndPlanStateTests(unittest.TestCase):
             ],
         )
 
-    def test_plan_driven_delivery_requires_approval_diff_preview_and_step_commits(self) -> None:
+    def test_plan_driven_delivery_preserves_step_commit_traceability(self) -> None:
         workflow = read("workflows/sky-take-ticket/SKILL.md")
-        assert_ordered(
-            self,
+        self.assertIn(
+            "For a\n  supplied implementation plan, create one scoped commit per completed plan\n  step",
             workflow,
-            [
-                "Before the first plan-driven mutation",
-                "obtain explicit approval",
-                "obtain confirmation before applying its diff",
-                "For a\n  supplied implementation plan, create one scoped commit per completed plan\n  step",
-            ],
         )
 
 

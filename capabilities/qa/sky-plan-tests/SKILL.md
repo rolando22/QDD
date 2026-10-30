@@ -138,7 +138,10 @@ If incomplete:
 
 - Missing epic key: use `[EPIC-KEY PENDING]` and continue.
 - Missing environment URL: use `[URL PENDING]` and add it to variables.
-- Missing endpoint: ask before continuing.
+- Missing endpoint: inspect the available controller, DTO and gateway before
+  asking. Resolve route, HTTP method, parameters, headers and response fields
+  from source even when environment access is pending; leave only unresolved
+  values pending and never invent a request contract.
 - Unclear flows: infer and mark as `Inferred from spec - verify with team`.
 - Empty/unreadable file: abort with `Error: could not read spec at <path>.`
 
@@ -147,8 +150,18 @@ If incomplete:
 1. Read the spec.
 2. Detect `--tool` and `--env`.
 3. Resolve the environment access profile.
-4. Extract metadata and main flows.
-5. Add data setup when persisted state exists.
+4. Extract metadata and main flows. Derive numeric expectations from the actual
+   contract: units, currency, passenger aggregation, range and denominator.
+   Before substituting numbers, write the counted-item predicate and list each
+   input it reads. In the existing Preconditions bullets, separate supplied
+   facts from missing predicate inputs and state the denominator's range.
+   One known flag does not establish another field used by the predicate.
+   Substitute only when every required input is supported; otherwise keep a
+   symbolic expected or an explicit condition on the missing facts. Distinct
+   metrics may cover different ranges; a shared label is insufficient.
+5. Add data setup when persisted state exists. Reused existing data stays
+   read-only; plan cleanup only for data created by this run or explicitly
+   authorized for removal, with exact ownership and identifiers.
    In the existing `Test Data Setup` section, name each fixture's creation,
    read-back, dependent cases, and cleanup action without adding a new output
    heading or table.

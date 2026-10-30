@@ -40,7 +40,11 @@ Narrative review asks:
 - Does the sequence fit the classified deck and intended decision?
 - Is the CTA specific and proportionate to current certainty?
 
-Rendered review checks the actual slide images or PDF at full and thumbnail scale. Each finding uses:
+Rendered review checks actual slide images or PDF at full and thumbnail scale:
+no overlap, clipping, unreadable text, low-resolution imagery, weak hierarchy, or
+inconsistent alignment. Verify visible sources/certainty, reading order, useful
+visual alternatives, and contrast. A generic "looks good" is insufficient.
+Each finding uses:
 
 ```text
 Slide: <number/title>

@@ -1,2 +1,1 @@
-sky-create-html-explainer
-sky-create-presentation
+# HTML and presentation support are optional, selected by the requested output.

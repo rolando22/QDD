@@ -20,6 +20,9 @@ certainty contract, narrative quality, rendered review, and local delivery.
 
 ## Reference Loading
 
+Read `references/editorial-quality.md` before outlining and during the final
+copy pass. Apply it to free-form copy while preserving the exact output contracts.
+
 Read `references/presentation-quality-contract.md` before outlining. Read
 `references/delivery-contract.md` before delivery.
 
@@ -33,7 +36,9 @@ Read `references/presentation-quality-contract.md` before outlining. Read
    terminology across titles, body, diagrams, screenshots, and notes.
 4. Mark material claims `EXISTING`, `INFERRED`, or `PROPOSED` with their evidence. Never present a
    proposal or inference as implemented.
-5. Prepare the exact brief in `references/presentation-quality-contract.md` and create an outline
+5. Use direct claims, concrete evidence, and real product labels; remove artificial
+   drama, slogans, and unsupported superlatives. Prepare the exact brief in
+   `references/presentation-quality-contract.md` and create an outline
    where every slide has one main point and a conclusion-led title.
 6. For relevant or high-impact work, perform a bounded narrative review after the outline. Each
    finding must identify the slide, observed issue, and actionable correction.

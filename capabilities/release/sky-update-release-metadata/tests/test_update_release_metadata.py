@@ -110,6 +110,21 @@ class UpdateReleaseMetadataTests(unittest.TestCase):
         self.assertLess(updated.index("## [Unreleased]"), updated.index("## [1.1.0]"))
         self.assertLess(updated.index("## [1.1.0]"), updated.index("## [1.0.0]"))
 
+    def test_pending_unreleased_tickets_do_not_enter_the_new_release(self) -> None:
+        pending = (
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n"
+            "- [VC-1801](https://jira.example/browse/VC-1801) Pending calendar\n"
+            "- [VC-1827](https://jira.example/browse/VC-1827) Pending reader\n\n"
+        )
+        entry = "## [1.1.0]\nType: HOTFIX\n### Fixed\n- Only the approved ticket"
+        for history in ("## [1.0.0]\n\n- Released history\n", ""):
+            with self.subTest(history=bool(history)):
+                updated = MODULE.add_changelog_entry(pending + history, "1.1.0", entry)
+                self.assertTrue(updated.startswith(pending))
+                self.assertEqual(updated[len(pending):].split("\n## ", 1)[0].strip(), entry)
+                if history:
+                    self.assertTrue(updated.endswith(history))
+
     def test_missing_changelog_is_created_when_entry_is_required(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

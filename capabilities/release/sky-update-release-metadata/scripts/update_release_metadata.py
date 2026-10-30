@@ -176,9 +176,13 @@ def add_changelog_entry(text: str, version: str, entry: str) -> str:
     if version_pattern.search(text):
         raise MetadataError(f"changelog already contains version {version}")
     unreleased = re.search(r"(?mi)^##\s+\[?Unreleased\]?\s*$", text)
-    insertion = f"\n{normalized_entry}"
     if unreleased:
-        return text[: unreleased.end()] + insertion + text[unreleased.end() :]
+        following = re.search(r"(?m)^##[ \t]+", text[unreleased.end() :])
+        insertion_at = unreleased.end() + following.start() if following else len(text)
+        prefix, suffix = text[:insertion_at], text[insertion_at:]
+        separator = "" if prefix.endswith("\n\n") else ("\n" if prefix.endswith("\n") else "\n\n")
+        ending = "\n\n" if suffix else "\n"
+        return f"{prefix}{separator}{normalized_entry}{ending}{suffix}"
     first_section = re.search(r"(?m)^##\s+", text)
     if first_section:
         prefix = "## [Unreleased]\n\n"
@@ -253,7 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--changelog-entry-file",
         type=Path,
-        help="Prepared version section to insert after the Unreleased heading",
+        help="Prepared version section to insert after the complete Unreleased section",
     )
     parser.add_argument(
         "--write",

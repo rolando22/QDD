@@ -241,7 +241,7 @@ revisan.
 | `sky-mutation-test` | Medir la calidad real de los tests de un microservicio Sky con mutation testing (StrykerJS) instalado y restaurado de forma efímera. | Es de solo lectura sobre el resultado final; nunca deja rastro de Stryker en git ni en el árbol commiteado. |
 | `sky-rebuild-tag-chain` | Reconstruir explícitamente una cadena histórica de tags con manifiestos semánticos y fuentes SHA object/peeled registradas. | Cadena reconstruida o bloqueo verificable; nunca es la continuación automática de un release normal. |
 | `sky-create-html-explainer` | Crear y validar un HTML local, responsive y autocontenido. | Archivo HTML local validado. |
-| `sky-package-spike-deliverable` | Empaquetar una investigación terminada como HTML, DOCX/Markdown, `flows.json` o bundle de revisión. | Entregable local en el formato solicitado. |
+| `sky-package-spike-deliverable` | Empaquetar una investigación terminada en el formato pedido; usa Markdown si no se indicó uno. | HTML y presentaciones son soporte opcional a demanda; un documento o JSON no requiere sus generadores. |
 | `sky-create-presentation` | Crear o revisar una presentación Sky local desde evidencia suministrada. | Presentación local renderizada y revisada. |
 | `sky-create-illustrated-explainer` | Crear un explicador ilustrado con escenas raster generadas y HTML responsive. | Entregable visual local validado. |
 | `sky-process-ticket-backlog` | Iterar un backlog de varios tickets suministrado por el usuario a través de `sky-take-ticket`, con verificación de aislamiento entre ramas y un reporte consolidado. | `BATCH_COMPLETE`, `BATCH_PARTIAL` o `BLOCKED`; no agrega autoridad sobre la que `sky-take-ticket` ya declara. |

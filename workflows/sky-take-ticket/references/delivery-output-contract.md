@@ -66,7 +66,9 @@ Use this exact terminal report:
 2. Preparar release sólo cuando la verificación y la autoridad correspondiente lo permitan.
 ```
 
-Keep all sections. For `BLOCKED`, preserve the same structure and identify the
+Keep every section and field label separately, including `BLOCKED` and
+`No aplica` results; never combine several fields into one bullet. For `BLOCKED`,
+preserve the same structure and identify the
 blocking repo/check/contract under its natural section. Never claim `MR_READY`
 when a required MR, consumer proof, review correction, or validation is open.
 
