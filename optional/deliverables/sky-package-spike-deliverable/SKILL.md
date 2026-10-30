@@ -39,6 +39,9 @@ personal home, owner, repository, or remote destination.
 
 ## Reference Loading
 
+Read `references/editorial-quality.md` before outlining and during the final
+copy pass. Apply it to free-form copy while preserving the exact output contracts.
+
 - Read `references/flow-json-schema.md` before creating or changing `flows.json`.
 - Read `references/docx-response-outline.md` for a formal document.
 - Read `references/delivery-contract.md` before the handoff.

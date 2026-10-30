@@ -8,9 +8,6 @@ description: 'Create or review a local responsive HTML explainer, dashboard, tec
 Create one local visual artifact that identifies the actor/component, trigger, decision or state
 change, evidence source, and outcome. Separate confirmed behavior, inference, and proposals.
 
-A request for HTML activates this optional capability without naming the skill.
-Do not activate it for a document or another unrelated output format.
-
 ## Choose Output
 
 | Request | Local output |
@@ -24,6 +21,9 @@ Resolve the output under a user-selected path or `<workspace>/html-docs/<slug>/`
 personal home/workspace path. This capability owns local creation and review.
 
 ## Reference Loading
+
+Read `references/editorial-quality.md` before outlining and during the final
+copy pass. Apply it to free-form copy while preserving the exact output contracts.
 
 Read `references/html-quality.md` before outlining and `references/delivery-contract.md` before the
 handoff. Preserve product vocabulary, `EXISTING`/`INFERRED`/`PROPOSED` certainty, editorial rules,

@@ -20,6 +20,9 @@ certainty contract, narrative quality, rendered review, and local delivery.
 
 ## Reference Loading
 
+Read `references/editorial-quality.md` before outlining and during the final
+copy pass. Apply it to free-form copy while preserving the exact output contracts.
+
 Read `references/presentation-quality-contract.md` before outlining. Read
 `references/delivery-contract.md` before delivery.
 

@@ -266,6 +266,23 @@ class PluginBuildTests(unittest.TestCase):
         # This is the path skills actually use to reach the tree.
         self.assertTrue((self.out / "skills" / "sky-take-ticket" / ".." / "_qdd-docs").is_dir())
 
+    def test_optional_deliverables_ship_the_same_local_editorial_policy(self) -> None:
+        installed = self.installed()
+        expected = None
+        for name in (
+            "sky-create-html-explainer",
+            "sky-create-presentation",
+            "sky-package-spike-deliverable",
+        ):
+            with self.subTest(skill=name):
+                relative = "references/editorial-quality.md"
+                source = (self.sources[name] / relative).read_bytes()
+                if expected is None:
+                    expected = source
+                self.assertEqual(source, expected)
+                self.assertEqual((installed[name] / relative).read_bytes(), source)
+                self.assertIn(relative, (installed[name] / "SKILL.md").read_text())
+
     def test_maintenance_evidence_is_not_distributed_or_referenced(self) -> None:
         excluded_names = {
             "qdd-sky-beta.md", "native-adapter-validation.md", "codex-native-recall.json",
