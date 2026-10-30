@@ -354,6 +354,14 @@ class DependencyAndPlanStateTests(unittest.TestCase):
             ],
         )
 
+    def test_plan_driven_delivery_preserves_step_commit_traceability(self) -> None:
+        workflow = read("workflows/sky-take-ticket/SKILL.md")
+        self.assertIn(
+            "For a\n  supplied implementation plan, create one scoped commit per completed plan\n  step",
+            workflow,
+        )
+
+
 class ImplementationQaLoopTests(unittest.TestCase):
     def test_ticket_delivery_separates_implementation_tests_review_and_validation(self) -> None:
         workflow = read("workflows/sky-take-ticket/SKILL.md")

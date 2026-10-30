@@ -27,6 +27,10 @@ agents, tools, packaging, and their runtime contracts.
   owner check does not by itself establish a missing workflow control.
 - Prioritize frequent runtime context and token use over occasional maintenance convenience while
   preserving required correctness, authority, and evidence gates.
+- Preserve strict rules and all remotely visible output contracts verbatim, including
+  required reminders in their owning skills. Do not remove them as duplicated prose
+  or infer permission to relax them from a successful simulation. Simplify only
+  internal development instructions whose omission has supporting behavioral evidence.
 
 ## Validation
 

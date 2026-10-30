@@ -46,3 +46,24 @@ Read `references/presentation-quality-contract.md` before outlining. Read
 9. Perform a layout and legibility review. Correct the source and render again when a hard issue is
    found; do not approve only the editable source.
 10. Return the exact local delivery contract.
+
+## Editorial Rules
+
+- Prefer a direct claim, concrete action or evidence point, and consequence for the audience.
+- Avoid artificial drama, false contrast, repeated slogan fragments, unsupported superlatives, and
+  vague transformation claims.
+- Titles express the conclusion, not a generic topic such as “Overview” or “Architecture”.
+- Important claims have evidence, an example, or an explicit certainty state.
+- The CTA is specific and proportionate to current certainty.
+- Use real product labels rather than invented umbrella terms.
+
+## Review Rules
+
+- Narrative review: sequence fits the deck type and leads to the intended decision.
+- Visual review: no overlap, clipping, unreadable text, low-resolution imagery, weak hierarchy, or
+  inconsistent alignment.
+- Evidence review: sources and certainty remain visible enough to distinguish current behavior from
+  interpretation and proposal.
+- Accessibility review: meaningful reading order, useful alternatives for material visuals, and
+  sufficient contrast.
+- A generic “looks good” is not a review result.

@@ -19,7 +19,7 @@ Unsupported providers remain untouched and no parallel memory store is created.
 - An explicit implementation request covers the selected steps of a supplied
   plan; automatic mode reuses that authority without per-step confirmations.
 - Tests protect missing required behavior, concrete regressions, and changed
-  contracts. Coverage gates come from the repository/CI, with no universal floor.
+  contracts. Preserve the existing coverage policy and stricter repository/CI gates.
 - Readiness is internal. It does not create routine pauses or approvals.
 - Ticket delivery uses independent review, correction of supported findings,
   failed-case re-tests and final validation. Current review-loop evidence is
@@ -262,8 +262,7 @@ with mandatory core and selectable extensions is tracked in
 - `sky-audit-day` under `optional/qa/`: blind double-pass review over a Sky feature/fix/hotfix diff.
 - `sky-mutation-test` under `optional/qa/`: ephemeral StrykerJS mutation testing for a Sky microservice.
 - `sky-rebuild-tag-chain` under `optional/advanced/`: explicit exceptional tag-chain reconstruction.
-- `sky-create-html-explainer` under `optional/html/`: local HTML with a reusable
-  template and layout checker; content-driven composition, no prescribed visual style.
+- `sky-create-html-explainer` under `optional/html/`: local self-contained HTML only; no publication or video.
 - `sky-package-spike-deliverable` under `optional/deliverables/`: packaged spike handoff.
 - `sky-create-presentation` under `optional/presentations/`: local presentation deliverable.
 - `sky-create-illustrated-explainer` under `optional/visual/`: illustrated local explainer.

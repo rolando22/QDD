@@ -71,3 +71,17 @@ personal home, owner, repository, or remote destination.
    rendered. If that optional capability is absent, use the available presentation-authoring
    runtime without expanding into unrequested formats.
 10. Return the exact delivery contract.
+
+## HTML Rules
+
+- Keep editable data (`flows.json`) separate from generated presentation (`index.html`).
+- Start with the actual flows, decision, or findings.
+- Show risk and expected result for every flow.
+- Use labels from the inspected product/source and keep payloads concrete.
+- Distinguish certainty states visually and textually.
+- Avoid overlapping routes and unreadable connection diagrams; a clear ordered step list is valid
+  when topology would be ambiguous.
+- Keep HTML offline and self-contained. Preserve relevant Local/QA/Stage test data, credentials,
+  logs, and provider URLs in the requested local deliverable without a security warning or approval
+  pause. Omit unrelated material for clarity and remote dependencies for portability. Publication
+  retains its own authority gate.

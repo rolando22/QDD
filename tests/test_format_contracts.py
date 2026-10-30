@@ -32,6 +32,19 @@ class FormatContractRegistryTests(unittest.TestCase):
         cls.registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
         cls.packages = cls.registry["packages"]
 
+    def test_inline_qa_result_shapes_match_canonical_templates(self) -> None:
+        owner = ROOT / "capabilities/qa/sky-run-tests"
+        skill = (owner / "SKILL.md").read_text(encoding="utf-8")
+        for tool, fence in (("Browser", "```"), ("Curl", "````")):
+            with self.subTest(tool=tool):
+                pattern = rf"{tool} result shape:\n\n{fence}markdown\n(.*?){fence}"
+                match = re.search(pattern, skill, re.DOTALL)
+                self.assertIsNotNone(match, f"missing explicit {tool} result shape")
+                canonical = (owner / "templates" / f"{tool.lower()}-result.md").read_text(
+                    encoding="utf-8"
+                )
+                self.assertEqual(match.group(1).strip(), canonical.strip())
+
     def test_registry_covers_every_public_package_exactly_once(self) -> None:
         discovered = {}
         for skill_file in ROOT.glob("**/SKILL.md"):

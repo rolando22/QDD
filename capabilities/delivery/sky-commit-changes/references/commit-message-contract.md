@@ -20,7 +20,7 @@ DB-Change: true | false
 
 ## Subject
 
-- Use concrete Spanish wording, imperative mood, and at most 72 characters.
+- Use Spanish, imperative mood, and at most 72 characters.
 - Use a repository/domain scope in kebab-case. The `(<scope>)` segment is
   required by this contract.
 - Use exactly one matching type and gitmoji:

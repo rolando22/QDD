@@ -57,6 +57,11 @@ sky-audit-gitlab-vulnerabilities all all count
 sky-audit-gitlab-vulnerabilities sast high json
 ```
 
+## When to use
+
+Use for current GitLab security findings, scanner breakdown, severity counts, or an auditable
+project vulnerability snapshot. Do not substitute this for a local security/code review.
+
 ## Requirements
 
 - authenticated read access to the exact GitLab project;

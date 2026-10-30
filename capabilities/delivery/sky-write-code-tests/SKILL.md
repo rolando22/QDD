@@ -26,13 +26,26 @@ repository-local convention wins and must be reported.
    NestJS Sky repository using `@suites/unit`, load and apply
    `references/sky-nestjs-testing.md`; do not replace `TestBed.solitary()` with
    direct class construction or hand-written dependency mocks.
-3. Reuse existing coverage first. Add cases only for missing required behavior,
-   a concrete regression, or a changed contract; each case must add evidence.
+3. Reuse existing coverage first. Cover the success path, relevant failure path,
+   and changed contract edge. Add cases only for missing required behavior, a
+   concrete regression, or a changed contract; each case must add evidence.
 4. Keep mocks at external boundaries; do not mock away the behavior under test.
 5. Run only the new or directly affected tests while authoring.
-6. Meet repository/CI thresholds and checks without inventing a numeric gate or
-   expanding scope merely to raise coverage. Report untestable runtime assumptions separately.
+6. Report untestable runtime assumptions separately.
 
 This capability may edit tests and test helpers only. A necessary production fix
 belongs to `sky-implement-change`. Full build/lint belongs to
 `sky-run-local-validation`.
+
+## Completion Checklist
+
+- Happy path covered.
+- Dependency error covered.
+- Business guard rejection proves dependencies were not called when applicable.
+- Null, undefined, and empty-array edges are covered when behavior distinguishes
+  them.
+- Reusable fixtures follow `src/test/data/*.json` when that convention exists.
+- Changed HTTP/RabbitMQ/persistence contracts protect the immediate consumer,
+  not only the producer.
+- Coverage remains at least 60% for branches, functions, lines, and statements
+  unless repository or CI policy is stricter. Never lower a threshold to pass.

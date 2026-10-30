@@ -46,16 +46,20 @@ For changed HTTP/event/persistence contracts, cover the immediate consumer and
 observable mapping. Do not mark a producer-only test as complete contract
 coverage.
 
-## Coverage and commands
+## Minimum completion checklist
 
-Where behavior distinguishes null, undefined, or empty arrays, cover the relevant
-edge. The layer, fixture, framework, and consumer rules above define completion.
+- Happy path covered.
+- Dependency error covered.
+- Business validation covered when guards exist.
+- Null/undefined/empty-array edge cases covered when behavior distinguishes
+  them.
+- Fixtures stored under `src/test/data/*.json` when reusable.
+- `Mocked<T>` used where the repository uses `@suites/unit`.
+- RabbitMQ payload changes have a publisher/consumer contract test.
 
-Meet the repository/CI coverage thresholds and required checks. If no numeric
-threshold is declared, report it as undeclared. Reuse existing tests and add
-only missing required behavior, concrete regression protection, or changed
-contracts. Never lower an existing threshold or add unrelated cases to raise
-coverage. Release, tag, and MR work alone do not justify new tests.
+Project coverage is at least 60% for branches, functions, lines, and statements
+unless the repository or CI declares a stricter threshold. Never lower a
+threshold to make a change pass.
 
 Prefer the repository's focused command. Common shapes are:
 
