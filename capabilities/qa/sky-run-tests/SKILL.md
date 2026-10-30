@@ -191,6 +191,18 @@ composed envelope, use its workspace-relative `results_root`.
 
 Announce totals: found, executable, omitted by env, manual.
 
+For computed expectations, confirm their units, aggregation and range against
+the producing/consuming contract before execution, including the numerator
+inclusion predicate and null/unknown states. Verify any named data precondition;
+if it is unresolved, keep the affected numeric assertion pending. A proven test-definition
+error is not an application defect: preserve the original expectation and its
+authoritative correction, without rewriting the source plan or tuning the
+expected value merely to the observed result.
+
+Keep reused existing data read-only. Cleanup may remove only data created by
+this run or explicitly authorized for removal; verify its owner and exact
+identifiers before executing cleanup, even when a plan proposes it.
+
 ## Shared Execution Setup, Mocks, and Fixtures
 
 Compile one shared Execution Setup from the source plan or composed envelope's existing

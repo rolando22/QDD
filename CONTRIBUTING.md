@@ -41,6 +41,13 @@ assertion in every caller. Evaluate instruction-only behavioral changes with
 focused positive/negative scenarios rather than treating string presence as
 proof of model behavior.
 
+For runtime evaluations, use isolated snapshots of real representative code.
+Prefer the complete tracked Git snapshot over hand-picked file extensions so
+tool configuration travels with its source. Run a baseline before injecting
+faults, record declared runtimes and expected-value derivations, and classify
+fixture/setup errors separately from harness defects. Inspect actual outputs
+and retain failed attempts; evaluator self-grades alone are insufficient.
+
 Before completing a repository-wide format-contract change, run:
 
 ```bash

@@ -24,7 +24,12 @@ handoff fields and validation states.
 2. Choose a representation that explains the content. The first viewport should
    expose the answer, flow, finding, or primary control. Apply the quality
    reference; avoid a decorative introduction or repeated findings.
-3. Implement self-contained HTML with inline CSS/JavaScript and local assets.
+3. Check the configured browser before planning visual validation:
+   `node scripts/check_html_layout.mjs --preflight`. `AVAILABLE` proves only
+   executable presence; launch, rendering and interaction still need execution.
+   If unavailable, use an already configured authorized tool or retain `NOT_RUN`;
+   never install a browser or bypass an explicit tool-policy denial.
+   Implement self-contained HTML with inline CSS/JavaScript and local assets.
    Reuse `assets/explainer-template.html` when suitable; adapt its structure to
    the content. Never require a CDN, remote font, or server.
 4. Preserve source evidence and uncertainty beside material claims. For an
