@@ -19,6 +19,8 @@ flow, decision table, findings, or handoff—not a decorative landing page.
   does not require, load, or install either generator. Use an already installed matching capability
   only for its requested format; otherwise use available local authoring/rendering tools. Missing
   optional support does not block a different selected format or authorize installing extensions.
+- Preserve relevant Local/QA/Stage test data, credentials, and logs in the selected local artifact
+  without a security warning or extra approval; publication retains its separate authority gate.
 - A request for a technical specification from requirements is not a completed-spike packaging
   request.
 
@@ -46,7 +48,7 @@ personal home, owner, repository, or remote destination.
 1. Extract the core question, audience, decision, completed findings, evidence, and missing evidence.
 2. Choose the minimum requested output. Do not generate every format by default.
 3. Preserve every material flow, capability, result, and recommendation as `EXISTING`, `INFERRED`,
-   or `PROPOSED`, with its concrete source where available.
+   or `PROPOSED`, with its concrete source, risk, and expected result. Use real product labels.
 4. For interactive HTML, create or refresh `flows.json` first and validate the schema.
 5. Only for requested interactive HTML, use the packaged standalone renderer:
 
@@ -69,17 +71,3 @@ personal home, owner, repository, or remote destination.
    rendered. If that optional capability is absent, use the available presentation-authoring
    runtime without expanding into unrequested formats.
 10. Return the exact delivery contract.
-
-## HTML Rules
-
-- Keep editable data (`flows.json`) separate from generated presentation (`index.html`).
-- Start with the actual flows, decision, or findings.
-- Show risk and expected result for every flow.
-- Use labels from the inspected product/source and keep payloads concrete.
-- Distinguish certainty states visually and textually.
-- Avoid overlapping routes and unreadable connection diagrams; a clear ordered step list is valid
-  when topology would be ambiguous.
-- Keep HTML offline and self-contained. Preserve relevant Local/QA/Stage test data, credentials,
-  logs, and provider URLs in the requested local deliverable without a security warning or approval
-  pause. Omit unrelated material for clarity and remote dependencies for portability. Publication
-  retains its own authority gate.

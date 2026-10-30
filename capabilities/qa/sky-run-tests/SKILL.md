@@ -246,90 +246,10 @@ Dependencies:
 
 ## 4. Result File Contract
 
-Write `results/TC-XX.md`. Keep Spanish field labels because generated test plans and report parsing expect them. Record both `Estado general` (detailed Sky) and `Estado de ejecución QDD` using the exact mapping in `references/result-contract.md`.
-
-Browser result shape:
-
-```markdown
-# TC-XX - [Descripción]
-
-**Épica:** [EPIC-KEY]
-**Fecha de ejecución:** [YYYY-MM-DD]
-**Ambiente:** [URL]
-**Ejecutado por:** agente ([tool])
-**Estado general:** [PASS / FAIL / OBSERVATION / PENDING MANUAL / BLOCKED / ERROR]
-**Estado de ejecución QDD:** [PASS / FAIL / BLOCKED / NOT_RUN]
-**Evidencia Jira:** [NO SOLICITADA / PENDIENTE / DONE]
-
-## Precondiciones
-[copy]
-
-## Evidencia de red
-- Relevant requests: URL, method, status.
-- Request body if captured; otherwise pending DevTools check.
-- Response body if captured; otherwise pending DevTools check.
-
-## Evidencia de cookie
-- `document.cookie` output.
-- Browser cookie store for the frontend domain.
-
-## Screenshots
-Screenshot path: `screenshots/tcXX_description.png`
-
-## Criterios de aceptación
-| Criterio | Esperado | Resultado | Estado |
-| --- | --- | --- | --- |
-
-## Observaciones
-[bugs, unexpected behavior, pending manual checks]
-
-## Conclusión
-[1-2 sentence result]
-```
-
-Curl result shape:
-
-````markdown
-# TC-XX - [Descripción]
-
-**Épica:** [EPIC-KEY]
-**Fecha de ejecución:** [YYYY-MM-DD]
-**Ambiente:** [BASE_URL]
-**Ejecutado por:** agente (curl/bash)
-**Estado general:** [PASS / FAIL / OBSERVATION / PENDING MANUAL / BLOCKED / ERROR]
-**Estado de ejecución QDD:** [PASS / FAIL / BLOCKED / NOT_RUN]
-**Evidencia Jira:** [NO SOLICITADA / PENDIENTE / DONE]
-
-## Precondiciones
-[copy and state whether DB fixtures were confirmed]
-
-## Respuesta HTTP
-Status code: [actual] [expected]
-
-```json
-[response body pretty-printed with jq when possible]
-```
-
-## Verificaciones del script
-| Verificación | Esperado | Resultado | Estado |
-| --- | --- | --- | --- |
-
-## Estado en base de datos
-[DB evidence, or pending mongosh query if not executable]
-
-## Logs
-[log evidence, or pending Loki/kubectl/docker command]
-
-## Criterios de aceptación
-| Criterio | Esperado | Resultado | Estado |
-| --- | --- | --- | --- |
-
-## Observaciones
-[bugs, unexpected behavior, pending manual checks]
-
-## Conclusión
-[1-2 sentence result]
-````
+Write `results/TC-XX.md` from the selected tool's exact template declared at
+entry. Keep Spanish labels and both `Estado general` (detailed Sky) and
+`Estado de ejecución QDD` using `references/result-contract.md`. The packaged
+templates are the single source for browser/curl result structure.
 
 ## Evidence Rules
 

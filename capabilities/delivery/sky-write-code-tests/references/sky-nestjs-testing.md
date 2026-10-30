@@ -46,16 +46,10 @@ For changed HTTP/event/persistence contracts, cover the immediate consumer and
 observable mapping. Do not mark a producer-only test as complete contract
 coverage.
 
-## Minimum completion checklist
+## Coverage and commands
 
-- Happy path covered.
-- Dependency error covered.
-- Business validation covered when guards exist.
-- Null/undefined/empty-array edge cases covered when behavior distinguishes
-  them.
-- Fixtures stored under `src/test/data/*.json` when reusable.
-- `Mocked<T>` used where the repository uses `@suites/unit`.
-- RabbitMQ payload changes have a publisher/consumer contract test.
+Where behavior distinguishes null, undefined, or empty arrays, cover the relevant
+edge. The layer, fixture, framework, and consumer rules above define completion.
 
 Meet the repository/CI coverage thresholds and required checks. If no numeric
 threshold is declared, report it as undeclared. Reuse existing tests and add

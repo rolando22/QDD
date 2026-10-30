@@ -30,22 +30,9 @@ repository-local convention wins and must be reported.
    a concrete regression, or a changed contract; each case must add evidence.
 4. Keep mocks at external boundaries; do not mock away the behavior under test.
 5. Run only the new or directly affected tests while authoring.
-6. Report untestable runtime assumptions separately.
+6. Meet repository/CI thresholds and checks without inventing a numeric gate or
+   expanding scope merely to raise coverage. Report untestable runtime assumptions separately.
 
 This capability may edit tests and test helpers only. A necessary production fix
 belongs to `sky-implement-change`. Full build/lint belongs to
 `sky-run-local-validation`.
-
-## Completion Checklist
-
-- Happy path covered.
-- Dependency error covered.
-- Business guard rejection proves dependencies were not called when applicable.
-- Null, undefined, and empty-array edges are covered when behavior distinguishes
-  them.
-- Reusable fixtures follow `src/test/data/*.json` when that convention exists.
-- Changed HTTP/RabbitMQ/persistence contracts protect the immediate consumer,
-  not only the producer.
-- Meet the coverage thresholds and checks declared by the repository or CI.
-  When none is declared, report that fact without inventing a numeric gate.
-  Never lower an existing threshold or expand scope merely to raise coverage.

@@ -167,31 +167,6 @@ If incomplete:
     the execution entry point. Never split a TC across files.
 15. End by recommending `/sky-run-tests <path-to-test-plan-or-manifest>`.
 
-## Standard TC Groups
-
-These are a menu, not a mandatory checklist. Include only groups that verify
-the ticket's changed path; the main happy path is the default priority.
-
-Browser plans:
-
-- Initialization and first access.
-- Main happy path.
-- UI events such as login, purchase, navigation.
-- Backend/API behavior seen from the UI.
-- Security: cookies, tokens, permissions.
-- Validations and user-facing errors.
-
-Curl/backend plans:
-
-- Happy path.
-- Alternative valid states.
-- Idempotency.
-- Atomicity/consistency under partial failure.
-- Database side effects.
-- Validation and error handling.
-- Edge cases with optional/missing fields.
-- Backward compatibility.
-
 ## Automation Criteria
 
 Browser:

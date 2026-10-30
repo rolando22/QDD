@@ -14,6 +14,8 @@ exact staged set before creating one local commit for one repository.
 Create a structured Sky commit with selective staging, the repository's message
 style, and confirmed Jira Release metadata when the active flow supplies it.
 
+A release-metadata-only commit belongs to the release owner.
+
 Own only the local commit. Never create or switch branches, push, open an MR,
 merge, tag, release, or modify Jira from this capability. Never use
 `--no-verify` or `--no-gpg-sign` to bypass repository controls.
@@ -90,7 +92,7 @@ Archivos excluidos:
 
 ## Procedure
 
-1. Verify the current non-main ticket branch and inspect all worktree changes.
+1. Apply the Preflight branch rule and inspect all worktree changes.
 2. Verify the effective Git identity without modifying configuration.
 3. Select only files belonging to the requested change.
 4. Review the staged diff for secrets, generated noise, unrelated edits, and
@@ -115,18 +117,6 @@ Archivos excluidos:
    apply.
 
 Never add AI attribution or `Co-Authored-By`. Stop after the local commit.
-
-## Critical Rules
-
-- The description is short, concrete, imperative, and no longer than 72
-  characters.
-- The body explains why the change is necessary; it does not narrate the diff.
-- Jira Release trailers are emitted only from a confirmed record. Never use
-  `TBD`, a guessed ID, or an inferred operational flag as a real trailer.
-- `Refs` contains implementation tickets, not the epic.
-- A release-metadata-only commit belongs to the release owner, not this
-  feature/fix commit capability.
-- A failed hook, signature, or repository policy is a blocker. Do not bypass it.
 
 ## Reference Loading
 
