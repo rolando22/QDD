@@ -99,9 +99,11 @@ in-scope target.
 `sky-create-jira-deploy-step`, `sky-write-deploy-doc`,
 `sky-publish-confluence-document`, and `sky-link-release-doc-in-jira`.
 
-The deploy Step capability keeps its Jira description limited to the compact
-repository/tag table and links only explicit or release-confirmed tickets as
-idempotent Jira `Relates` work after exact approval.
+The deploy Step capability keeps its Jira description limited to an ascending
+`Historias:` list and one compact Repo/Tag/Changelog/Historias table, titles the
+Step to cover every included story/bug, and links only explicit or
+release-confirmed tickets as idempotent Jira `Relates` work after exact
+approval.
 
 ### Assurance and documentation
 

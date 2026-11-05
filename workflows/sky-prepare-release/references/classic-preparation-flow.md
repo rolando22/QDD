@@ -15,8 +15,8 @@ partial release determines the exact commit set.
   lockfile metadata and return the release-commit descriptor.
 - `sky-manage-release-tag`: create, correct, rename, publish, or verify one
   annotated tag.
-- `sky-create-jira-deploy-step`: draft or create the compact repository/tag
-  promotion Step.
+- `sky-create-jira-deploy-step`: draft or create the compact
+  Historias + Repo/Tag/Changelog/Historias promotion Step.
 - `sky-write-deploy-doc`: write the complete deploy document only when the
   release is complex or explicitly requested.
 
@@ -181,12 +181,14 @@ object/peeled-ref verification even if other release actions were authorized.
 ## Step 8: Compose the Jira Step
 
 After every repository/tag pair is current, invoke
-`sky-create-jira-deploy-step`. Its Jira description is exactly one unified
-repository/tag table. Do not add tickets, changelog, MRs, QA evidence,
-validation, dependencies, deploy order, rollback, notes, or Confluence links.
+`sky-create-jira-deploy-step`. Its Jira description is exactly one ascending
+`Historias:` list and one unified Repo/Tag/Changelog/Historias table, as owned
+by that capability's contract. Do not add MRs, QA evidence, validation,
+dependencies, deploy order, rollback, notes, or Confluence links.
 
 Show the exact draft and obtain approval for project, parent, issue type,
-dynamic owner, required fields, summary, table, and create/update intent.
+dynamic owner, required fields, summary, Historias list, table, and
+create/update intent.
 `Paso regular` must be created initially in `Backlog`; never transition it to
 correct a different initial state.
 

@@ -44,7 +44,11 @@ class JiraStepRelatedWorkContractTests(unittest.TestCase):
         self.assertIn("Related work (Relates): <VC-123, VC-456 | none>", contract)
         self.assertIn("Related work:\n- Requested:", contract)
         self.assertIn("- State: COMPLETE | PARTIAL | BLOCKED | NOT_REQUESTED", contract)
-        self.assertIn("Send only the table as the Jira description", contract)
+        self.assertIn(
+            "Send only the `Historias:` list and the table as\nthe Jira description",
+            contract,
+        )
+        self.assertIn("`relatedTicketKeys` is also the description scope", contract)
 
     def test_link_failure_never_changes_step_status_or_shape(self) -> None:
         contract = (PACKAGE / "references" / "jira-step-contract.md").read_text(

@@ -24,7 +24,8 @@ class ClassicPreparationContractTests(unittest.TestCase):
             "metadata-only release commit",
             "🏷️ vX.Y.Z with VC-123",
             "Never push directly to `main`/`master`",
-            "exactly one unified",
+            "one unified Repo/Tag/Changelog/Historias table",
+            "ascending\n`Historias:` list",
             "Paso regular",
             "`Backlog`",
         )
