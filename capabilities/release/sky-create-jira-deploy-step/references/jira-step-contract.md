@@ -1,7 +1,8 @@
 # Jira deploy Step contract
 
 This is the compact standard for a Sky release. The Jira issue description
-contains exactly one repository/tag table and nothing else.
+contains exactly one `Historias:` list followed by exactly one
+repository/tag/changelog/story table, and nothing else.
 
 ## Resolution before draft
 
@@ -47,6 +48,23 @@ Build `relatedTicketKeys` before rendering the draft:
 
 An unconfirmed key is missing evidence, not Related Work scope.
 
+`relatedTicketKeys` is also the description scope: the `Historias:` list and
+the union of every table row's `Historias` cell contain exactly these keys.
+Sort keys in ascending order by project key and then by numeric issue number
+(`VC-1821`, `VC-1916`, `VC-1945`, `VC-2024`), never lexicographically.
+Read each key's current Jira summary for the `Historias:` list.
+
+## Summary contract
+
+- Format: `[<VERTICAL>] <título>`.
+- With one story/bug, `<título>` is that ticket's own description.
+- With several stories/bugs, `<título>` is one Spanish title that covers every
+  key in `relatedTicketKeys`, naming each functional change briefly in the
+  same ascending order, for example
+  `[V&C] Correcciones de pagos: <cambio 1>, <cambio 2> y <cambio 3>`.
+- Never title a multi-ticket Step with only one of its tickets or with a
+  generic label such as `Varios fixes`.
+
 ## Exact draft
 
 Render exactly:
@@ -62,39 +80,72 @@ Destino:
 - Estado inicial: Backlog | <current configured initial state>
 - Campos requeridos: Criticidad = <Crítica | Alta | Media | Baja> (<option id>)
 
-Summary: [<VERTICAL>] <descripción del ticket>
+Summary: [<VERTICAL>] <título que engloba todas las historias/bugs>
 
 Related work (Relates): <VC-123, VC-456 | none>
 
 Description:
-| Repo | Tag para ticket <VC-XXX or initiative> |
-| --- | --- |
-| [<repo-name>](<gitlab-repository-url>) | [vX.Y.Z](<gitlab-direct-tag-url>) 🟢 |
+Historias:
+- [<KEY-1>](https://skyagile.atlassian.net/browse/<KEY-1>) — <Jira summary>
+- [<KEY-2>](https://skyagile.atlassian.net/browse/<KEY-2>) — <Jira summary>
+
+| Repo | Tag | Changelog | Historias |
+| --- | --- | --- | --- |
+| [<repo-name>](<gitlab-repository-url>) | [vX.Y.Z](<gitlab-direct-tag-url>) 🟢 | [link](<gitlab-changelog-at-tag-url>) | [<KEY-1>](https://skyagile.atlassian.net/browse/<KEY-1>), [<KEY-2>](https://skyagile.atlassian.net/browse/<KEY-2>) |
 
 ---
 ¿Creo este Step exacto en Jira?
 ```
 
 The `Destino`, `Summary`, `Related work`, separator, and approval question are
-outside the Jira description. Send only the table as the Jira description.
+outside the Jira description. Send only the `Historias:` list and the table as
+the Jira description.
+
+## Historias list contract
+
+- Start the description with the literal line `Historias:`.
+- Add one bullet per key in `relatedTicketKeys`, in ascending order:
+  `- [<KEY>](https://skyagile.atlassian.net/browse/<KEY>) — <Jira summary>`.
+- Include stories and bugs alike; do not split them into separate lists.
+- Do not list the Step itself, the QA parent, or superseded/consolidated
+  Steps.
 
 ## Table contract
 
-- Use exactly one table with columns `Repo` and
-  `Tag para ticket <KEY or initiative>`.
-- Link the repository label to the GitLab repository root.
-- Link the version label to the direct tag page:
-  `<gitlab-repository-url>/-/tags/vX.Y.Z`.
-- A new row is `🟢` only after current remote evidence proves the tag is the
-  release tag ready for the requested promotion.
+- Use exactly one table with columns `Repo`, `Tag`, `Changelog`, and
+  `Historias`, in that order, after the `Historias:` list.
+- `Repo`: link the repository name (for example
+  `app-retail-payment-process`) to the GitLab repository root.
+- `Tag`: link the tag name (for example `v2.1.1`) to the direct tag page:
+  `<gitlab-repository-url>/-/tags/vX.Y.Z`. The status icon follows the link,
+  outside the link label.
+- `Changelog`: link the literal label `link` to the changelog file at that tag:
+  `<gitlab-repository-url>/-/blob/vX.Y.Z/<changelog-path>?ref_type=tags`.
+  Resolve `<changelog-path>` from the tag's tree (for example `changelog.md`
+  or `CHANGELOG.md`); never guess its case or location.
+- `Historias`: comma-separated links
+  `[<KEY>](https://skyagile.atlassian.net/browse/<KEY>)` for exactly the
+  stories/bugs confirmed for that repository in that tag (changelog or release
+  manifest), in ascending order. A key may appear in several rows when it
+  changes several repositories.
+- Every key in a `Historias` cell must appear in the `Historias:` list, and
+  every listed key must appear in at least one row.
+- A row whose release tag does not exist yet keeps empty `Tag` and `Changelog`
+  cells, without an icon, and still lists its confirmed `Historias`. Count it
+  as pending; fill both cells only through an approved refresh after the tag
+  is verified.
+- When a verified tag has no changelog file, leave `Changelog` empty and
+  report it as `Faltante`; never link another tag's changelog.
+- A new row with a tag is `🟢` only after current remote evidence proves the
+  tag is the release tag ready for the requested promotion.
 - Never create a new row as `🟡`.
 - Change an existing `🟢` row to
   `🟡 → <motivo/estado breve>` only when later work makes that tag stale and
   the exact update was approved. Return it to `🟢` only after current evidence
   proves the replacement is ready.
-- Do not include HUs, changelog, MRs, test cases, QA results/evidence,
-  validations, dependencies, deploy order, rollback, notes, badges,
-  Confluence links, or explanatory sections.
+- Do not include MRs, test cases, QA results/evidence, validations,
+  dependencies, deploy order, rollback, notes, badges, Confluence links, or
+  explanatory sections.
 
 ## Authorization and Backlog invariant
 
@@ -152,9 +203,11 @@ Jira Step:
 - Status: Backlog | <configured/read-back status> | not created
 
 Description:
+- Historias: <count>
 - Rows: <count>
 - Green: <count>
 - Yellow: <count>
+- Pending tag: <count>
 - Contract: OK | BLOCKED
 
 Related work:

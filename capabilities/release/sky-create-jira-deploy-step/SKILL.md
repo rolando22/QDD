@@ -1,6 +1,6 @@
 ---
 name: sky-create-jira-deploy-step
-description: 'Draft, create, or narrowly refresh the standard Jira deploy Step containing only the exact repository/tag table, then link confirmed in-scope tickets through Jira Relates work. Use when a release needs a Paso regular, Paso Urgente, or Paso Hotfix in the configured Sky deploy project. Do not use for QA evidence, a complex deploy document, status transitions, or any Jira write without approval of the exact draft, related tickets, and destination.'
+description: 'Draft, create, or narrowly refresh the standard Jira deploy Step containing only the ascending Historias list and the exact Repo/Tag/Changelog/Historias table, then link confirmed in-scope tickets through Jira Relates work. Use when a release needs a Paso regular, Paso Urgente, or Paso Hotfix in the configured Sky deploy project. Do not use for QA evidence, a complex deploy document, status transitions, or any Jira write without approval of the exact draft, related tickets, and destination.'
 ---
 
 # Create Jira Deploy Step
@@ -8,7 +8,8 @@ description: 'Draft, create, or narrowly refresh the standard Jira deploy Step c
 ## Owner
 
 Own the standard Jira deploy Step artifact: resolved destination/owner,
-summary, one repository/tag table, initial `Backlog` invariant, exact approval,
+covering summary, ascending `Historias:` list, one
+Repo/Tag/Changelog/Historias table, initial `Backlog` invariant, exact approval,
 write, read-back, and idempotent `Relates` links to confirmed in-scope tickets.
 `sky-write-deploy-doc` owns complex deploy documents; QA capabilities own test
 execution and evidence.
@@ -50,29 +51,32 @@ It owns the Jira site, project, default parent, supported issue types, and
 
 ## Procedure
 
-1. Require the ticket/initiative label, Step summary, deploy classification,
-   and exact repository/tag set. Map normal feature/story to `Paso regular`, an
-   urgent non-hotfix deploy to `Paso Urgente`, and a production bug fix to
-   `Paso Hotfix`. Verify each new row's current repository and tag URL before
-   marking it green.
+1. Require the vertical label, deploy classification, every story/bug key in
+   scope, and the exact repository/tag set with the keys each tag carries.
+   Map normal feature/story to `Paso regular`, an urgent non-hotfix deploy to
+   `Paso Urgente`, and a production bug fix to `Paso Hotfix`. Verify each new row's current repository, tag URL, and
+   changelog path at that tag before marking it green.
 2. Read the target Jira configuration and any existing Step. Detect duplicates
    before proposing create.
 3. Build `relatedTicketKeys` from keys explicitly named by the user and tickets
    confirmed by the release tag/changelog or release manifest. Apply the
-   exclusions in the reference, then render the exact local draft. The Jira
-   description is only the contracted table; destination, summary, Related
-   Work preview, and approval question stay outside it.
-4. Obtain explicit approval for the exact summary, table, project, parent,
-   issue type, owner, required fields, Related Work keys, and create/update
-   intent. A general release, tag, MR, or Confluence approval does not
+   exclusions in the reference, sort the keys ascending, and read each key's
+   Jira summary. Write one summary that covers every key, then render the
+   exact local draft. The Jira description is only the contracted
+   `Historias:` list and table; destination, summary, Related Work preview,
+   and approval question stay outside it.
+4. Obtain explicit approval for the exact summary, `Historias:` list, table,
+   project, parent, issue type, owner, required fields, Related Work keys, and
+   create/update intent. A general release, tag, MR, or Confluence approval does not
    authorize these Jira writes.
 5. For `Paso regular`, create only when Jira metadata proves it will start in
    `Backlog`. Do not use a transition or follow-up status edit to force it. For
    urgent/hotfix Steps, preserve the currently configured initial workflow
    state and verify it by read-back; never transition it in this capability.
-6. For a narrow refresh, change only approved table rows. A new row is never
-   yellow. Change an existing green row to yellow only when later work has made
-   its tag stale and the approved reason is included.
+6. For a narrow refresh, change only approved table rows and the matching
+   `Historias:` entries and summary. A new row is never yellow. Change an
+   existing green row to yellow only when later work has made its tag stale
+   and the approved reason is included.
 7. Re-read the issue. Verify key, summary, description, parent, issue type,
    owner, required fields, and exact configured initial status. For a
    `Paso regular`, that status must be `Backlog`.
@@ -86,8 +90,9 @@ It owns the Jira site, project, default parent, supported issue types, and
 
 ## Boundaries
 
-- Do not add tickets, changelogs, MRs, QA cases/results/evidence, deploy order,
-  dependencies, rollback, notes, Confluence links, or prose to the description.
+- Do not add MRs, QA cases/results/evidence, deploy order, dependencies,
+  rollback, notes, Confluence links, or prose to the description. Tickets and
+  changelogs appear only in the contracted `Historias:` list and table cells.
 - Do not transition, relabel, comment on, or otherwise broaden the Jira
   mutation.
 - Do not replace `Relates` links with another link type, description text,

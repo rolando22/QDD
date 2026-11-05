@@ -78,9 +78,19 @@ class ReleaseFormatContractTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         package_text = f"{skill}\n{contract}"
 
-        self.assertIn("| Repo | Tag para ticket <VC-XXX or initiative> |", contract)
+        self.assertIn("| Repo | Tag | Changelog | Historias |", contract)
+        self.assertNotIn("Tag para ticket", contract)
         self.assertIn("](<gitlab-repository-url>)", contract)
         self.assertIn("](<gitlab-direct-tag-url>) 🟢", contract)
+        self.assertIn("[link](<gitlab-changelog-at-tag-url>)", contract)
+        self.assertIn("/-/blob/vX.Y.Z/<changelog-path>?ref_type=tags", contract)
+        self.assertIn(
+            "- [<KEY-1>](https://skyagile.atlassian.net/browse/<KEY-1>) — <Jira summary>",
+            contract,
+        )
+        self.assertIn("never lexicographically", contract)
+        self.assertIn("covers every\n  key in `relatedTicketKeys`", contract)
+        self.assertIn("- Pending tag: <count>", contract)
         self.assertIn("🟡 → <motivo/estado breve>", contract)
         self.assertIn("Estado inicial: Backlog", contract)
         self.assertIn("BLOCKED_CONFIG", contract)
